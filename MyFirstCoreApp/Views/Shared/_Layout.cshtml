@@ -48,7 +48,8 @@
 </head>
 
 
-<body class="hold-transition sidebar-mini layout-fixed farsi-digits">
+<body class="hold-transition sidebar-mini layout-fixed farsi-digits"
+      data-grid-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
 
     <div class="wrapper">
 
@@ -78,6 +79,20 @@
                 </li>
 
             </ul>
+
+
+            <div class="navbar-menu-search" role="search">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input id="menuSearchInput"
+                       type="search"
+                       class="form-control"
+                       placeholder="جستجوی منو..."
+                       aria-label="جستجو در منوها"
+                       autocomplete="off" />
+                <button id="clearMenuSearch" type="button" aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
 
 
             <!-- User / Login -->
@@ -226,7 +241,7 @@
     <script src="~/plugins/ag-grid/ag-grid-community.min.js"></script>
 
     <!-- 🆕 AG Grid Helper -->
-    <script src="~/plugins/ag-grid/ag-grid-helper.js"></script>
+    <script src="~/plugins/ag-grid/ag-grid-helper.js" asp-append-version="true"></script>
 
     <!-- 🆕 Select2 -->
     <script src="~/plugins/select2/select2.full.min.js"></script>

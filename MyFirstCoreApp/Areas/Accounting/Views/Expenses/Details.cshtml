@@ -35,7 +35,8 @@
                 <div class="form-group col-md-2"><label>تاریخ</label><input name="DateText" type="text" class="form-control datepicker" autocomplete="off" placeholder="۱۴۰۵/۰۱/۱۵" dir="ltr" required /></div>
                 <div class="form-group col-md-2"><label>مبلغ (ریال)</label><input name="AmountText" type="text" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۱,۵۰۰,۰۰۰" dir="ltr" class="form-control persian-number persian-number-comma" required /></div>
                 <div class="form-group col-md-3"><label>پرداخت از کدام صندوق/بانک؟</label><select name="AccountId" asp-items="ViewBag.CashAccounts" class="form-control select2" required><option value="">انتخاب کنید</option></select></div>
-                <div class="form-group col-md-2"><label>روش پرداخت</label><select name="PaymentMethod" asp-items="ViewBag.PaymentMethods" class="form-control select2"></select></div>
+                <div class="form-group col-md-2"><label>روش پرداخت</label>
+                    <select name="PaymentMethod" asp-items="ViewBag.PaymentMethods" class="form-control select2"></select></div>
                 <div class="form-group col-md-3"><label>شرح/مرجع</label><input name="Description" class="form-control" /></div>
                 <div class="col-12"><button class="btn btn-success">ثبت پرداخت</button></div>
             </form>

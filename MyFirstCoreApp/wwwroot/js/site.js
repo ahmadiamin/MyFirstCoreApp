@@ -19,6 +19,81 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+// فیلتر زنده منوهای قابل مشاهده کاربر
+document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("menuSearchInput");
+    const clearButton = document.getElementById("clearMenuSearch");
+    const menu = document.querySelector(".nav-sidebar");
+
+    if (!input || !clearButton || !menu) return;
+
+    const topItems = Array.from(menu.querySelectorAll(":scope > .nav-item"));
+    const normalize = value => (value || "")
+        .toLocaleLowerCase("fa-IR")
+        .replace(/[يى]/g, "ی")
+        .replace(/ك/g, "ک")
+        .trim();
+    const linkText = item => item.querySelector(":scope > .nav-link p")?.textContent || "";
+
+    topItems.forEach(item => {
+        if (item.classList.contains("has-treeview")) {
+            item.dataset.menuSearchWasOpen = item.classList.contains("menu-open") ? "true" : "false";
+        }
+    });
+
+    const emptyMessage = document.createElement("li");
+    emptyMessage.className = "menu-search-empty";
+    emptyMessage.textContent = "منویی با این عنوان پیدا نشد.";
+    emptyMessage.hidden = true;
+    menu.appendChild(emptyMessage);
+
+    function filterMenus() {
+        const query = normalize(input.value);
+        const searching = query.length > 0;
+        let visibleCount = 0;
+
+        topItems.forEach(item => {
+            const parentMatch = normalize(linkText(item)).includes(query);
+            const children = Array.from(item.querySelectorAll(":scope > .nav-treeview > .nav-item"));
+
+            if (!children.length) {
+                item.hidden = searching && !parentMatch;
+                if (!item.hidden) visibleCount++;
+                return;
+            }
+
+            const childMatches = children.map(child => {
+                const matches = !searching || parentMatch || normalize(linkText(child)).includes(query);
+                child.hidden = !matches;
+                if (matches) visibleCount++;
+                return matches;
+            });
+            const hasVisibleChild = childMatches.some(Boolean);
+            item.hidden = searching && !parentMatch && !hasVisibleChild;
+
+            const tree = item.querySelector(":scope > .nav-treeview");
+            if (searching && !item.hidden) {
+                item.classList.add("menu-open");
+                if (tree) tree.style.display = "block";
+            } else if (!searching) {
+                item.classList.toggle("menu-open", item.dataset.menuSearchWasOpen === "true");
+                if (tree) tree.style.removeProperty("display");
+                children.forEach(child => { child.hidden = false; });
+            }
+        });
+
+        emptyMessage.hidden = !searching || visibleCount > 0;
+        clearButton.hidden = !searching;
+    }
+
+    input.addEventListener("input", filterMenus);
+    clearButton.addEventListener("click", function () {
+        input.value = "";
+        filterMenus();
+        input.focus();
+    });
+});
+
 /* ============================================
    InputMask Global Handler
    ============================================ */

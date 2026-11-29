@@ -108,8 +108,14 @@
 
             let total = 0;
 
-            // دسکتاپ
-            $('#allocationsBody .allocation-amount').each(function () {
+            // دسکتاپ و موبایل هر دو ورودی یکسان دارند؛ فقط نسخه قابل مشاهده
+            // باید در جمع لحاظ شود، وگرنه مبلغ تخصیص دو بار شمرده می‌شود.
+            const isMobile = window.matchMedia('(max-width: 767.98px)').matches;
+            const $activeInputs = isMobile
+                ? $('#allocationsMobile .mobile-allocation-amount')
+                : $('#allocationsBody .allocation-amount');
+
+            $activeInputs.each(function () {
                 const v = $(this).val();
                 const num = parseFloat(toEnglishNumber(v).replace(/,/g, '')) || 0;
                 total += num;
@@ -117,26 +123,13 @@
                 const $input = $(this);
                 const invoiceRemaining = parseFloat($input.data('remaining')) || 0;
                 const remainingAfterAllocation = invoiceRemaining - num;
-                const $remaining = $input.closest('tr').find('.invoice-remaining-after');
+                const $remaining = isMobile
+                    ? $input.closest('.alloc-card').find('.invoice-remaining-after-mobile')
+                    : $input.closest('tr').find('.invoice-remaining-after');
                 if ($remaining.length) {
                     $remaining.text(formatNumberWithComma(remainingAfterAllocation.toString()));
-                    $remaining.toggleClass('text-danger', remainingAfterAllocation < 0);
-                }
-            });
-
-            // موبایل
-            $('#allocationsMobile .mobile-allocation-amount').each(function () {
-                const v = $(this).val();
-                const num = parseFloat(toEnglishNumber(v).replace(/,/g, '')) || 0;
-                total += num;
-
-                const $input = $(this);
-                const invoiceRemaining = parseFloat($input.data('remaining')) || 0;
-                const remainingAfterAllocation = invoiceRemaining - num;
-                const $remaining = $input.closest('.alloc-card').find('.invoice-remaining-after-mobile');
-                if ($remaining.length) {
-                    $remaining.text(formatNumberWithComma(remainingAfterAllocation.toString()));
-                    $remaining.toggleClass('text-danger', remainingAfterAllocation < 0);
+                    $remaining.toggleClass('text-danger', remainingAfterAllocation < 0)
+                        .toggleClass('text-success', remainingAfterAllocation >= 0);
                 }
             });
 
@@ -150,11 +143,9 @@
             $('#totalAllocatedMobile').text(formatNumberWithComma(total.toString()));
             $('#remainingAmountMobile').text(formatNumberWithComma(remaining.toString()));
 
-            if (remaining < 0) {
-                $('#remainingAmount, #remainingAmountMobile').addClass('text-danger');
-            } else {
-                $('#remainingAmount, #remainingAmountMobile').removeClass('text-danger');
-            }
+            $('#remainingAmount, #remainingAmountMobile')
+                .removeClass('text-danger text-success')
+                .addClass('text-white');
         }
 
             function syncAmount() {

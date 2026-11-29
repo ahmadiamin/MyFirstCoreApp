@@ -111,7 +111,7 @@ public class ExpensesController : Controller
         {
             new { Id = (int)PaymentMethod.Cash, Name = "نقدی" },
             new { Id = (int)PaymentMethod.BankTransfer, Name = "انتقال بانکی" },
-            new { Id = (int)PaymentMethod.Card, Name = "کارت بانکی" },
+            new { Id = (int)PaymentMethod.Card, Name = "کارت به کارت" },
             new { Id = (int)PaymentMethod.Pos, Name = "کارت‌خوان" },
             new { Id = (int)PaymentMethod.Internet, Name = "پرداخت اینترنتی" },
             new { Id = (int)PaymentMethod.Other, Name = "سایر" }

@@ -2,6 +2,71 @@
    AG Grid Helper - تنظیمات مشترک
    ============================================ */
 
+// نگهداری عرض ستون‌ها برای هر کاربر، صفحه و گرید در همین مرورگر.
+// این wrapper همه گریدها را پوشش می‌دهد؛ چه با helper ساخته شوند چه مستقیم.
+(function enableUserColumnWidthPersistence() {
+    if (typeof agGrid === 'undefined' || agGrid.__userColumnWidthPersistenceEnabled) return;
+
+    const createGrid = agGrid.createGrid.bind(agGrid);
+    agGrid.createGrid = function (gridElement, gridOptions, ...args) {
+        const userId = document.body?.dataset.gridUserId || 'anonymous';
+        const gridId = gridElement?.id;
+
+        // گرید بدون شناسه، کلید پایدار و قابل اتکایی برای ذخیره ندارد.
+        if (!gridId) return createGrid(gridElement, gridOptions, ...args);
+
+        const storageKey = `myfirstcoreapp:grid-columns:${encodeURIComponent(userId)}:${location.pathname}:${encodeURIComponent(gridId)}`;
+        let savedState = null;
+
+        try {
+            const stored = localStorage.getItem(storageKey);
+            if (stored) savedState = JSON.parse(stored);
+        } catch (error) {
+            console.warn('تنظیمات عرض ستون‌های گرید قابل خواندن نیست.', error);
+        }
+
+        let saveTimer;
+        const existingResizeHandler = gridOptions?.onColumnResized;
+        const optionsWithPersistence = {
+            ...gridOptions,
+            onColumnResized(event) {
+                if (typeof existingResizeHandler === 'function') {
+                    existingResizeHandler.call(this, event);
+                }
+                if (event.finished === false) return;
+
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => {
+                    const state = event.api.getColumnState().map(column => ({
+                        colId: column.colId,
+                        width: column.width,
+                        flex: column.flex ?? null
+                    }));
+
+                    try {
+                        localStorage.setItem(storageKey, JSON.stringify(state));
+                    } catch (error) {
+                        console.warn('تنظیمات عرض ستون‌ها ذخیره نشد.', error);
+                    }
+                }, 200);
+            }
+        };
+
+        const api = createGrid(gridElement, optionsWithPersistence, ...args);
+        if (Array.isArray(savedState) && savedState.length > 0) {
+            try {
+                api.applyColumnState({ state: savedState, applyOrder: false });
+            } catch (error) {
+                console.warn('تنظیمات قبلی عرض ستون‌ها اعمال نشد.', error);
+            }
+        }
+
+        return api;
+    };
+
+    agGrid.__userColumnWidthPersistenceEnabled = true;
+})();
+
 const AgGridHelper = {
 
     // ---------- Grid Options پیش‌فرض ----------
@@ -158,8 +223,7 @@ const AgGridHelper = {
             headerName: 'وضعیت',
             colId: field,
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 80,
             sortable: false,
             filter: false,
             cellRenderer: function (params) {
@@ -182,8 +246,7 @@ const AgGridHelper = {
             field: field,
             headerName: headerName,
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 80,
             type: 'numericColumn',
             valueFormatter: p => {
                 if (!p.value && p.value !== 0) return '۰';
@@ -198,8 +261,7 @@ const AgGridHelper = {
             field: field,
             headerName: headerName,
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 60,
             type: 'numericColumn',
             valueFormatter: p => {
                 if (!p.value && p.value !== 0) return '';
@@ -213,8 +275,7 @@ const AgGridHelper = {
             field: field,
             headerName: headerName,
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 80,
             type: 'numericColumn',
             valueFormatter: p => p.value ? new Date(p.value).toLocaleDateString('fa-IR') : ''
         };
@@ -226,8 +287,7 @@ const AgGridHelper = {
             headerName: 'عملیات',
             colId: 'actions',
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 100,
             sortable: false,
             filter: false,
             pinned: 'left',
@@ -268,8 +328,7 @@ const AgGridHelper = {
             headerName: headerName,
             colId: 'customActions',
             width: width,
-            minWidth: width,
-            maxWidth: width,
+            minWidth: 80,
             sortable: false,
             filter: false,
             pinned: 'left',
