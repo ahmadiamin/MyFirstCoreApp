@@ -1,41 +1,42 @@
 ﻿/* ============================================
    AG Grid Helper - تنظیمات مشترک
    ============================================ */
+const AgGridHelper = {
+    // ---------- ذخیره و بازیابی عرض ستون‌ها ----------
+    createPersistent: function (gridDiv, gridOptions) {
+        if (!gridDiv || !gridDiv.id) {
+            throw new Error('Grid container must have an ID.');
+        }
 
-// نگهداری عرض ستون‌ها برای هر کاربر، صفحه و گرید در همین مرورگر.
-// این wrapper همه گریدها را پوشش می‌دهد؛ چه با helper ساخته شوند چه مستقیم.
-(function enableUserColumnWidthPersistence() {
-    if (typeof agGrid === 'undefined' || agGrid.__userColumnWidthPersistenceEnabled) return;
-
-    const createGrid = agGrid.createGrid.bind(agGrid);
-    agGrid.createGrid = function (gridElement, gridOptions, ...args) {
         const userId = document.body?.dataset.gridUserId || 'anonymous';
-        const gridId = gridElement?.id;
 
-        // گرید بدون شناسه، کلید پایدار و قابل اتکایی برای ذخیره ندارد.
-        if (!gridId) return createGrid(gridElement, gridOptions, ...args);
+        const storageKey =
+            `myfirstcoreapp:grid-columns:${encodeURIComponent(userId)}:${location.pathname}:${encodeURIComponent(gridDiv.id)}`;
 
-        const storageKey = `myfirstcoreapp:grid-columns:${encodeURIComponent(userId)}:${location.pathname}:${encodeURIComponent(gridId)}`;
         let savedState = null;
 
         try {
             const stored = localStorage.getItem(storageKey);
             if (stored) savedState = JSON.parse(stored);
         } catch (error) {
-            console.warn('تنظیمات عرض ستون‌های گرید قابل خواندن نیست.', error);
+            console.warn('تنظیمات ستون‌ها قابل خواندن نیست.', error);
         }
 
+        const existingResizeHandler = gridOptions.onColumnResized;
         let saveTimer;
-        const existingResizeHandler = gridOptions?.onColumnResized;
-        const optionsWithPersistence = {
+
+        const options = {
             ...gridOptions,
+
             onColumnResized(event) {
                 if (typeof existingResizeHandler === 'function') {
                     existingResizeHandler.call(this, event);
                 }
+
                 if (event.finished === false) return;
 
                 clearTimeout(saveTimer);
+
                 saveTimer = setTimeout(() => {
                     const state = event.api.getColumnState().map(column => ({
                         colId: column.colId,
@@ -45,107 +46,106 @@
 
                     try {
                         localStorage.setItem(storageKey, JSON.stringify(state));
+                        console.log('Column widths saved:', storageKey);
                     } catch (error) {
-                        console.warn('تنظیمات عرض ستون‌ها ذخیره نشد.', error);
+                        console.warn('تنظیمات ستون‌ها ذخیره نشد.', error);
                     }
                 }, 200);
             }
         };
 
-        const api = createGrid(gridElement, optionsWithPersistence, ...args);
+        const api = agGrid.createGrid(gridDiv, options);
+
         if (Array.isArray(savedState) && savedState.length > 0) {
             try {
-                api.applyColumnState({ state: savedState, applyOrder: false });
+                api.applyColumnState({
+                    state: savedState,
+                    applyOrder: false
+                });
             } catch (error) {
-                console.warn('تنظیمات قبلی عرض ستون‌ها اعمال نشد.', error);
+                console.warn('تنظیمات قبلی ستون‌ها اعمال نشد.', error);
             }
         }
 
         return api;
-    };
-
-    agGrid.__userColumnWidthPersistenceEnabled = true;
-})();
-
-const AgGridHelper = {
-
+    },
     // ---------- Grid Options پیش‌فرض ----------
-  defaultOptions: function (url, searchInputId, countLabelId) {
-    return {
-        rowModelType: 'infinite',
-        cacheBlockSize: 50,
-        maxBlocksInCache: 10,
+    defaultOptions: function (url, searchInputId, countLabelId) {
+        return {
+            rowModelType: 'infinite',
+            cacheBlockSize: 50,
+            maxBlocksInCache: 10,
 
-        // صفحه‌بندی
-        pagination: true,
-        paginationPageSize: 50,
-        paginationPageSizeSelector: [25, 50, 100, 200],
-
-        enableRtl: true,
-        rowHeight: 52,
-        headerHeight: 52,
-        animateRows: false,
-        rowSelection: 'single',
-
-        localeText: {
-            // عمومی
-            noRowsToShow: 'داده‌ای یافت نشد',
-            loadingOoo: 'در حال بارگذاری...',
-            
             // صفحه‌بندی
-            page: 'صفحه',
-            to: 'تا',
-            of: 'از',
-            next: 'بعدی',
-            last: 'آخرین',
-            first: 'اولین',
-            previous: 'قبلی',
-            pageSizeSelectorLabel: 'تعداد در صفحه:',
-            
-            // فیلترها
-            equals: 'برابر با',
-            notEqual: 'نابرابر با',
-            lessThan: 'کمتر از',
-            greaterThan: 'بیشتر از',
-            contains: 'شامل',
-            notContains: 'شامل نباشد',
-            startsWith: 'شروع با',
-            endsWith: 'پایان با',
-            blank: 'خالی',
-            notBlank: 'خالی نباشد',
-            filterOoo: 'فیلتر...',
-            applyFilter: 'اعمال فیلتر',
-            resetFilter: 'پاک کردن فیلتر',
-            clearFilter: 'پاک کردن',
-            cancelFilter: 'لغو',
-            
-            // مرتب‌سازی
-            sortAscending: 'مرتب صعودی',
-            sortDescending: 'مرتب نزولی',
-            sortUnSort: 'حذف مرتب',
-            
-            // انتخاب
-            selectAll: 'انتخاب همه',
-            searchOoo: 'جستجو...',
-            
-            // ستون‌ها
-            columns: 'ستون‌ها',
-            filters: 'فیلترها',
-            
-            // گروه‌بندی
-            group: 'گروه',
-            ungroup: 'حذف گروه',
-            
-            // Export
-            csvExport: 'خروجی CSV',
-            excelExport: 'خروجی Excel',
-        },
+            pagination: true,
+            paginationPageSize: 50,
+            paginationPageSizeSelector: [25, 50, 100, 200],
 
-        defaultColDef: {
-            sortable: true,
-            filter: false,
-            resizable: true
-        },
+            enableRtl: true,
+            rowHeight: 52,
+            headerHeight: 52,
+            animateRows: false,
+            rowSelection: 'single',
+
+            localeText: {
+                // عمومی
+                noRowsToShow: 'داده‌ای یافت نشد',
+                loadingOoo: 'در حال بارگذاری...',
+
+                // صفحه‌بندی
+                page: 'صفحه',
+                to: 'تا',
+                of: 'از',
+                next: 'بعدی',
+                last: 'آخرین',
+                first: 'اولین',
+                previous: 'قبلی',
+                pageSizeSelectorLabel: 'تعداد در صفحه:',
+
+                // فیلترها
+                equals: 'برابر با',
+                notEqual: 'نابرابر با',
+                lessThan: 'کمتر از',
+                greaterThan: 'بیشتر از',
+                contains: 'شامل',
+                notContains: 'شامل نباشد',
+                startsWith: 'شروع با',
+                endsWith: 'پایان با',
+                blank: 'خالی',
+                notBlank: 'خالی نباشد',
+                filterOoo: 'فیلتر...',
+                applyFilter: 'اعمال فیلتر',
+                resetFilter: 'پاک کردن فیلتر',
+                clearFilter: 'پاک کردن',
+                cancelFilter: 'لغو',
+
+                // مرتب‌سازی
+                sortAscending: 'مرتب صعودی',
+                sortDescending: 'مرتب نزولی',
+                sortUnSort: 'حذف مرتب',
+
+                // انتخاب
+                selectAll: 'انتخاب همه',
+                searchOoo: 'جستجو...',
+
+                // ستون‌ها
+                columns: 'ستون‌ها',
+                filters: 'فیلترها',
+
+                // گروه‌بندی
+                group: 'گروه',
+                ungroup: 'حذف گروه',
+
+                // Export
+                csvExport: 'خروجی CSV',
+                excelExport: 'خروجی Excel',
+            },
+
+            defaultColDef: {
+                sortable: true,
+                filter: false,
+                resizable: true
+            },
 
 
             datasource: {
@@ -185,7 +185,7 @@ const AgGridHelper = {
         options.columnDefs = columnDefs;
 
         const gridDiv = document.querySelector('#' + containerId);
-        const gridApi = agGrid.createGrid(gridDiv, options);
+        const gridApi = AgGridHelper.createPersistent(gridDiv, options);
 
         if (searchInputId) {
             let searchTimeout;
@@ -342,22 +342,22 @@ const AgGridHelper = {
         };
     },
     textColumn: function (field, headerName, options = {}) {
-    return {
-        field: field,
-        headerName: headerName,
-        width: options.width,
-        minWidth: options.minWidth || 100,
-        maxWidth: options.maxWidth,
-        flex: options.flex,
-        cellStyle: {
-            width: '100%',
-            height: '100%',
-            boxSizing: 'border-box',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            padding: '0 8px'
-        }
-    };
-},
+        return {
+            field: field,
+            headerName: headerName,
+            width: options.width,
+            minWidth: options.minWidth || 100,
+            maxWidth: options.maxWidth,
+            flex: options.flex,
+            cellStyle: {
+                width: '100%',
+                height: '100%',
+                boxSizing: 'border-box',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-start',
+                padding: '0 8px'
+            }
+        };
+    },
 };

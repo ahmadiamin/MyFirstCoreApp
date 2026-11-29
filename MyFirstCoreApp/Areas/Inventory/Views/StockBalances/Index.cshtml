@@ -264,7 +264,7 @@
                 };
 
                 var gridDiv = document.getElementById('stockBalancesGrid');
-                gridApi = agGrid.createGrid(gridDiv, gridOptions);
+                gridApi = AgGridHelper.createPersistent(gridDiv, gridOptions);
             }
 
             // ============================================

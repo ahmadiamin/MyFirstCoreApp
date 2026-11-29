@@ -347,8 +347,7 @@
                         pageSizeSelectorLabel: 'تعداد در صفحه:'
                     }
                 };
-
-                gridApi = agGrid.createGrid(
+                gridApi = AgGridHelper.createPersistent(
                     document.getElementById('projectsGrid'),
                     gridOptions
                 );

@@ -524,7 +524,7 @@
                     });
                 }
 
-                agGrid.createGrid(document.getElementById('membersGrid'), {
+                AgGridHelper.createPersistent(document.getElementById('membersGrid'), {
                     columnDefs: columns,
                     rowData: memberRows,
                     enableRtl: true,
@@ -689,7 +689,7 @@
                     });
                 }
 
-                agGrid.createGrid(document.getElementById('stagesGrid'), {
+                AgGridHelper.createPersistent(document.getElementById('stagesGrid'), {
                     columnDefs: columns,
                     rowData: stageRows.slice().sort((a, b) => a.sortOrder - b.sortOrder),
                     enableRtl: true,

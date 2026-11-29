@@ -385,7 +385,7 @@
                 };
 
                 var gridDiv = document.getElementById('chequesGrid');
-                gridApi = agGrid.createGrid(gridDiv, gridOptions);
+                gridApi = AgGridHelper.createPersistent(gridDiv, gridOptions);
                 loadData();
             }
 

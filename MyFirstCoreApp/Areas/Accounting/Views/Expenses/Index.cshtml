@@ -83,11 +83,13 @@ $(function () {
             error:x=>{ $('#gridError').removeClass('d-none').text('بارگذاری فهرست هزینه‌ها ناموفق بود (کد ' + x.status + '). صفحه را تازه‌سازی کنید یا دسترسی و شرکت فعال را بررسی کنید.'); console.error(x.responseText); }
         });
     }
-    gridApi=agGrid.createGrid(document.getElementById('projectExpensesGrid'), {
+
+    gridApi=AgGridHelper.createPersistent(document.getElementById('projectExpensesGrid'), {
         columnDefs:columnDefs, enableRtl:true, defaultColDef:{sortable:true,resizable:true,filter:false,headerClass:'ag-right-aligned-header',cellStyle:{textAlign:'right'}},
         rowData:rows, pagination:true, paginationPageSize:20, paginationPageSizeSelector:[10,20,50,100],
         localeText:{page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',loadingOoo:'در حال بارگذاری...',noRowsToShow:'هزینه‌ای برای نمایش نیست',pageSizeSelectorLabel:'تعداد در صفحه:'}
     });
+
     $('#lblCount').text('تعداد هزینه‌ها: ' + toPersianDigits(rows.length));
     renderMobile();
     var timer; $('#txtSearch').on('input',function(){clearTimeout(timer);timer=setTimeout(loadData,300);});
