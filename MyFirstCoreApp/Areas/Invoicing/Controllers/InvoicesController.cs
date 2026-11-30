@@ -191,6 +191,9 @@ public class InvoicesController : Controller
         };
         model.DefaultWarehouseId = GetDefaultWarehouseId(model.WarehouseOptions);
 
+        if (model.Id > 0 && tenantId.HasValue)
+            await PopulateOriginalPurchaseSummaryAsync(model, tenantId.Value);
+
         return View(model);
     }
 
@@ -1506,6 +1509,37 @@ public class InvoicesController : Controller
 
         ViewBag.InvoiceImageExists = model.Id > 0 &&
             await GetInvoiceImageAttachmentAsync(model.Id) != null;
+    }
+
+    private async Task PopulateOriginalPurchaseSummaryAsync(InvoiceFormViewModel model, int tenantId)
+    {
+        model.OriginalPurchaseInvoiceAmount = null;
+        model.OriginalPurchaseRemainingAmount = null;
+
+        if (model.InvoiceType != InvoiceType.PurchaseReturn)
+            return;
+
+        var referenceInvoiceId = await _context.Invoices
+            .AsNoTracking()
+            .Where(i => i.Id == model.Id && i.TenantId == tenantId)
+            .Select(i => i.ReferenceInvoiceId)
+            .FirstOrDefaultAsync();
+
+        if (!referenceInvoiceId.HasValue)
+            return;
+
+        var originalPurchase = await _context.Invoices
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i =>
+                i.Id == referenceInvoiceId.Value &&
+                i.TenantId == tenantId &&
+                i.InvoiceType == InvoiceType.Purchase);
+
+        if (originalPurchase == null)
+            return;
+
+        model.OriginalPurchaseInvoiceAmount = originalPurchase.TotalAmount;
+        model.OriginalPurchaseRemainingAmount = Math.Max(0m, InvoiceBalance.Remaining(originalPurchase));
     }
 
     private async Task<List<SelectListItem>> GetWarehouseOptionsAsync(int tenantId)
