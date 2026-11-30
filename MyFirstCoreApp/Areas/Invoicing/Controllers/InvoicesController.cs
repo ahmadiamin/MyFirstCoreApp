@@ -1656,7 +1656,9 @@ public class InvoicesController : Controller
         {
             new() { Value = "1", Text = "پیش‌فاکتور" },
             new() { Value = "2", Text = "فروش" },
-            new() { Value = "3", Text = "خرید" }
+            new() { Value = "3", Text = "خرید" },
+            new() { Value = "4", Text = "برگشت از فروش" },
+            new() { Value = "5", Text = "برگشت از خرید" }
         };
     }
 
