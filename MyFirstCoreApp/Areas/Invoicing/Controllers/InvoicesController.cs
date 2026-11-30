@@ -563,6 +563,8 @@ public class InvoicesController : Controller
             OriginalInvoiceId = original.Id,
             OriginalInvoiceNumber = original.Number,
             ContactName = original.Contact?.Name ?? "",
+            OriginalInvoiceAmount = original.TotalAmount,
+            OriginalInvoiceRemainingAmount = Math.Max(0m, InvoiceBalance.Remaining(original)),
             ReturnTypeName = original.InvoiceType == InvoiceType.Sale
                 ? "برگشت از فروش"
                 : "برگشت از خرید",
@@ -577,6 +579,9 @@ public class InvoicesController : Controller
                 OriginalQuantity = x.OriginalQuantity,
                 ReturnedQuantity = x.ReturnedQuantity,
                 RemainingQuantity = x.RemainingQuantity,
+                UnitPrice = x.UnitPrice,
+                DiscountPercent = x.DiscountPercent,
+                TaxRate = x.TaxRate,
                 ReturnQuantity = submittedQuantities.GetValueOrDefault(x.OriginalInvoiceItemId)
             }).ToList()
         };
@@ -1507,6 +1512,9 @@ public class InvoicesController : Controller
         {
             item.ProductOptions = productOptions;
         }
+
+        if (model.Id > 0 && tenantId.HasValue)
+            await PopulateOriginalPurchaseSummaryAsync(model, tenantId.Value);
 
         ViewBag.InvoiceImageExists = model.Id > 0 &&
             await GetInvoiceImageAttachmentAsync(model.Id) != null;
