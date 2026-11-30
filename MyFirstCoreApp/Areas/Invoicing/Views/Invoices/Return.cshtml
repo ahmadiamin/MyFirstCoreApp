@@ -83,7 +83,7 @@
                 مقدار واردشده نباید از مانده قابل برگشت بیشتر باشد.
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive return-items-wrapper">
                 <table class="table table-bordered table-striped table-hover">
                     <thead>
                         <tr>
@@ -100,30 +100,23 @@
                         @for (var i = 0; i < Model.Items.Count; i++)
                         {
                             <tr>
-                                <td class="text-center persian-number">
-                                    @(i + 1)
-                                </td>
+                                <td class="text-center persian-number" data-label="#">@(i + 1)</td>
 
-                                <td>
-                                    @Model.Items[i].ProductName
+                                <td data-label="کالا">@Model.Items[i].ProductName
                                     <input type="hidden"
                                            asp-for="Items[i].OriginalInvoiceItemId" />
                                 </td>
 
-                                <td class="text-center persian-number">
-                                    @Model.Items[i].OriginalQuantity.ToString("0.###")
+                                <td class="text-center persian-number" data-label="تعداد فاکتور">@Model.Items[i].OriginalQuantity.ToString("0.###")
                                 </td>
 
-                                <td class="text-center persian-number">
-                                    @Model.Items[i].ReturnedQuantity.ToString("0.###")
+                                <td class="text-center persian-number" data-label="برگشت قبلی">@Model.Items[i].ReturnedQuantity.ToString("0.###")
                                 </td>
 
-                                <td class="text-center persian-number font-weight-bold">
-                                    @Model.Items[i].RemainingQuantity.ToString("0.###")
+                                <td class="text-center persian-number font-weight-bold" data-label="مانده قابل برگشت">@Model.Items[i].RemainingQuantity.ToString("0.###")
                                 </td>
 
-                                <td>
-                                    <input asp-for="Items[i].ReturnQuantity"
+                                <td data-label="مقدار برگشتی"><input asp-for="Items[i].ReturnQuantity"
                                            type="number"
                                            class="form-control form-control-sm return-quantity"
                                            min="0"
@@ -147,6 +140,13 @@
                 </table>
             </div>
 
+            <div class="table-responsive mt-3">
+                <table class="table table-bordered mb-0">
+                    <tr><th>مبلغ فاکتور @(Model.ReturnTypeName == "برگشت از خرید" ? "خرید" : "فروش"):</th><td class="text-left"><span class="persian-number-comma">@Model.OriginalInvoiceAmount.ToString("0")</span></td></tr>
+                    <tr><th>مبلغ برگشت فعلی:</th><td class="text-left"><strong id="returnPreviewAmount" class="persian-number-comma">۰</strong></td></tr>
+                    <tr class="bg-info"><th>مانده پیش‌بینی‌شده:</th><td class="text-left"><strong id="returnPreviewRemaining" class="persian-number-comma" data-original-remaining="@Model.OriginalInvoiceRemainingAmount.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@Model.OriginalInvoiceRemainingAmount.ToString("0")</strong></td></tr>
+                </table>
+            </div>
             <small class="text-muted">
                 قیمت واحد، تخفیف و مالیات از فاکتور اصلی برداشته می‌شود.
                 فقط مقدار برگشتی را وارد کنید.
@@ -172,12 +172,53 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
+    <style>
+    @media(max-width:767.98px){
+      .return-items-wrapper{overflow:visible}
+      .return-items-wrapper table,.return-items-wrapper tbody,.return-items-wrapper tr,.return-items-wrapper td{display:block;width:100%}
+      .return-items-wrapper table{border:0}.return-items-wrapper thead{display:none}
+      .return-items-wrapper tbody tr{margin-bottom:1rem;padding:.6rem;border:1px solid #dee2e6;border-radius:.5rem;background:#fff}
+      .return-items-wrapper tbody td{display:grid;grid-template-columns:minmax(105px,40%) minmax(0,1fr);gap:.5rem;align-items:center;padding:.5rem .25rem;border:0;border-bottom:1px solid #eee;white-space:normal}
+      .return-items-wrapper tbody td:last-child{border-bottom:0}
+      .return-items-wrapper tbody td::before{content:attr(data-label);font-weight:600;color:#555;font-size:.82rem}
+      .return-items-wrapper tbody td[data-label="کالا"]{display:block}
+      .return-items-wrapper tbody td[data-label="کالا"]::before{display:block;margin-bottom:.25rem}
+      .return-items-wrapper .form-control{min-width:0;max-width:100%}
+    }
+    </style>
+
+
     <script>
         (function () {
             const form = document.getElementById('invoiceReturnForm');
             if (!form) return;
 
             const inputs = form.querySelectorAll('.return-quantity');
+            const previewAmount = document.getElementById('returnPreviewAmount');
+            const previewRemaining = document.getElementById('returnPreviewRemaining');
+            const returnItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Items.Select(x => new { x.UnitPrice, x.DiscountPercent, x.TaxRate }).ToList()));
+            function formatAmount(value) {
+                const formatted = Math.round(value).toLocaleString('en-US');
+                return typeof formatNumberWithComma === 'function' ? formatNumberWithComma(formatted) : formatted;
+            }
+            function updateReturnPreview() {
+                let total = 0;
+                inputs.forEach(function(input,index) {
+                    const item = returnItems[index] || {};
+                    const qty = Math.max(0,Number(input.value)||0);
+                    const base = Math.round(qty*(Number(item.UnitPrice)||0));
+                    const discount = Math.round(base*(Number(item.DiscountPercent)||0)/100);
+                    const net = base-discount;
+                    total += net + Math.round(net*(Number(item.TaxRate)||0)/100);
+                });
+                if(previewAmount) previewAmount.textContent=formatAmount(total);
+                if(previewRemaining) {
+                    const original=Number(previewRemaining.dataset.originalRemaining)||0;
+                    previewRemaining.textContent=formatAmount(Math.max(0,original-total));
+                }
+            }
+            inputs.forEach(input=>input.addEventListener('input',updateReturnPreview));
+            updateReturnPreview();
 
             // کنترل مقدار ورودی هنگام تایپ
             inputs.forEach(function (input) {
