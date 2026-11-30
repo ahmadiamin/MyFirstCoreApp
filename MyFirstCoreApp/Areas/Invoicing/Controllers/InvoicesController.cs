@@ -321,6 +321,7 @@ public class InvoicesController : Controller
             WarehouseOptions = await GetWarehouseOptionsAsync(tenantId.Value)
         };
         model.DefaultWarehouseId = GetDefaultWarehouseId(model.WarehouseOptions);
+        await PopulateOriginalPurchaseSummaryAsync(model, tenantId.Value);
         ViewBag.InvoiceImageExists = await GetInvoiceImageAttachmentAsync(entity.Id) != null;
 
         return View(model);
