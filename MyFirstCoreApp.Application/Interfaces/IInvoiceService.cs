@@ -27,6 +27,9 @@ public interface IInvoiceService
     /// <summary>ویرایش فاکتور پیش‌نویس (یا پیش‌فاکتور اصلاح‌شده). نوع فاکتور قابل تغییر نیست.</summary>
     Task UpdateAsync(InvoiceRequest request, int tenantId);
 
+    /// <summary>ویرایش برگشت از خریدِ پیش‌نویس با حفظ فاکتور خرید مرجع.</summary>
+    Task UpdateReturnAsync(InvoiceRequest request, int tenantId);
+
     /// <summary>حذف نرم فاکتور پیش‌نویس.</summary>
     Task DeleteAsync(int id, int tenantId);
 
