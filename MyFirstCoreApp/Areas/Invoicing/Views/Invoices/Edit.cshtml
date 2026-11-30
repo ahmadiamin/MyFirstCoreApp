@@ -91,6 +91,12 @@
             $('#discountAmount').text(formatNumberWithComma(discountTotal.toFixed(0)));
             $('#taxAmount').text(formatNumberWithComma(taxTotal.toFixed(0)));
             $('#totalAmount').text(formatNumberWithComma(totalAmount.toFixed(0)));
+
+            const remainingElement = document.getElementById('purchaseReturnRemaining');
+            if (remainingElement) {
+                const baseRemaining = Number(remainingElement.dataset.originalRemaining) || 0;
+                remainingElement.textContent = formatNumberWithComma(Math.max(0, baseRemaining - totalAmount).toFixed(0));
+            }
         }
 
         // ============================================
