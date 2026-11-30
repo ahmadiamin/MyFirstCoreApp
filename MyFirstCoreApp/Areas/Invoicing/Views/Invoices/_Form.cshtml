@@ -277,16 +277,32 @@
                 <tr>
                     <th>مبلغ فاکتور خرید:</th>
                     <td class="text-left">
-                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value</span>
+                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value.ToString("0")</span>
                     </td>
                 </tr>
                 <tr>
                     <th>مبلغ کل مانده:</th>
                     <td class="text-left">
-                        <strong class="persian-number-comma">@Model.OriginalPurchaseRemainingAmount.Value</strong>
+                        <strong id="purchaseReturnRemaining" class="persian-number-comma" data-original-remaining="@Model.OriginalPurchaseRemainingAmount.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@Model.OriginalPurchaseRemainingAmount.Value.ToString("0")</strong>
                     </td>
                 </tr>
             }
         </table>
     </div>
 </div>
+
+<style>
+@media (max-width: 767.98px) {
+ #itemsTable thead {display:none}
+ #itemsTable,#itemsTable tbody,#itemsTable tr,#itemsTable td {display:block;width:100%}
+ #itemsTable {border:0}
+ #itemsTable tbody tr.item-row {margin-bottom:1rem;padding:.65rem;border:1px solid #dee2e6;border-radius:.5rem;background:#fff}
+ #itemsTable tbody tr.item-row td {display:grid;grid-template-columns:minmax(82px,34%) minmax(0,1fr);gap:.5rem;align-items:center;width:100%;padding:.45rem .25rem;border:0;border-bottom:1px solid #eee;white-space:normal}
+ #itemsTable tbody tr.item-row td:last-child {border-bottom:0}
+ #itemsTable tbody tr.item-row td::before {content:attr(data-label);font-weight:600;color:#555;font-size:.82rem}
+ #itemsTable tbody tr.item-row td[data-label="کالا"] {display:block}
+ #itemsTable tbody tr.item-row td[data-label="کالا"]::before {display:block;margin-bottom:.35rem}
+ #itemsTable .form-control,#itemsTable .ms-ctn {min-width:0;max-width:100%}
+ #itemsTable tfoot {display:none}
+}
+</style>
