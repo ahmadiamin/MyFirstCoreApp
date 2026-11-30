@@ -270,6 +270,23 @@
                     <strong id="totalAmount" class="persian-number-comma">۰</strong>
                 </td>
             </tr>
+            @if (Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn &&
+                 Model.OriginalPurchaseInvoiceAmount.HasValue &&
+                 Model.OriginalPurchaseRemainingAmount.HasValue)
+            {
+                <tr>
+                    <th>مبلغ فاکتور خرید:</th>
+                    <td class="text-left">
+                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>مبلغ کل مانده:</th>
+                    <td class="text-left">
+                        <strong class="persian-number-comma">@Model.OriginalPurchaseRemainingAmount.Value</strong>
+                    </td>
+                </tr>
+            }
         </table>
     </div>
 </div>
