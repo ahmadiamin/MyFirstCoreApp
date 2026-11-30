@@ -37,6 +37,9 @@ public sealed class InvoiceRequest
 
 public sealed class InvoiceItemRequest
 {
+    /// <summary>شناسه ردیف فاکتور اصلی؛ فقط برای ویرایش برگشت از خرید.</summary>
+    public int OriginalInvoiceItemId { get; set; }
+
     /// <summary>کالای موجود. اگر 0 باشد باید NewProductName پر باشد.</summary>
     public int ProductId { get; set; }
 
