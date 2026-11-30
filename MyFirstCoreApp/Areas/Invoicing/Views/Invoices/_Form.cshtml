@@ -277,7 +277,7 @@
                 <tr>
                     <th>مبلغ فاکتور خرید:</th>
                     <td class="text-left">
-                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value.ToString("0")</span>
+                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)</span>
                     </td>
                 </tr>
                 <tr>
