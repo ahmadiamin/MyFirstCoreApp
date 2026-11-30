@@ -353,7 +353,9 @@ public class InvoicesController : Controller
 
         if (existingInvoice == null) return NotFound();
 
-        if (existingInvoice.InvoiceType == InvoiceType.PurchaseReturn)
+        var isPurchaseReturn = existingInvoice.InvoiceType == InvoiceType.PurchaseReturn;
+
+        if (isPurchaseReturn)
         {
             var hasValidPurchaseReference = existingInvoice.ReferenceInvoiceId.HasValue &&
                 await _context.Invoices.AnyAsync(i =>
@@ -381,7 +383,7 @@ public class InvoicesController : Controller
             // سرویس: وضعیت قابل ویرایش، ثابت بودن نوع فاکتور، اعتبارسنجی، محاسبه و ذخیره‌ی اتمیک
             var preparedImage = await PrepareInvoiceImageAsync(model.InvoiceImage);
             var updateRequest = ToRequest(model, date, dueDate);
-            if (existingInvoice.InvoiceType == InvoiceType.PurchaseReturn)
+            if (isPurchaseReturn)
                 await _invoiceService.UpdateReturnAsync(updateRequest, tenantId.Value);
             else
                 await _invoiceService.UpdateAsync(updateRequest, tenantId.Value);
