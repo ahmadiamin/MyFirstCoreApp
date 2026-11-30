@@ -277,13 +277,13 @@
                 <tr>
                     <th>مبلغ فاکتور خرید:</th>
                     <td class="text-left">
-                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        <span>@Model.OriginalPurchaseInvoiceAmount.Value.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)</span>
                     </td>
                 </tr>
                 <tr>
                     <th>مبلغ کل مانده:</th>
                     <td class="text-left">
-                        <strong id="purchaseReturnRemaining" class="persian-number-comma" data-original-remaining="@Model.OriginalPurchaseRemainingAmount.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@Model.OriginalPurchaseRemainingAmount.Value.ToString("0")</strong>
+                        <strong id="purchaseReturnRemaining" data-original-remaining="@Model.OriginalPurchaseRemainingAmount.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@Model.OriginalPurchaseRemainingAmount.Value.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)</strong>
                     </td>
                 </tr>
             }
