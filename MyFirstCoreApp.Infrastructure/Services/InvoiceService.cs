@@ -139,13 +139,50 @@ public class InvoiceService : IInvoiceService
                     !invoice.ReferenceInvoiceId.HasValue)
                     throw new InvalidOperationException("فاکتور برگشت از خرید مرجع معتبری ندارد.");
 
-                var validReference = await _context.Invoices.AnyAsync(x =>
-                    x.Id == invoice.ReferenceInvoiceId.Value &&
-                    x.TenantId == tenantId &&
-                    x.InvoiceType == InvoiceType.Purchase);
+                var originalInvoice = await _context.Invoices
+                    .Include(x => x.Items)
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == invoice.ReferenceInvoiceId.Value &&
+                        x.TenantId == tenantId &&
+                        x.InvoiceType == InvoiceType.Purchase &&
+                        x.Status == InvoiceStatus.Posted);
 
-                if (!validReference)
-                    throw new InvalidOperationException("فاکتور خرید مرجع معتبر نیست.");
+                if (originalInvoice == null)
+                    throw new InvalidOperationException("فاکتور خرید مرجع معتبر نیست یا قطعی نیست.");
+
+                var originalItemsById = originalInvoice.Items.ToDictionary(x => x.Id);
+
+                foreach (var requestedItem in request.Items)
+                {
+                    InvoiceItem? originalItem = null;
+
+                    if (requestedItem.OriginalInvoiceItemId > 0)
+                    {
+                        originalItemsById.TryGetValue(
+                            requestedItem.OriginalInvoiceItemId,
+                            out originalItem);
+                    }
+                    else if (requestedItem.ProductId > 0)
+                    {
+                        // برای ردیف‌هایی که در فرم دوباره اضافه شده‌اند، شناسه از روی کالای یکتای فاکتور اصلی بازیابی می‌شود.
+                        var matchingItems = originalInvoice.Items
+                            .Where(x => x.ProductId == requestedItem.ProductId)
+                            .Take(2)
+                            .ToList();
+
+                        if (matchingItems.Count == 1)
+                            originalItem = matchingItems[0];
+                    }
+
+                    if (originalItem == null ||
+                        originalItem.ProductId != requestedItem.ProductId)
+                    {
+                        throw new InvalidOperationException(
+                            "یکی از اقلام ویرایش‌شده به ردیف متناظر فاکتور خرید اصلی متصل نیست.");
+                    }
+
+                    requestedItem.OriginalInvoiceItemId = originalItem.Id;
+                }
             }
             else if (invoice.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
             {
@@ -915,6 +952,9 @@ public class InvoiceService : IInvoiceService
                 ProductId = productId,
                 WarehouseId = trackInventory ? item.WarehouseId : null,
                 ProjectId = item.ProjectId,
+                ReferenceInvoiceItemId = request.InvoiceType == InvoiceType.PurchaseReturn
+                    ? item.OriginalInvoiceItemId
+                    : null,
                 Description = item.Description?.Trim(),
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
