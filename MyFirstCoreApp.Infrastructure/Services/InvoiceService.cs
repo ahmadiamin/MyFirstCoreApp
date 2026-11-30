@@ -110,10 +110,16 @@ public class InvoiceService : IInvoiceService
     // ============================================
 
     public Task UpdateAsync(InvoiceRequest request, int tenantId)
+        => UpdateCoreAsync(request, tenantId, allowReturn: false);
+
+    public Task UpdateReturnAsync(InvoiceRequest request, int tenantId)
+        => UpdateCoreAsync(request, tenantId, allowReturn: true);
+
+    private Task UpdateCoreAsync(InvoiceRequest request, int tenantId, bool allowReturn)
     {
         return _context.ExecuteInTransactionAsync(async () =>
         {
-            ValidateRequest(request);
+            ValidateRequest(request, allowReturn);
             await ValidateProjectAssignmentsAsync(request, tenantId);
 
             var invoice = await GetInvoiceWithItemsAsync(request.Id, tenantId);
@@ -124,9 +130,27 @@ public class InvoiceService : IInvoiceService
             if (invoice.Status != InvoiceStatus.Draft && invoice.Status != InvoiceStatus.Revised)
                 throw new InvalidOperationException("فقط فاکتور پیش‌نویس یا پیش‌فاکتور اصلاح‌شده قابل ویرایش است.");
 
-            // شماره‌گذاری برای هر نوع جداست؛ تغییر نوع، شماره را تکراری می‌کرد
             if (invoice.InvoiceType != request.InvoiceType)
                 throw new InvalidOperationException("نوع فاکتور بعد از ثبت قابل تغییر نیست.");
+
+            if (allowReturn)
+            {
+                if (invoice.InvoiceType != InvoiceType.PurchaseReturn ||
+                    !invoice.ReferenceInvoiceId.HasValue)
+                    throw new InvalidOperationException("فاکتور برگشت از خرید مرجع معتبری ندارد.");
+
+                var validReference = await _context.Invoices.AnyAsync(x =>
+                    x.Id == invoice.ReferenceInvoiceId.Value &&
+                    x.TenantId == tenantId &&
+                    x.InvoiceType == InvoiceType.Purchase);
+
+                if (!validReference)
+                    throw new InvalidOperationException("فاکتور خرید مرجع معتبر نیست.");
+            }
+            else if (invoice.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
+            {
+                throw new InvalidOperationException("برای ویرایش فاکتور برگشت باید از مسیر اختصاصی ویرایش برگشت استفاده کنید.");
+            }
 
             var contactId = await ResolveContactAsync(request, tenantId);
             var supplierInvoiceNumber = NormalizeSupplierInvoiceNumber(request);
@@ -141,15 +165,14 @@ public class InvoiceService : IInvoiceService
             invoice.Description = request.Description?.Trim();
             invoice.DueDate = EffectiveDueDate(request);
 
-            // اقلام قدیمی حذف نرم (Interceptor)، اقلام جدید اضافه
             _context.InvoiceItems.RemoveRange(invoice.Items.ToList());
             foreach (var item in newItems)
                 invoice.Items.Add(item);
 
-            // جمع‌ها فقط از روی اقلام جدید (Items هنوز اقلام در حال حذف را هم دارد)
             InvoiceCalculator.Calculate(invoice, newItems);
 
-            AddHistory(invoice, invoice.Status, invoice.Status, "ویرایش فاکتور");
+            AddHistory(invoice, invoice.Status, invoice.Status,
+                allowReturn ? "ویرایش فاکتور برگشت از خرید" : "ویرایش فاکتور");
             await _context.SaveChangesAsync();
         });
     }
@@ -666,7 +689,7 @@ public class InvoiceService : IInvoiceService
             throw new InvalidOperationException("این شماره فاکتور قبلاً برای همین فروشنده در فاکتورهای خرید ثبت شده است.");
     }
 
-    private static void ValidateRequest(InvoiceRequest request)
+    private static void ValidateRequest(InvoiceRequest request, bool allowReturn = false)
     {
         if (request.Date == default)
             throw new InvalidOperationException("تاریخ فاکتور الزامی است.");
@@ -674,7 +697,7 @@ public class InvoiceService : IInvoiceService
         if (!Enum.IsDefined(request.InvoiceType))
             throw new InvalidOperationException("نوع فاکتور نامعتبر است.");
 
-        if (request.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
+        if (!allowReturn && request.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
         {
             throw new InvalidOperationException(
                 "برای ایجاد فاکتور برگشت باید از متد CreateReturnAsync استفاده کنید.");
