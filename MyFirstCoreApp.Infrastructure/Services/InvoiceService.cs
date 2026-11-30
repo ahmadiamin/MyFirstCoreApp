@@ -234,6 +234,11 @@ public class InvoiceService : IInvoiceService
                 invoice.TransactionId = transaction.Id;
                 invoice.Status = InvoiceStatus.Posted;
 
+                // برگشت خرید هنگام قطعی‌شدن، ابتدا به فاکتور خرید مرجع خودش تخصیص می‌یابد.
+                // مبلغ مازاد به‌عنوان اعتبار آزاد باقی می‌ماند.
+                if (invoice.InvoiceType == InvoiceType.PurchaseReturn)
+                    await AllocatePurchaseReturnToOriginalAsync(invoice, tenantId);
+
                 AddHistory(invoice, InvoiceStatus.Draft, InvoiceStatus.Posted, "قطعی شد");
 
                 await _stockMovementService.CreateFromInvoiceAsync(invoice.Id, tenantId);
@@ -258,7 +263,33 @@ public class InvoiceService : IInvoiceService
             if (invoice.SettlementDiscount > 0)
                 throw new InvalidOperationException(
                     "این فاکتور با تخفیف تسویه شده و قابل برگشت نیست.");
-            // جلوگیری از برگشت فاکتور منبع اعتباری که اعتبار آن مصرف شده است.
+            // تخصیص خودکار برگشت خرید به فاکتور مرجع، همراه با برگشت سند آزاد می‌شود.
+            // تخصیص‌های دستی به فاکتورهای دیگر همچنان باید پیش از برگشت لغو شوند.
+            if (invoice.InvoiceType == InvoiceType.PurchaseReturn &&
+                invoice.ReferenceInvoiceId.HasValue)
+            {
+                var originalAllocations = await _context.InvoiceCreditAllocations
+                    .Include(a => a.TargetInvoice)
+                    .Where(a =>
+                        a.TenantId == tenantId &&
+                        a.CreditInvoiceId == invoice.Id &&
+                        a.TargetInvoiceId == invoice.ReferenceInvoiceId.Value)
+                    .ToListAsync();
+
+                foreach (var allocation in originalAllocations)
+                {
+                    if (allocation.TargetInvoice.AppliedCreditAmount < allocation.Amount)
+                        throw new InvalidOperationException(
+                            "مبلغ اعتبار تخصیص‌یافته با اطلاعات فاکتور اصلی مغایرت دارد.");
+
+                    allocation.TargetInvoice.AppliedCreditAmount -= allocation.Amount;
+                    allocation.IsDeleted = true;
+                    allocation.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
+                    allocation.DeletedBy = _currentUser.UserId;
+                }
+            }
+
+            // جلوگیری از برگشت فاکتور منبع اعتباری که اعتبار آن در فاکتورهای دیگر مصرف شده است.
             var hasIssuedAllocations = await _context.InvoiceCreditAllocations
                 .AnyAsync(a =>
                     a.TenantId == tenantId &&
@@ -1499,6 +1530,57 @@ public class InvoiceService : IInvoiceService
             }
         }
     }
+    /// <summary>
+    /// تخصیص خودکار اعتبار برگشت خرید به فاکتور خرید مرجع.
+    /// فقط مانده واقعی فاکتور مقصد تخصیص می‌یابد و مازاد اعتبار آزاد می‌ماند.
+    /// </summary>
+    private async Task AllocatePurchaseReturnToOriginalAsync(
+        Invoice returnInvoice,
+        int tenantId)
+    {
+        if (!returnInvoice.ReferenceInvoiceId.HasValue)
+            throw new InvalidOperationException(
+                "فاکتور برگشت خرید باید به فاکتور خرید اصلی متصل باشد.");
+
+        var originalInvoice = await _context.Invoices
+            .FirstOrDefaultAsync(i =>
+                i.Id == returnInvoice.ReferenceInvoiceId.Value &&
+                i.TenantId == tenantId)
+            ?? throw new InvalidOperationException("فاکتور خرید اصلی پیدا نشد.");
+
+        if (originalInvoice.InvoiceType != InvoiceType.Purchase ||
+            originalInvoice.Status != InvoiceStatus.Posted ||
+            originalInvoice.ContactId != returnInvoice.ContactId)
+        {
+            throw new InvalidOperationException(
+                "فاکتور مرجع برگشت خرید معتبر نیست یا با فروشنده برگشت مطابقت ندارد.");
+        }
+
+        var alreadyAllocated = await _context.InvoiceCreditAllocations
+            .Where(a =>
+                a.TenantId == tenantId &&
+                a.CreditInvoiceId == returnInvoice.Id)
+            .SumAsync(a => (decimal?)a.Amount) ?? 0m;
+
+        var availableCredit = Math.Max(0m, returnInvoice.TotalAmount - alreadyAllocated);
+        var targetRemaining = Math.Max(0m, InvoiceBalance.Remaining(originalInvoice));
+        var allocationAmount = Math.Min(availableCredit, targetRemaining);
+
+        if (allocationAmount <= 0)
+            return;
+
+        _context.InvoiceCreditAllocations.Add(new InvoiceCreditAllocation
+        {
+            TenantId = tenantId,
+            CreditInvoiceId = returnInvoice.Id,
+            TargetInvoiceId = originalInvoice.Id,
+            Amount = allocationAmount,
+            Description = "تخصیص خودکار اعتبار برگشت خرید به فاکتور اصلی"
+        });
+
+        originalInvoice.AppliedCreditAmount += allocationAmount;
+    }
+
     public async Task<List<InvoiceAvailableCreditDto>> GetAvailableCreditsAsync(
         int contactId,
         int tenantId)
