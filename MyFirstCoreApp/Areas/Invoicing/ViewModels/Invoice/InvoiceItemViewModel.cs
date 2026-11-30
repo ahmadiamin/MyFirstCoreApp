@@ -7,6 +7,8 @@ public class InvoiceItemViewModel
 {
     public int Id { get; set; }
 
+    public int OriginalInvoiceItemId { get; set; }
+
     [Required(ErrorMessage = "کالا الزامی است")]
     [Display(Name = "کالا")]
     public int ProductId { get; set; }
