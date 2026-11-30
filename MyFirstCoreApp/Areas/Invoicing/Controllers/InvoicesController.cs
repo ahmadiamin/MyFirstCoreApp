@@ -306,6 +306,7 @@ public class InvoicesController : Controller
             Items = entity.Items.Select(it => new InvoiceItemViewModel
             {
                 Id = it.Id,
+                OriginalInvoiceItemId = it.ReferenceInvoiceItemId ?? 0,
                 ProductId = it.ProductId,
                 WarehouseId = it.WarehouseId,
                 ProjectId = it.ProjectId,
@@ -1507,6 +1508,7 @@ public class InvoicesController : Controller
                 .Where(i => (i.ProductId > 0 || !string.IsNullOrWhiteSpace(i.ProductName)) && i.Quantity > 0)
                 .Select(i => new InvoiceItemRequest
                 {
+                    OriginalInvoiceItemId = i.OriginalInvoiceItemId,
                     ProductId = i.ProductId,
                     WarehouseId = i.WarehouseId,
                     ProjectId = i.ProjectId,
