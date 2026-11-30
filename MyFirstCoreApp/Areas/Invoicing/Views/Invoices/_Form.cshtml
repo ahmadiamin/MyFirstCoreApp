@@ -28,7 +28,13 @@
     <div class="col-md-3">
         <div class="form-group">
             <label asp-for="InvoiceType"></label>
-            <select asp-for="InvoiceType" class="form-control select2" asp-items="Model.InvoiceTypeOptions"></select>
+            <select asp-for="InvoiceType" class="form-control select2">
+                <option value="1" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Proforma)">پیش‌فاکتور</option>
+                <option value="2" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale)">فروش</option>
+                <option value="3" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Purchase)">خرید</option>
+                <option value="4" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn)">برگشت از فروش</option>
+                <option value="5" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn)">برگشت از خرید</option>
+            </select>
             <span asp-validation-for="InvoiceType" class="text-danger"></span>
         </div>
     </div>
