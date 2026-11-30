@@ -193,71 +193,71 @@
             const form = document.getElementById('invoiceReturnForm');
             if (!form) return;
 
-            const inputs = form.querySelectorAll('.return-quantity');
+            const inputs = Array.from(form.querySelectorAll('.return-quantity'));
             const previewAmount = document.getElementById('returnPreviewAmount');
             const previewRemaining = document.getElementById('returnPreviewRemaining');
             const returnItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Items.Select(x => new { x.UnitPrice, x.DiscountPercent, x.TaxRate }).ToList()));
+
             function formatAmount(value) {
-                const formatted = Math.round(value).toLocaleString('en-US');
-                return typeof formatNumberWithComma === 'function' ? formatNumberWithComma(formatted) : formatted;
+                const rounded = Math.round(value);
+                return typeof formatNumberWithComma === 'function'
+                    ? formatNumberWithComma(String(rounded))
+                    : rounded.toLocaleString('en-US');
             }
+
             function updateReturnPreview() {
                 let total = 0;
-                inputs.forEach(function(input,index) {
+
+                inputs.forEach(function (input, index) {
                     const item = returnItems[index] || {};
-                    const qty = Math.max(0,Number(input.value)||0);
-                    const base = Math.round(qty*(Number(item.UnitPrice)||0));
-                    const discount = Math.round(base*(Number(item.DiscountPercent)||0)/100);
-                    const net = base-discount;
-                    total += net + Math.round(net*(Number(item.TaxRate)||0)/100);
+                    const quantity = input.value.trim() === '' ? 0 : (Number(input.value) || 0);
+                    const unitPrice = Number(item.UnitPrice) || 0;
+                    const discountRate = Number(item.DiscountPercent) || 0;
+                    const taxRate = Number(item.TaxRate) || 0;
+
+                    // هم‌فرمول با محاسبه جمع فاکتور: گرد کردن مبلغ پایه، تخفیف و مالیات هر ردیف
+                    const lineBase = Math.round(quantity * unitPrice);
+                    const discountAmount = Math.round(lineBase * discountRate / 100);
+                    const afterDiscount = lineBase - discountAmount;
+                    const taxAmount = Math.round(afterDiscount * taxRate / 100);
+                    total += afterDiscount + taxAmount;
                 });
-                if(previewAmount) previewAmount.textContent=formatAmount(total);
-                if(previewRemaining) {
-                    const original=Number(previewRemaining.dataset.originalRemaining)||0;
-                    previewRemaining.textContent=formatAmount(Math.max(0,original-total));
+
+                if (previewAmount) previewAmount.textContent = formatAmount(total);
+
+                if (previewRemaining) {
+                    const originalRemaining = Number(previewRemaining.dataset.originalRemaining) || 0;
+                    previewRemaining.textContent = formatAmount(Math.max(0, originalRemaining - total));
                 }
             }
-            inputs.forEach(input=>input.addEventListener('input',updateReturnPreview));
-            updateReturnPreview();
 
-            // کنترل مقدار ورودی هنگام تایپ
             inputs.forEach(function (input) {
                 input.addEventListener('input', function () {
                     const max = Number(input.max);
-                    const value = Number(input.value);
-
-                    if (input.value.trim() === '') return;
+                    const value = input.value.trim() === '' ? 0 : Number(input.value);
 
                     if (Number.isFinite(value)) {
-                        if (value > max) {
-                            input.value = max;
-                        } else if (value < 0) {
-                            input.value = 0;
-                        }
+                        if (value > max) input.value = String(max);
+                        else if (value < 0) input.value = '0';
                     }
+
+                    updateReturnPreview();
                 });
             });
 
-            // اعتبارسنجی قبل از ارسال فرم
+            updateReturnPreview();
+
             form.addEventListener('submit', function (event) {
                 let hasQuantity = false;
                 let hasInvalidQuantity = false;
 
                 inputs.forEach(function (input) {
-                    const value = input.value.trim() === ''
-                        ? 0
-                        : Number(input.value);
-
+                    const value = input.value.trim() === '' ? 0 : Number(input.value);
                     const max = Number(input.max);
 
-                    if (Number.isFinite(value) && value > 0) {
-                        hasQuantity = true;
-                    }
+                    if (Number.isFinite(value) && value > 0) hasQuantity = true;
 
-                    if (!Number.isFinite(value) ||
-                        value < 0 ||
-                        value > max) {
-
+                    if (!Number.isFinite(value) || value < 0 || value > max) {
                         hasInvalidQuantity = true;
                         input.classList.add('is-invalid');
                     } else {
