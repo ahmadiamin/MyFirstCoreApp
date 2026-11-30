@@ -453,6 +453,78 @@ public class InvoiceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Post_PurchaseReturn_AutomaticallyAllocatesCreditToOriginalPurchase_AndUnpostReversesIt()
+    {
+        var purchase = await CreatePostedPurchaseAsync(1_000);
+        var returnInvoice = await CreatePurchaseReturnAsync(purchase, 1);
+
+        await using (var context = _db.NewContext())
+            await NewService(context).PostAsync(returnInvoice.Id, TenantA);
+
+        await using (var verify = _db.NewContext())
+        {
+            var original = await verify.Invoices.SingleAsync(i => i.Id == purchase.Id);
+            var allocation = await verify.InvoiceCreditAllocations.SingleAsync(
+                a => a.CreditInvoiceId == returnInvoice.Id);
+
+            Assert.Equal(1_000, allocation.Amount);
+            Assert.Equal(purchase.Id, allocation.TargetInvoiceId);
+            Assert.Equal(1_000, original.AppliedCreditAmount);
+            Assert.Equal(0, InvoiceBalance.Remaining(original));
+        }
+
+        await using (var context = _db.NewContext())
+            await NewService(context).UnpostAsync(returnInvoice.Id, TenantA);
+
+        await using (var verify = _db.NewContext())
+        {
+            var original = await verify.Invoices.SingleAsync(i => i.Id == purchase.Id);
+            var returned = await verify.Invoices.SingleAsync(i => i.Id == returnInvoice.Id);
+
+            Assert.Equal(0, original.AppliedCreditAmount);
+            Assert.Equal(1_000, InvoiceBalance.Remaining(original));
+            Assert.Equal(InvoiceStatus.Draft, returned.Status);
+            Assert.Empty(await verify.InvoiceCreditAllocations.ToListAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Post_PurchaseReturn_LeavesExcessAsAvailableSupplierCredit()
+    {
+        var purchase = await CreatePostedPurchaseAsync(1_000);
+
+        await using (var context = _db.NewContext())
+        {
+            var original = await context.Invoices.SingleAsync(i => i.Id == purchase.Id);
+            original.PaidAmount = 600;
+            await context.SaveChangesAsync();
+        }
+
+        var returnInvoice = await CreatePurchaseReturnAsync(purchase, 1);
+
+        await using (var context = _db.NewContext())
+            await NewService(context).PostAsync(returnInvoice.Id, TenantA);
+
+        await using (var verify = _db.NewContext())
+        {
+            var original = await verify.Invoices.SingleAsync(i => i.Id == purchase.Id);
+            var allocation = await verify.InvoiceCreditAllocations.SingleAsync(
+                a => a.CreditInvoiceId == returnInvoice.Id);
+
+            Assert.Equal(400, allocation.Amount);
+            Assert.Equal(400, original.AppliedCreditAmount);
+            Assert.Equal(0, InvoiceBalance.Remaining(original));
+
+            var available = await NewService(verify).GetAvailableCreditsAsync(
+                purchase.ContactId!.Value, TenantA);
+
+            var credit = Assert.Single(available);
+            Assert.Equal(1_000, credit.CreditAmount);
+            Assert.Equal(400, credit.AllocatedAmount);
+        }
+    }
+
+    [Fact]
     public async Task Post_PreInvoice_IsRejected()
     {
         var contact = await AddContactAsync();
@@ -778,6 +850,48 @@ public class InvoiceServiceTests : IDisposable
         await NewService(context).PostAsync(created.Id, TenantA);
 
         return await LoadInvoiceAsync(created.Id);
+    }
+
+    private async Task<Invoice> CreatePostedPurchaseAsync(decimal amount)
+    {
+        var supplierId = await AddContactAsync("فروشنده تست");
+        var request = NewRequest(
+            InvoiceType.Purchase,
+            supplierId,
+            new InvoiceItemRequest
+            {
+                NewProductName = "خدمت خرید تست",
+                Quantity = 1,
+                UnitPrice = amount,
+                IsService = true
+            });
+
+        var purchase = await CreateAsync(request);
+
+        await using (var context = _db.NewContext())
+            await NewService(context).PostAsync(purchase.Id, TenantA);
+
+        return await LoadInvoiceAsync(purchase.Id);
+    }
+
+    private async Task<Invoice> CreatePurchaseReturnAsync(Invoice purchase, decimal quantity)
+    {
+        var request = new InvoiceReturnRequest
+        {
+            OriginalInvoiceId = purchase.Id,
+            Date = new DateOnly(2026, 3, 23),
+            Items =
+            [
+                new InvoiceReturnItemRequest
+                {
+                    OriginalInvoiceItemId = purchase.Items.Single().Id,
+                    Quantity = quantity
+                }
+            ]
+        };
+
+        await using var context = _db.NewContext();
+        return await NewService(context).CreateReturnAsync(request, TenantA);
     }
 
     private async Task<Invoice> CreateApprovedPreInvoiceAsync()
