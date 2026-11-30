@@ -156,15 +156,17 @@ public class InvoiceService : IInvoiceService
                 {
                     InvoiceItem? originalItem = null;
 
-                    if (requestedItem.OriginalInvoiceItemId > 0)
-                    {
+                    if (requestedItem.OriginalInvoiceItemId > 0 &&
                         originalItemsById.TryGetValue(
                             requestedItem.OriginalInvoiceItemId,
-                            out originalItem);
+                            out var linkedItem) &&
+                        linkedItem.ProductId == requestedItem.ProductId)
+                    {
+                        originalItem = linkedItem;
                     }
                     else if (requestedItem.ProductId > 0)
                     {
-                        // برای ردیف‌هایی که در فرم دوباره اضافه شده‌اند، شناسه از روی کالای یکتای فاکتور اصلی بازیابی می‌شود.
+                        // برای ردیف‌هایی که در فرم دوباره اضافه شده‌اند یا کالایشان تغییر کرده، شناسه از روی کالای یکتای فاکتور اصلی بازیابی می‌شود.
                         var matchingItems = originalInvoice.Items
                             .Where(x => x.ProductId == requestedItem.ProductId)
                             .Take(2)
