@@ -61,6 +61,10 @@ public class InvoiceFormViewModel
     [Display(Name = "پرداخت‌شده")]
     public decimal PaidAmount { get; set; }
 
+    // خلاصه فاکتور خرید مرجع برای فرم برگشت از خرید
+    public decimal? OriginalPurchaseInvoiceAmount { get; set; }
+    public decimal? OriginalPurchaseRemainingAmount { get; set; }
+
     // ---- خطوط ----
 
     public List<InvoiceItemViewModel> Items { get; set; } = new();
