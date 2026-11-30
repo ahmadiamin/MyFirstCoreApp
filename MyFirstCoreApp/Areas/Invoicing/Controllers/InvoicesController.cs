@@ -380,7 +380,11 @@ public class InvoicesController : Controller
         {
             // سرویس: وضعیت قابل ویرایش، ثابت بودن نوع فاکتور، اعتبارسنجی، محاسبه و ذخیره‌ی اتمیک
             var preparedImage = await PrepareInvoiceImageAsync(model.InvoiceImage);
-            await _invoiceService.UpdateAsync(ToRequest(model, date, dueDate), tenantId.Value);
+            var updateRequest = ToRequest(model, date, dueDate);
+            if (existingInvoice.InvoiceType == InvoiceType.PurchaseReturn)
+                await _invoiceService.UpdateReturnAsync(updateRequest, tenantId.Value);
+            else
+                await _invoiceService.UpdateAsync(updateRequest, tenantId.Value);
             if (preparedImage != null)
                 await SaveInvoiceImageAsync(id, preparedImage);
 
