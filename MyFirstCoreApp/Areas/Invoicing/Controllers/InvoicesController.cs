@@ -343,6 +343,28 @@ public class InvoicesController : Controller
 
         if (id != model.Id) return BadRequest();
 
+        // مرجع برگشت از خرید از خود رکورد موجود خوانده می‌شود؛
+        // هیچ مقدار ارسالی از مرورگر نمی‌تواند آن را تغییر دهد یا دور بزند.
+        var existingInvoice = await _context.Invoices
+            .AsNoTracking()
+            .Where(i => i.Id == id && i.TenantId == tenantId.Value)
+            .Select(i => new { i.InvoiceType, i.ReferenceInvoiceId })
+            .FirstOrDefaultAsync();
+
+        if (existingInvoice == null) return NotFound();
+
+        if (existingInvoice.InvoiceType == InvoiceType.PurchaseReturn)
+        {
+            var hasValidPurchaseReference = existingInvoice.ReferenceInvoiceId.HasValue &&
+                await _context.Invoices.AnyAsync(i =>
+                    i.Id == existingInvoice.ReferenceInvoiceId.Value &&
+                    i.TenantId == tenantId.Value &&
+                    i.InvoiceType == InvoiceType.Purchase);
+
+            if (!hasValidPurchaseReference)
+                ModelState.AddModelError("", "فاکتور برگشت از خرید به فاکتور خرید مرجع معتبر متصل نیست؛ ویرایش آن امکان‌پذیر نیست.");
+        }
+
         if (!PersianDate.TryParse(model.Date, out var date))
             ModelState.AddModelError(nameof(model.Date), InvalidDateMessage);
 
@@ -1518,6 +1540,9 @@ public class InvoicesController : Controller
 
         ViewBag.InvoiceImageExists = model.Id > 0 &&
             await GetInvoiceImageAttachmentAsync(model.Id) != null;
+
+        if (model.Id > 0 && tenantId.HasValue)
+            await PopulateOriginalPurchaseSummaryAsync(model, tenantId.Value);
     }
 
     private async Task PopulateOriginalPurchaseSummaryAsync(InvoiceFormViewModel model, int tenantId)
