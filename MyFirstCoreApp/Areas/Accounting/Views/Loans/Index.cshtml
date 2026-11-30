@@ -120,6 +120,7 @@
             <div class="custom-control custom-checkbox ml-2 mb-1">
                 <input type="checkbox" class="custom-control-input" id="onlyOpen" name="onlyOpen"
                        value="true" @(Model.OnlyOpen ? "checked" : "") />
+                <input type="hidden" name="onlyOpen" value="false" />
                 <label class="custom-control-label" for="onlyOpen">فقط باز</label>
             </div>
             <button type="submit" class="btn btn-sm btn-primary mb-1">
