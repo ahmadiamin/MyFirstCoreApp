@@ -126,6 +126,7 @@
                     <td class="item-number" data-label="#">@(i + 1)</td>
                     <td data-label="کالا">
                         <input type="hidden" name="Items[@i].Id" value="@Model.Items[i].Id" />
+                        <input type="hidden" name="Items[@i].OriginalInvoiceItemId" value="@Model.Items[i].OriginalInvoiceItemId" />
                         <div class="product-magicsuggest magicsuggest-container"
                              data-index="@i"
                              data-initial-id="@Model.Items[i].ProductId"
