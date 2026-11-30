@@ -293,7 +293,12 @@ public class InvoiceService : IInvoiceService
             var hasIssuedAllocations = await _context.InvoiceCreditAllocations
                 .AnyAsync(a =>
                     a.TenantId == tenantId &&
-                    a.CreditInvoiceId == invoice.Id);
+                    a.CreditInvoiceId == invoice.Id &&
+                    // تخصیص فاکتور مرجع همین‌جا در حال آزادسازی است؛
+                    // تخصیص‌های سایر فاکتورها همچنان مانع برگشت هستند.
+                    (invoice.InvoiceType != InvoiceType.PurchaseReturn ||
+                     !invoice.ReferenceInvoiceId.HasValue ||
+                     a.TargetInvoiceId != invoice.ReferenceInvoiceId.Value));
 
             if (hasIssuedAllocations)
             {
