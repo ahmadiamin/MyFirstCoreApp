@@ -467,10 +467,10 @@ public class InvoiceServiceTests : IDisposable
             var allocation = await verify.InvoiceCreditAllocations.SingleAsync(
                 a => a.CreditInvoiceId == returnInvoice.Id);
 
-            Assert.Equal(1_000, allocation.Amount);
+            Assert.Equal(1_000m, allocation.Amount);
             Assert.Equal(purchase.Id, allocation.TargetInvoiceId);
-            Assert.Equal(1_000, original.AppliedCreditAmount);
-            Assert.Equal(0, InvoiceBalance.Remaining(original));
+            Assert.Equal(1_000m, original.AppliedCreditAmount);
+            Assert.Equal(0m, original.RemainingAmount);
         }
 
         await using (var context = _db.NewContext())
@@ -481,8 +481,8 @@ public class InvoiceServiceTests : IDisposable
             var original = await verify.Invoices.SingleAsync(i => i.Id == purchase.Id);
             var returned = await verify.Invoices.SingleAsync(i => i.Id == returnInvoice.Id);
 
-            Assert.Equal(0, original.AppliedCreditAmount);
-            Assert.Equal(1_000, InvoiceBalance.Remaining(original));
+            Assert.Equal(0m, original.AppliedCreditAmount);
+            Assert.Equal(1_000m, original.RemainingAmount);
             Assert.Equal(InvoiceStatus.Draft, returned.Status);
             Assert.Empty(await verify.InvoiceCreditAllocations.ToListAsync());
         }
@@ -511,16 +511,16 @@ public class InvoiceServiceTests : IDisposable
             var allocation = await verify.InvoiceCreditAllocations.SingleAsync(
                 a => a.CreditInvoiceId == returnInvoice.Id);
 
-            Assert.Equal(400, allocation.Amount);
-            Assert.Equal(400, original.AppliedCreditAmount);
-            Assert.Equal(0, InvoiceBalance.Remaining(original));
+            Assert.Equal(400m, allocation.Amount);
+            Assert.Equal(400m, original.AppliedCreditAmount);
+            Assert.Equal(0m, original.RemainingAmount);
 
             var available = await NewService(verify).GetAvailableCreditsAsync(
                 purchase.ContactId!.Value, TenantA);
 
             var credit = Assert.Single(available);
-            Assert.Equal(1_000, credit.CreditAmount);
-            Assert.Equal(400, credit.AllocatedAmount);
+            Assert.Equal(1_000m, credit.CreditAmount);
+            Assert.Equal(400m, credit.AllocatedAmount);
         }
     }
 
