@@ -84,6 +84,7 @@ public sealed class BankFinancingInstallmentRow
 public sealed class BankFinancingInstallmentFormViewModel
 {
     public int FinancingId { get; set; }
+    public int InstallmentId { get; set; }
     public int InstallmentNumber { get; set; }
     [Required(ErrorMessage = "تاریخ سررسید الزامی است.")]
     public string DueDate { get; set; } = "";
