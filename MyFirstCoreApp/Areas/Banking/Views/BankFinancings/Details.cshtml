@@ -399,7 +399,8 @@
                     '<div class="bf-mobile-meta">اصل: ' + money(r.principalAmount) + ' · سود: ' + money(r.interestAmount) + '</div>' +
                     '<div class="bf-mobile-meta">جریمه: ' + money(r.lateFeeAmount) + ' · تسویه‌شده: ' + money(r.settledAmount) + '</div>' +
                     '<div class="bf-mobile-meta">در انتظار: ' + money(r.pendingAmount) + ' · مانده: <strong>' + money(r.remainingAmount) + '</strong></div>' +
-                    (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') + '</div>';
+                    (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') +
+                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;"><button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) + '</div></div>';
                 }).join(''));
             }
             function cancelPaymentForm(id) {
@@ -409,6 +410,33 @@
                     '<input type="hidden" name="id" value="' + id + '">' +
                     '<input type="hidden" name="financingId" value="@financing.Id">' +
                     '<button type="submit" class="btn btn-sm btn-outline-danger">لغو</button></form>';
+            }
+            function deleteInstallmentForm(id) {
+                var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
+                return '<form method="post" action="@Url.Action("DeleteInstallment")" class="d-inline" onsubmit="return confirm(\'این قسط حذف شود؟\');">' +
+                    '<input type="hidden" name="__RequestVerificationToken" value="' + esc(token) + '">' +
+                    '<input type="hidden" name="financingId" value="@financing.Id">' +
+                    '<input type="hidden" name="installmentId" value="' + id + '">' +
+                    '<button type="submit" class="btn btn-sm btn-outline-danger">حذف</button></form>';
+            }
+            function openInstallmentEditor(id) {
+                var row = installmentRows.find(function (item) { return Number(item.id) === Number(id); });
+                if (!row) return;
+                $('#EditInstallmentId').val(row.id);
+                $('#EditInstallmentNumber').val(row.number);
+                $('#EditDueDate').val(row.dueDate);
+                if ($('#EditDueDate').data('datepicker')) $('#EditDueDate').persianDatepicker('setDate', row.dueDate);
+                $('#EditNotes').val(row.notes || '');
+                function setMoney(displayId, hiddenId, value) {
+                    var raw = value == null ? '' : String(value);
+                    $('#' + hiddenId).val(raw);
+                    $('#' + displayId).val(raw ? formatNumberWithComma(raw) : '');
+                }
+                setMoney('EditAmountDisplay', 'EditAmount', row.amount);
+                setMoney('EditPrincipalDisplay', 'EditPrincipal', row.principalAmount);
+                setMoney('EditInterestDisplay', 'EditInterest', row.interestAmount);
+                setMoney('EditLateFeeDisplay', 'EditLateFee', row.lateFeeAmount);
+                $('#editInstallmentModal').modal('show');
             }
             function renderPaymentCards() {
                 if (!paymentRows.length) { $('#mobileBankFinancingPayments').html('<div class="text-center text-muted py-4">پرداختی برای این تسهیلات ثبت نشده است.</div>'); return; }
@@ -430,7 +458,8 @@
                     {field:'lateFeeAmount',headerName:'جریمه',width:130,valueFormatter:p=>money(p.value)},
                     {field:'settledAmount',headerName:'تسویه‌شده',width:140,valueFormatter:p=>money(p.value)},
                     {field:'pendingAmount',headerName:'در انتظار',width:130,valueFormatter:p=>money(p.value)},
-                    {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}}
+                    {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}},
+                    {headerName:'عملیات',width:155,sortable:false,filter:false,cellRenderer:p=>'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id)}
                 ];
                 var paymentColumns = [
                     {field:'date',headerName:'تاریخ',width:125},
@@ -444,6 +473,10 @@
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingInstallmentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:installmentColumns,rowData:installmentRows}));
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingPaymentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:paymentColumns,rowData:paymentRows}));
             }
+
+            $(document).on('click', '.js-edit-installment', function () {
+                openInstallmentEditor($(this).data('id'));
+            });
 
             $('select.select2').select2({
                 dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
@@ -474,7 +507,7 @@
                 $('#' + $display.data('target')).val(raw);
             }
 
-            $('#installmentForm, #paymentForm').on('submit', function () {
+            $('#installmentForm, #paymentForm, #editInstallmentForm').on('submit', function () {
                 $(this).find('.money-display').each(function () { normalizeMoney($(this)); });
             });
 
