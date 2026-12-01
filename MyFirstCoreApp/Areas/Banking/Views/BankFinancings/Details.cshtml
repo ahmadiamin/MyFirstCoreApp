@@ -195,7 +195,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="PaymentDate">تاریخ پرداخت</label>
-                                    <input id="PaymentDate" name="Date" type="text" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                                    <input id="PaymentDate" name="Date" type="text" value="@PersianDate.Format(Model.Today, persianDigits: true)" class="form-control datepicker" autocomplete="off" dir="ltr" required />
                                 </div>
                             </div>
                         </div>
