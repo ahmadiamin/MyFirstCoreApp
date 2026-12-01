@@ -28,10 +28,6 @@ public sealed class AddBankFinancingInstallmentRequest
     public string? Notes { get; set; }
 }
 
-public sealed class UpdateBankFinancingInstallmentRequest : AddBankFinancingInstallmentRequest
-{
-}
-
 public sealed class RegisterBankFinancingPaymentRequest
 {
     public DateOnly Date { get; set; }
