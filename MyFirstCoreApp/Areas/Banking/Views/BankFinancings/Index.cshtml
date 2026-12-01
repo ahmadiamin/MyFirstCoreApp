@@ -2,39 +2,132 @@
 @using MyFirstCoreApp.Application.Common.Utilities
 @{
     ViewData["Title"] = "تسهیلات بانکی";
+    var totalPrincipal = Model.Items.Sum(x => x.OriginalPrincipalAmount);
+    var totalRemaining = Model.Items.Sum(x => x.RemainingPrincipal);
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4>تسهیلات بانکی</h4>
-    <a asp-action="Create" class="btn btn-primary">ثبت تسهیلات جدید</a>
-</div>
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-striped table-hover mb-0">
-            <thead>
-                <tr>
-                    <th>عنوان تسهیلات</th><th>شماره قرارداد</th><th>تاریخ قرارداد</th>
-                    <th class="text-end">اصل وام</th><th class="text-end">اصل بازپرداخت‌شده</th>
-                    <th class="text-end">مانده اصل</th><th>تعداد اقساط</th><th>وضعیت</th><th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @if (!Model.Items.Any())
-            {
-                <tr><td colspan="9" class="text-center text-muted py-4">تسهیلاتی ثبت نشده است.</td></tr>
-            }
-            @foreach (var item in Model.Items)
-            {
-                <tr>
-                    <td>@item.Title</td><td>@item.ContractNumber</td><td>@PersianDate.Format(item.ContractDate)</td>
-                    <td class="text-end">@item.OriginalPrincipalAmount.ToString("N0")</td>
-                    <td class="text-end">@item.SettledAmount.ToString("N0")</td>
-                    <td class="text-end">@item.RemainingPrincipal.ToString("N0")</td>
-                    <td>@item.InstallmentCount</td>
-                    <td>@(item.IsClosed ? "بسته" : "فعال")</td>
-                    <td><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
-                </tr>
-            }
-            </tbody>
-        </table>
+<div class="card card-primary">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title"><i class="fa-solid fa-building-columns ml-1"></i> تسهیلات بانکی</h3>
+        <div class="card-tools">
+            <a asp-action="Create" class="btn btn-sm btn-light">
+                <i class="fa-solid fa-plus"></i> ثبت تسهیلات جدید
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @TempData["Success"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                @TempData["Error"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+            </div>
+        }
+
+        <div class="row mb-3">
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@Model.Items.Count</h5>
+                        <p>تعداد قراردادها</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-file-contract"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@totalPrincipal.ToString("N0")</h5>
+                        <p>مجموع اصل تسهیلات</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-sack-dollar"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@totalRemaining.ToString("N0")</h5>
+                        <p>مانده اصل تسهیلات</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover text-nowrap">
+                <thead>
+                    <tr>
+                        <th style="width:45px">ردیف</th>
+                        <th>عنوان تسهیلات</th>
+                        <th>شماره قرارداد</th>
+                        <th>تاریخ قرارداد</th>
+                        <th class="text-left">اصل تسهیلات</th>
+                        <th class="text-left">اصل بازپرداخت‌شده</th>
+                        <th class="text-left">مانده اصل</th>
+                        <th class="text-center">تعداد اقساط</th>
+                        <th class="text-center">وضعیت</th>
+                        <th style="width:90px">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">هنوز تسهیلاتی ثبت نشده است.</td></tr>
+                }
+                else
+                {
+                    var row = 1;
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-center persian-number">@row</td>
+                            <td>@item.Title</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.ContractNumber) ? "—" : item.ContractNumber)</td>
+                            <td>@PersianDate.Format(item.ContractDate)</td>
+                            <td class="text-left persian-number-comma">@item.OriginalPrincipalAmount.ToString("N0")</td>
+                            <td class="text-left persian-number-comma">@item.SettledAmount.ToString("N0")</td>
+                            <td class="text-left persian-number-comma font-weight-bold">@item.RemainingPrincipal.ToString("N0")</td>
+                            <td class="text-center persian-number">@item.InstallmentCount</td>
+                            <td class="text-center">
+                                @if (item.IsClosed)
+                                {
+                                    <span class="badge badge-secondary">بسته</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-success">فعال</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info" title="مشاهده جزئیات">
+                                    <i class="fa-solid fa-eye"></i> جزئیات
+                                </a>
+                            </td>
+                        </tr>
+                        row++;
+                    }
+                }
+                </tbody>
+                @if (Model.Items.Any())
+                {
+                    <tfoot>
+                        <tr class="font-weight-bold">
+                            <td colspan="4" class="text-left">جمع</td>
+                            <td class="text-left persian-number-comma">@totalPrincipal.ToString("N0")</td>
+                            <td class="text-left persian-number-comma">@Model.Items.Sum(x => x.SettledAmount).ToString("N0")</td>
+                            <td class="text-left persian-number-comma">@totalRemaining.ToString("N0")</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
     </div>
 </div>

@@ -2,24 +2,68 @@
 @{
     ViewData["Title"] = "ثبت تسهیلات بانکی";
 }
-<h4 class="mb-3">ثبت تسهیلات بانکی</h4>
-<div class="card"><div class="card-body">
-<form asp-action="Create" method="post">
-    @Html.AntiForgeryToken()
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-    <div class="row g-3">
-        <div class="col-md-6"><label asp-for="Title" class="form-label">عنوان تسهیلات</label><input asp-for="Title" class="form-control" required /></div>
-        <div class="col-md-6"><label asp-for="ContractNumber" class="form-label">شماره قرارداد</label><input asp-for="ContractNumber" class="form-control" /></div>
-        <div class="col-md-4"><label asp-for="BankContactId" class="form-label">بانک / طرف حساب</label><select asp-for="BankContactId" asp-items="Model.BankOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
-        <div class="col-md-4"><label asp-for="ContractDate" class="form-label">تاریخ قرارداد</label><input asp-for="ContractDate" type="date" class="form-control" required /></div>
-        <div class="col-md-4"><label asp-for="DisbursementDate" class="form-label">تاریخ دریافت وجه</label><input asp-for="DisbursementDate" type="date" class="form-control" required /></div>
-        <div class="col-md-4"><label asp-for="OriginalPrincipalAmount" class="form-label">مبلغ اصل تسهیلات</label><input asp-for="OriginalPrincipalAmount" type="number" min="1" step="1" class="form-control" required /></div>
-        <div class="col-md-4"><label asp-for="DisbursementAccountId" class="form-label">حساب دریافت وجه</label><select asp-for="DisbursementAccountId" asp-items="Model.BankAccountOptions" class="form-select" required><option value="">انتخاب حساب</option></select></div>
-        <div class="col-md-4"><label asp-for="LiabilityAccountId" class="form-label">حساب بدهی تسهیلات</label><select asp-for="LiabilityAccountId" asp-items="Model.LiabilityAccountOptions" class="form-select" required><option value="">انتخاب حساب</option></select></div>
-        <div class="col-md-6"><label asp-for="InterestExpenseAccountId" class="form-label">حساب هزینه سود (اختیاری)</label><select asp-for="InterestExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
-        <div class="col-md-6"><label asp-for="LateFeeExpenseAccountId" class="form-label">حساب هزینه جریمه (اختیاری)</label><select asp-for="LateFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
-        <div class="col-12"><label asp-for="Description" class="form-label">توضیحات</label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-file-circle-plus ml-1"></i> ثبت تسهیلات بانکی</h3>
     </div>
-    <div class="mt-4 d-flex gap-2"><button type="submit" class="btn btn-primary">ثبت قرارداد و سند دریافت</button><a asp-action="Index" class="btn btn-light">انصراف</a></div>
-</form>
-</div></div>
+    <form asp-area="Banking" asp-controller="BankFinancings" asp-action="Create" method="post" id="financingForm">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="alert alert-info">
+                <i class="fa-solid fa-circle-info"></i>
+                مبلغ و تاریخ قرارداد و دریافت وجه در سند حسابداری اولیه ثبت می‌شوند. اقساط، سود و جرایم را بعداً مطابق جدول رسمی بانک وارد کنید.
+            </div>
+            <partial name="_Form" model="Model" />
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> ثبت قرارداد و سند دریافت وجه
+            </button>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-right"></i> انصراف
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $('select.select2').select2({
+                dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
+            });
+
+            $('.datepicker').each(function () {
+                var $input = $(this);
+                var value = $input.val();
+                $input.persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValue: false,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+                if (value) $input.persianDatepicker('setDate', value);
+            });
+
+            function normalizeMoney($display) {
+                var raw = toEnglishNumber($display.val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $('#' + $display.data('target')).val(raw);
+                if (raw) $display.val(formatNumberWithComma(raw));
+            }
+
+            $('.money-display').on('input', function () {
+                var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $(this).val(raw ? formatNumberWithComma(raw) : '');
+                $('#' + $(this).data('target')).val(raw);
+            });
+
+            $('#financingForm').on('submit', function () {
+                $('.money-display').each(function () { normalizeMoney($(this)); });
+            });
+        });
+    </script>
+}

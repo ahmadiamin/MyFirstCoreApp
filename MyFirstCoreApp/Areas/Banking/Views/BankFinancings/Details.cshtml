@@ -4,79 +4,425 @@
 @{
     ViewData["Title"] = "جزئیات تسهیلات";
     var financing = Model.Entity;
+    var settledPrincipal = Model.Payments.Where(x => x.Status == "تسویه‌شده").Sum(x => x.Amount);
+    var installmentTotal = Model.Installments.Sum(x => x.Amount + x.LateFeeAmount);
+    var settledTotal = Model.Installments.Sum(x => x.SettledAmount);
+    var pendingTotal = Model.Installments.Sum(x => x.PendingAmount);
+    var remainingTotal = Model.Installments.Sum(x => x.RemainingAmount);
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h4>@financing.Title</h4><div class="text-muted">قرارداد: @financing.ContractNumber</div></div>
-    <a asp-action="Index" class="btn btn-light">بازگشت به فهرست</a>
-</div>
-<div class="card mb-4"><div class="card-body">
-    <div class="row g-3">
-        <div class="col-md-3"><small class="text-muted">اصل تسهیلات</small><div class="fw-bold">@financing.OriginalPrincipalAmount.ToString("N0")</div></div>
-        <div class="col-md-3"><small class="text-muted">تاریخ قرارداد</small><div>@PersianDate.Format(financing.ContractDate)</div></div>
-        <div class="col-md-3"><small class="text-muted">تاریخ دریافت</small><div>@PersianDate.Format(financing.DisbursementDate)</div></div>
-        <div class="col-md-3"><small class="text-muted">حساب بدهی</small><div>@financing.LiabilityAccount?.Name</div></div>
+<div class="card card-info">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-building-columns ml-1"></i> @financing.Title</h3>
+        <div class="card-tools">
+            @if (financing.IsClosed)
+            {
+                <span class="badge badge-secondary">قرارداد بسته شده</span>
+            }
+            else
+            {
+                <span class="badge badge-success">قرارداد فعال</span>
+            }
+        </div>
     </div>
-    @if (!string.IsNullOrWhiteSpace(financing.Description)) { <hr /><div>@financing.Description</div> }
-</div></div>
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @TempData["Success"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                @TempData["Error"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        <div class="row">
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">شماره قرارداد</small><strong>@(financing.ContractNumber ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">بانک / طرف حساب</small><strong>@(financing.BankContact?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تاریخ قرارداد</small><strong>@PersianDate.Format(financing.ContractDate)</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تاریخ دریافت وجه</small><strong>@(financing.DisbursementDate.HasValue ? PersianDate.Format(financing.DisbursementDate.Value) : "—")</strong></div>
+        </div>
+        <hr />
+        <div class="row">
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">اصل تسهیلات</small><strong class="persian-number-comma">@financing.OriginalPrincipalAmount.ToString("N0")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">حساب دریافت وجه</small><strong>@(financing.DisbursementAccount?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">حساب بدهی</small><strong>@(financing.LiabilityAccount?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تعداد اقساط ثبت‌شده</small><strong class="persian-number">@Model.Installments.Count</strong></div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(financing.Description))
+        {
+            <hr /><div><strong>توضیحات:</strong> @financing.Description</div>
+        }
+        @if (financing.DisbursementTransactionId.HasValue)
+        {
+            <div class="mt-3">
+                <a asp-area="Accounting" asp-controller="Transactions" asp-action="Details" asp-route-id="@financing.DisbursementTransactionId" class="btn btn-sm btn-outline-info">
+                    <i class="fa-solid fa-file-invoice"></i> مشاهده سند دریافت تسهیلات
+                </a>
+            </div>
+        }
+    </div>
+    <div class="card-footer">
+        <a asp-action="Index" class="btn btn-secondary"><i class="fa-solid fa-arrow-right"></i> بازگشت به فهرست</a>
+    </div>
+</div>
 
-<div class="d-flex justify-content-between align-items-center mb-2"><h5>جدول اقساط بانک</h5></div>
-<div class="card mb-4"><div class="table-responsive">
-<table class="table table-striped mb-0">
-<thead><tr><th>قسط</th><th>سررسید</th><th class="text-end">مبلغ قسط</th><th class="text-end">اصل</th><th class="text-end">سود</th><th class="text-end">جریمه</th><th class="text-end">تسویه‌شده</th><th class="text-end">در انتظار</th><th class="text-end">مانده</th></tr></thead>
-<tbody>
-@foreach (var item in Model.Installments)
-{
-<tr><td>@item.Number</td><td>@PersianDate.Format(item.DueDate)</td><td class="text-end">@item.Amount.ToString("N0")</td><td class="text-end">@(item.PrincipalAmount?.ToString("N0") ?? "—")</td><td class="text-end">@(item.InterestAmount?.ToString("N0") ?? "—")</td><td class="text-end">@item.LateFeeAmount.ToString("N0")</td><td class="text-end">@item.SettledAmount.ToString("N0")</td><td class="text-end">@item.PendingAmount.ToString("N0")</td><td class="text-end">@item.RemainingAmount.ToString("N0")</td></tr>
-}
-@if (!Model.Installments.Any()) { <tr><td colspan="9" class="text-center text-muted py-3">هنوز قسطی ثبت نشده است.</td></tr> }
-</tbody></table></div></div>
+<div class="row">
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@installmentTotal.ToString("N0")</h5><p>جمع مبلغ اقساط و جرایم</p></div><div class="icon"><i class="fa-solid fa-list-ol"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@settledTotal.ToString("N0")</h5><p>مبلغ تسویه‌شده</p></div><div class="icon"><i class="fa-solid fa-circle-check"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@pendingTotal.ToString("N0")</h5><p>پرداخت‌های در انتظار پاس</p></div><div class="icon"><i class="fa-solid fa-hourglass-half"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@remainingTotal.ToString("N0")</h5><p>مانده اقساط ثبت‌شده</p></div><div class="icon"><i class="fa-solid fa-wallet"></i></div></div>
+    </div>
+</div>
+
+<div class="card card-primary">
+    <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-calendar-days ml-1"></i> جدول اقساط اعلام‌شده توسط بانک</h3></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover mb-0 text-nowrap">
+                <thead>
+                    <tr>
+                        <th>شماره قسط</th><th>تاریخ سررسید</th><th class="text-left">مبلغ قسط</th>
+                        <th class="text-left">اصل</th><th class="text-left">سود</th><th class="text-left">جریمه</th>
+                        <th class="text-left">تسویه‌شده</th><th class="text-left">در انتظار</th><th class="text-left">مانده</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Installments)
+                {
+                    var overdue = item.DueDate < Model.Today && item.RemainingAmount > 0;
+                    <tr class="@(overdue ? "table-warning" : "")">
+                        <td class="persian-number">@item.Number</td>
+                        <td>@PersianDate.Format(item.DueDate)</td>
+                        <td class="text-left persian-number-comma">@item.Amount.ToString("N0")</td>
+                        <td class="text-left">@(item.PrincipalAmount?.ToString("N0") ?? "—")</td>
+                        <td class="text-left">@(item.InterestAmount?.ToString("N0") ?? "—")</td>
+                        <td class="text-left persian-number-comma">@item.LateFeeAmount.ToString("N0")</td>
+                        <td class="text-left persian-number-comma">@item.SettledAmount.ToString("N0")</td>
+                        <td class="text-left persian-number-comma">@item.PendingAmount.ToString("N0")</td>
+                        <td class="text-left font-weight-bold persian-number-comma">@item.RemainingAmount.ToString("N0")</td>
+                    </tr>
+                }
+                @if (!Model.Installments.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">هنوز جدولی از اقساط بانک ثبت نشده است.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
 @if (!financing.IsClosed)
 {
-<div class="row g-3 mb-4">
-<div class="col-lg-5"><div class="card h-100"><div class="card-header fw-bold">افزودن قسط طبق اعلام بانک</div><div class="card-body">
-<form asp-action="AddInstallment" method="post">
-@Html.AntiForgeryToken()<input type="hidden" name="FinancingId" value="@financing.Id" />
-<div class="row g-2">
-<div class="col-4"><label class="form-label">شماره قسط</label><input name="InstallmentNumber" type="number" min="1" class="form-control" required /></div>
-<div class="col-8"><label class="form-label">سررسید</label><input name="DueDate" type="date" class="form-control" required /></div>
-<div class="col-12"><label class="form-label">مبلغ کل قسط</label><input name="Amount" type="number" min="1" step="1" class="form-control" required /></div>
-<div class="col-6"><label class="form-label">اصل (اختیاری)</label><input name="PrincipalAmount" type="number" min="0" step="1" class="form-control" /></div>
-<div class="col-6"><label class="form-label">سود (اختیاری)</label><input name="InterestAmount" type="number" min="0" step="1" class="form-control" /></div>
-<div class="col-12"><label class="form-label">جریمه اعلامی بانک</label><input name="LateFeeAmount" type="number" min="0" step="1" value="0" class="form-control" /></div>
-<div class="col-12"><label class="form-label">توضیحات</label><input name="Notes" class="form-control" /></div>
-</div><button class="btn btn-primary mt-3" type="submit">ثبت قسط</button>
-</form></div></div></div>
-<div class="col-lg-7"><div class="card h-100"><div class="card-header fw-bold">ثبت پرداخت قسط</div><div class="card-body">
-<form asp-action="RegisterPayment" method="post">
-@Html.AntiForgeryToken()<input type="hidden" name="FinancingId" value="@financing.Id" />
-<div class="row g-2">
-<div class="col-md-6"><label class="form-label">قسط</label><select name="InstallmentId" class="form-select" required><option value="">انتخاب قسط</option>@foreach(var item in Model.Installments.Where(x => x.RemainingAmount > 0)){<option value="@item.Id">قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")</option>}</select></div>
-<div class="col-md-6"><label class="form-label">تاریخ پرداخت</label><input name="Date" type="date" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required /></div>
-<div class="col-md-6"><label class="form-label">مبلغ پرداخت</label><input name="Amount" type="number" min="1" step="1" class="form-control" required /></div>
-<div class="col-md-6"><label class="form-label">روش پرداخت</label><select name="PaymentMethod" class="form-select"><option value="2">انتقال بانکی</option><option value="1">نقد</option><option value="3">کارت</option><option value="4">چک</option><option value="5">کارتخوان</option><option value="6">اینترنتی</option><option value="99">سایر</option></select></div>
-<div class="col-md-6"><label class="form-label">حساب بانک/صندوق (برای پرداخت غیرچکی)</label><select name="BankAccountId" class="form-select"><option value="">انتخاب حساب</option>@foreach(var a in Model.BankAccountOptions){<option value="@a.Value">@a.Text</option>}</select></div>
-<div class="col-md-6"><label class="form-label">چک پرداختنی (برای روش چک)</label><select name="ChequeId" class="form-select"><option value="">انتخاب چک</option>@foreach(var c in Model.ChequeOptions){<option value="@c.Value">@c.Text</option>}</select></div>
-<div class="col-md-4"><label class="form-label">اصل</label><input name="PrincipalAmount" type="number" min="0" step="1" value="0" class="form-control" /></div>
-<div class="col-md-4"><label class="form-label">سود</label><input name="InterestAmount" type="number" min="0" step="1" value="0" class="form-control" /></div>
-<div class="col-md-4"><label class="form-label">جریمه</label><input name="LateFeeAmount" type="number" min="0" step="1" value="0" class="form-control" /></div>
-<div class="col-md-6"><label class="form-label">شماره مرجع</label><input name="Reference" class="form-control" /></div>
-<div class="col-md-6"><label class="form-label">شرح</label><input name="Description" class="form-control" /></div>
-</div><div class="form-text mt-2">اگر تفکیک اصل و سود را وارد نکنید، باقیمانده مبلغ پرداخت به‌عنوان کاهش اصل بدهی ثبت می‌شود. پرداخت چکی تا زمان پاس‌شدن، قطعی نیست.</div>
-<button class="btn btn-success mt-3" type="submit">ثبت پرداخت</button>
-</form></div></div></div>
-</div>
+    <div class="row">
+        <div class="col-lg-5">
+            <div class="card card-success h-100">
+                <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-plus ml-1"></i> ثبت قسط جدید</h3></div>
+                <form asp-action="AddInstallment" method="post" id="installmentForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FinancingId" value="@financing.Id" />
+                    <div class="card-body">
+                        <div class="alert alert-light border small">
+                            مبلغ، سررسید، تفکیک اصل و سود و جریمه را دقیقاً مطابق اعلام بانک وارد کنید. نرم‌افزار جریمه را محاسبه نمی‌کند.
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <div class="form-group">
+                                    <label for="InstallmentNumber">شماره قسط</label>
+                                    <input id="InstallmentNumber" name="InstallmentNumber" type="number" min="1" class="form-control" required />
+                                </div>
+                            </div>
+                            <div class="col-sm-8">
+                                <div class="form-group">
+                                    <label for="DueDate">تاریخ سررسید</label>
+                                    <input id="DueDate" name="DueDate" type="text" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="InstallmentAmount_Display">مبلغ کل قسط</label>
+                            <input id="InstallmentAmount_Display" type="text" class="form-control money-display" data-target="InstallmentAmount" inputmode="numeric" dir="ltr" required />
+                            <input id="InstallmentAmount" name="Amount" type="hidden" />
+                        </div>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label for="PrincipalAmount_Display">اصل (اختیاری)</label>
+                                    <input id="PrincipalAmount_Display" type="text" class="form-control money-display" data-target="PrincipalAmount" inputmode="numeric" dir="ltr" />
+                                    <input id="PrincipalAmount" name="PrincipalAmount" type="hidden" />
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label for="InterestAmount_Display">سود (اختیاری)</label>
+                                    <input id="InterestAmount_Display" type="text" class="form-control money-display" data-target="InterestAmount" inputmode="numeric" dir="ltr" />
+                                    <input id="InterestAmount" name="InterestAmount" type="hidden" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="LateFeeAmount_Display">جریمه اعلام‌شده توسط بانک</label>
+                            <input id="LateFeeAmount_Display" type="text" class="form-control money-display" data-target="LateFeeAmount" value="0" inputmode="numeric" dir="ltr" />
+                            <input id="LateFeeAmount" name="LateFeeAmount" type="hidden" value="0" />
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="Notes">توضیحات</label>
+                            <input id="Notes" name="Notes" class="form-control" maxlength="1000" />
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-success"><i class="fa-solid fa-save"></i> ثبت قسط</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card card-primary h-100">
+                <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-money-bill-transfer ml-1"></i> ثبت پرداخت قسط</h3></div>
+                <form asp-action="RegisterPayment" method="post" id="paymentForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FinancingId" value="@financing.Id" />
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="InstallmentId">قسط موردنظر</label>
+                                    <select id="InstallmentId" name="InstallmentId" class="form-control select2" required>
+                                        <option value="">-- انتخاب قسط --</option>
+                                        @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
+                                        {
+                                            <option value="@item.Id">قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentDate">تاریخ پرداخت</label>
+                                    <input id="PaymentDate" name="Date" type="text" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentAmount_Display">مبلغ پرداخت</label>
+                                    <input id="PaymentAmount_Display" type="text" class="form-control money-display" data-target="PaymentAmount" inputmode="numeric" dir="ltr" required />
+                                    <input id="PaymentAmount" name="Amount" type="hidden" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentMethod">روش پرداخت</label>
+                                    <select id="PaymentMethod" name="PaymentMethod" class="form-control">
+                                        <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
+                                        <option value="@((int)PaymentMethod.Cash)">نقد</option>
+                                        <option value="@((int)PaymentMethod.Card)">کارت به کارت</option>
+                                        <option value="@((int)PaymentMethod.Cheque)">چک پرداختنی</option>
+                                        <option value="@((int)PaymentMethod.Pos)">کارتخوان</option>
+                                        <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
+                                        <option value="@((int)PaymentMethod.Other)">سایر</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" id="bankAccountRow">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="BankAccountId">حساب بانک / صندوق</label>
+                                    <select id="BankAccountId" name="BankAccountId" class="form-control select2">
+                                        <option value="">-- انتخاب حساب --</option>
+                                        @foreach (var account in Model.BankAccountOptions)
+                                        {
+                                            <option value="@account.Value">@account.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" id="chequeRow" style="display:none">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="ChequeId">چک پرداختنی</label>
+                                    <select id="ChequeId" name="ChequeId" class="form-control select2">
+                                        <option value="">-- انتخاب چک --</option>
+                                        @foreach (var cheque in Model.ChequeOptions)
+                                        {
+                                            <option value="@cheque.Value">@cheque.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="PaymentPrincipal_Display">اصل</label>
+                                    <input id="PaymentPrincipal_Display" type="text" class="form-control money-display" data-target="PaymentPrincipal" value="0" inputmode="numeric" dir="ltr" />
+                                    <input id="PaymentPrincipal" name="PrincipalAmount" type="hidden" value="0" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="PaymentInterest_Display">سود</label>
+                                    <input id="PaymentInterest_Display" type="text" class="form-control money-display" data-target="PaymentInterest" value="0" inputmode="numeric" dir="ltr" />
+                                    <input id="PaymentInterest" name="InterestAmount" type="hidden" value="0" />
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="PaymentLateFee_Display">جریمه</label>
+                                    <input id="PaymentLateFee_Display" type="text" class="form-control money-display" data-target="PaymentLateFee" value="0" inputmode="numeric" dir="ltr" />
+                                    <input id="PaymentLateFee" name="LateFeeAmount" type="hidden" value="0" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="Reference">شماره مرجع</label>
+                                    <input id="Reference" name="Reference" class="form-control" maxlength="100" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentDescription">شرح</label>
+                                    <input id="PaymentDescription" name="Description" class="form-control" maxlength="1000" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-warning small mb-0">
+                            اگر تفکیک اصل و سود را وارد نکنید، باقیمانده مبلغ پرداخت به‌عنوان کاهش اصل بدهی ثبت می‌شود.
+                            پرداخت چکی تا زمان پاس‌شدن، قطعی و تسویه‌شده محسوب نمی‌شود.
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> ثبت پرداخت</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 }
 
-<h5 class="mb-2">سوابق پرداخت</h5>
-<div class="card"><div class="table-responsive"><table class="table table-striped mb-0">
-<thead><tr><th>تاریخ</th><th>قسط</th><th>روش</th><th>شماره چک</th><th class="text-end">مبلغ</th><th>وضعیت</th><th></th></tr></thead>
-<tbody>
-@foreach(var p in Model.Payments)
-{
-<tr><td>@PersianDate.Format(p.Date)</td><td>@p.InstallmentNumber</td><td>@p.Method</td><td>@p.ChequeNumber</td><td class="text-end">@p.Amount.ToString("N0")</td><td>@p.Status</td><td>
-@if(p.CanCancel){<form asp-action="CancelPayment" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@p.Id" /><input type="hidden" name="financingId" value="@financing.Id" /><button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('پرداخت چکی لغو شود؟')">لغو پرداخت</button></form>}
-</td></tr>
+<div class="card card-secondary">
+    <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-clock-rotate-left ml-1"></i> سوابق پرداخت</h3></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped mb-0">
+                <thead>
+                    <tr><th>تاریخ</th><th>قسط</th><th>روش پرداخت</th><th>شماره چک</th><th class="text-left">مبلغ</th><th>وضعیت</th><th style="width:110px">عملیات</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var payment in Model.Payments)
+                {
+                    <tr>
+                        <td>@PersianDate.Format(payment.Date)</td>
+                        <td class="persian-number">@payment.InstallmentNumber</td>
+                        <td>@payment.Method</td>
+                        <td>@(payment.ChequeNumber ?? "—")</td>
+                        <td class="text-left persian-number-comma">@payment.Amount.ToString("N0")</td>
+                        <td>
+                            @if (payment.Status == "تسویه‌شده")
+                            {
+                                <span class="badge badge-success">@payment.Status</span>
+                            }
+                            else if (payment.Status == "در انتظار پاس چک")
+                            {
+                                <span class="badge badge-warning">@payment.Status</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-secondary">@payment.Status</span>
+                            }
+                        </td>
+                        <td>
+                            @if (payment.CanCancel)
+                            {
+                                <form asp-action="CancelPayment" method="post" class="d-inline" onsubmit="return confirm('پرداخت چکی در انتظار لغو شود؟');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@payment.Id" />
+                                    <input type="hidden" name="financingId" value="@financing.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-ban"></i> لغو</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Payments.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">پرداختی برای این تسهیلات ثبت نشده است.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('select.select2').select2({
+                dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
+            });
+
+            $('.datepicker').each(function () {
+                var $input = $(this);
+                var value = $input.val();
+                $input.persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValue: false,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+                if (value) $input.persianDatepicker('setDate', value);
+            });
+
+            $('.money-display').on('input', function () {
+                var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $(this).val(raw ? formatNumberWithComma(raw) : '');
+                $('#' + $(this).data('target')).val(raw);
+            });
+
+            function normalizeMoney($display) {
+                var raw = toEnglishNumber($display.val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $('#' + $display.data('target')).val(raw);
+            }
+
+            $('#installmentForm, #paymentForm').on('submit', function () {
+                $(this).find('.money-display').each(function () { normalizeMoney($(this)); });
+            });
+
+            function togglePaymentMethod() {
+                var isCheque = $('#PaymentMethod').val() === '@((int)PaymentMethod.Cheque)';
+                $('#chequeRow').toggle(isCheque);
+                $('#bankAccountRow').toggle(!isCheque);
+                $('#BankAccountId').prop('required', !isCheque);
+                $('#ChequeId').prop('required', isCheque);
+                if (isCheque) $('#BankAccountId').val('').trigger('change');
+                else $('#ChequeId').val('').trigger('change');
+            }
+
+            $('#PaymentMethod').on('change', togglePaymentMethod);
+            togglePaymentMethod();
+        });
+    </script>
 }
-@if(!Model.Payments.Any()){<tr><td colspan="7" class="text-center text-muted py-3">پرداختی ثبت نشده است.</td></tr>}
-</tbody></table></div></div>
