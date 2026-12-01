@@ -10,7 +10,8 @@ namespace MyFirstCoreApp.Infrastructure.Services;
 
 public sealed class BankFinancingService : IBankFinancingService
 {
-    private const string ReferenceType = "BankFinancing";
+    private const string DisbursementReferenceType = "BankFinancing";
+    private const string PaymentReferenceType = "BankFinancingPayment";
     private readonly ApplicationDbContext _context;
     private readonly ITransactionService _transactions;
 
@@ -31,14 +32,14 @@ public sealed class BankFinancingService : IBankFinancingService
             if (request.DisbursementDate < request.ContractDate)
                 throw new InvalidOperationException("تاریخ دریافت تسهیلات نمی‌تواند قبل از تاریخ قرارداد باشد.");
 
-            await RequireAccountAsync(request.DisbursementAccountId, tenantId);
-            await RequireAccountAsync(request.LiabilityAccountId, tenantId);
+            await RequireAccountAsync(request.DisbursementAccountId, tenantId, AccountType.Bank, AccountType.Cash);
+            await RequireAccountAsync(request.LiabilityAccountId, tenantId, AccountType.Payable);
             if (request.DisbursementAccountId == request.LiabilityAccountId)
                 throw new InvalidOperationException("حساب دریافت وجه و حساب بدهی تسهیلات باید متفاوت باشند.");
             if (request.InterestExpenseAccountId.HasValue)
-                await RequireAccountAsync(request.InterestExpenseAccountId.Value, tenantId);
+                await RequireAccountAsync(request.InterestExpenseAccountId.Value, tenantId, AccountType.Expense);
             if (request.LateFeeExpenseAccountId.HasValue)
-                await RequireAccountAsync(request.LateFeeExpenseAccountId.Value, tenantId);
+                await RequireAccountAsync(request.LateFeeExpenseAccountId.Value, tenantId, AccountType.Expense);
             if (request.BankContactId.HasValue &&
                 !await _context.Contacts.AnyAsync(x => x.Id == request.BankContactId && x.TenantId == tenantId))
                 throw new InvalidOperationException("بانک انتخاب‌شده معتبر نیست.");
@@ -62,7 +63,7 @@ public sealed class BankFinancingService : IBankFinancingService
             await _context.SaveChangesAsync();
 
             var document = NewDocument(tenantId, request.DisbursementDate,
-                $"دریافت تسهیلات بانکی: {financing.Title}", financing.Id,
+                $"دریافت تسهیلات بانکی: {financing.Title}", DisbursementReferenceType, financing.Id,
                 new TransactionLine { AccountId = financing.DisbursementAccountId, Debit = financing.OriginalPrincipalAmount },
                 new TransactionLine { AccountId = financing.LiabilityAccountId, Credit = financing.OriginalPrincipalAmount });
             var saved = await _transactions.CreateAsync(document);
@@ -83,6 +84,7 @@ public sealed class BankFinancingService : IBankFinancingService
             ValidateOptionalAmount(request.InterestAmount, "سود قسط");
             ValidateNonNegative(request.LateFeeAmount, "جریمه");
             if (request.DueDate == default) throw new InvalidOperationException("تاریخ سررسید الزامی است.");
+            if (request.DueDate < financing.ContractDate) throw new InvalidOperationException("سررسید قسط نمی‌تواند قبل از تاریخ قرارداد باشد.");
             if (request.PrincipalAmount.HasValue && request.InterestAmount.HasValue &&
                 request.PrincipalAmount.Value + request.InterestAmount.Value > request.Amount)
                 throw new InvalidOperationException("جمع اصل و سود نمی‌تواند بیشتر از مبلغ کل قسط باشد.");
@@ -118,7 +120,10 @@ public sealed class BankFinancingService : IBankFinancingService
             if (request.Date == default) throw new InvalidOperationException("تاریخ پرداخت الزامی است.");
             if (!Enum.IsDefined(request.PaymentMethod)) throw new InvalidOperationException("روش پرداخت معتبر نیست.");
             if (request.Allocations.Count == 0) throw new InvalidOperationException("حداقل یک قسط برای پرداخت باید انتخاب شود.");
-            if (request.Allocations.Any(a => a.Amount <= 0 || a.PrincipalAmount < 0 || a.InterestAmount < 0 || a.LateFeeAmount < 0 ||
+            if (request.Allocations.Any(a => a.Amount <= 0 || decimal.Truncate(a.Amount) != a.Amount ||
+                a.PrincipalAmount < 0 || decimal.Truncate(a.PrincipalAmount) != a.PrincipalAmount ||
+                a.InterestAmount < 0 || decimal.Truncate(a.InterestAmount) != a.InterestAmount ||
+                a.LateFeeAmount < 0 || decimal.Truncate(a.LateFeeAmount) != a.LateFeeAmount ||
                 a.PrincipalAmount + a.InterestAmount + a.LateFeeAmount > a.Amount))
                 throw new InvalidOperationException("مبالغ تخصیص‌یافته معتبر نیستند.");
             if (request.Allocations.Sum(a => a.Amount) != request.Amount)
@@ -134,7 +139,7 @@ public sealed class BankFinancingService : IBankFinancingService
                 var cheque = await _context.Cheques.FirstOrDefaultAsync(c =>
                     c.Id == request.ChequeId && c.TenantId == tenantId);
                 if (cheque == null || cheque.Direction != ChequeDirection.Issued ||
-                    cheque.Status != ChequeStatus.InProgress || cheque.Amount != request.Amount)
+                    (cheque.Status != ChequeStatus.InProgress && cheque.Status != ChequeStatus.RePresented) || cheque.Amount != request.Amount)
                     throw new InvalidOperationException("چک باید پرداختنی، در جریان و دقیقاً به مبلغ پرداخت باشد.");
                 if (await _context.BankFinancingPayments.AnyAsync(p => p.ChequeId == cheque.Id &&
                     p.Status != BankFinancingPaymentStatus.Cancelled))
@@ -144,8 +149,18 @@ public sealed class BankFinancingService : IBankFinancingService
             {
                 if (!request.BankAccountId.HasValue)
                     throw new InvalidOperationException("انتخاب حساب بانکی پرداخت الزامی است.");
-                await RequireAccountAsync(request.BankAccountId.Value, tenantId);
+                await RequireAccountAsync(request.BankAccountId.Value, tenantId, AccountType.Bank, AccountType.Cash);
             }
+
+            var requestedPrincipal = request.Allocations.Sum(a =>
+                a.PrincipalAmount + (a.Amount - a.PrincipalAmount - a.InterestAmount - a.LateFeeAmount));
+            var alreadyAllocatedPrincipal = await _context.BankFinancingPaymentAllocations
+                .Where(a => a.TenantId == tenantId &&
+                    a.BankFinancingPayment.BankFinancingId == financingId &&
+                    a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled)
+                .SumAsync(a => (decimal?)a.PrincipalAmount) ?? 0m;
+            if (requestedPrincipal > financing.OriginalPrincipalAmount - alreadyAllocatedPrincipal)
+                throw new InvalidOperationException("مبلغ اصل تخصیص‌یافته از مانده اصل تسهیلات بیشتر است.");
 
             var installmentIds = request.Allocations.Select(a => a.InstallmentId).Distinct().ToList();
             var installments = await _context.BankFinancingInstallments
@@ -179,21 +194,39 @@ public sealed class BankFinancingService : IBankFinancingService
                 Description = Clean(request.Description)
             };
             foreach (var allocation in request.Allocations)
+            {
+                // مبلغی که بانک تفکیک نکرده، به‌صورت پیش‌فرض کاهش اصل بدهی است.
+                var unspecified = allocation.Amount - allocation.PrincipalAmount - allocation.InterestAmount - allocation.LateFeeAmount;
                 payment.Allocations.Add(new BankFinancingPaymentAllocation
                 {
                     TenantId = tenantId,
                     BankFinancingInstallmentId = allocation.InstallmentId,
                     Amount = allocation.Amount,
-                    PrincipalAmount = allocation.PrincipalAmount,
+                    PrincipalAmount = allocation.PrincipalAmount + unspecified,
                     InterestAmount = allocation.InterestAmount,
                     LateFeeAmount = allocation.LateFeeAmount
                 });
+            }
             _context.BankFinancingPayments.Add(payment);
             await _context.SaveChangesAsync();
 
             if (!isCheque)
                 await CreateSettlementDocumentAsync(payment, financing, request.Date, request.BankAccountId!.Value);
             return payment;
+        });
+
+    public Task CancelPendingPaymentAsync(int paymentId, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            var payment = await _context.BankFinancingPayments.FirstOrDefaultAsync(p =>
+                p.Id == paymentId && p.TenantId == tenantId);
+            if (payment == null)
+                throw new InvalidOperationException("پرداخت تسهیلات پیدا نشد.");
+            if (payment.Status != BankFinancingPaymentStatus.Pending || !payment.ChequeId.HasValue)
+                throw new InvalidOperationException("فقط پرداخت چکیِ در انتظار پاس‌شدن قابل لغو است.");
+
+            payment.Status = BankFinancingPaymentStatus.Cancelled;
+            await _context.SaveChangesAsync();
         });
 
     public Task HandleChequeSettledAsync(int chequeId, DateOnly settledDate, int tenantId)
@@ -207,7 +240,9 @@ public sealed class BankFinancingService : IBankFinancingService
                 throw new InvalidOperationException("وضعیت پرداخت تسهیلات با وضعیت چک سازگار نیست.");
             var financing = await GetFinancingAsync(payment.BankFinancingId, tenantId);
             var cheque = await _context.Cheques.FirstAsync(c => c.Id == chequeId && c.TenantId == tenantId);
-            if (cheque.Direction != ChequeDirection.Issued || cheque.Amount != payment.Amount)
+            if (cheque.Direction != ChequeDirection.Issued ||
+                (cheque.Status != ChequeStatus.Cleared && cheque.Status != ChequeStatus.Cashed) ||
+                cheque.Amount != payment.Amount)
                 throw new InvalidOperationException("مشخصات چک با پرداخت تسهیلات سازگار نیست.");
             await CreateSettlementDocumentAsync(payment, financing, settledDate, null);
         });
@@ -270,7 +305,7 @@ public sealed class BankFinancingService : IBankFinancingService
         }
 
         var document = NewDocument(payment.TenantId, date,
-            $"تسویه قسط تسهیلات {financing.Title}", payment.Id, lines.ToArray());
+            $"تسویه قسط تسهیلات {financing.Title}", PaymentReferenceType, payment.Id, lines.ToArray());
         var saved = await _transactions.CreateAsync(document);
         payment.TransactionId = saved.Id;
         payment.Status = BankFinancingPaymentStatus.Settled;
@@ -281,17 +316,18 @@ public sealed class BankFinancingService : IBankFinancingService
         => await _context.BankFinancings.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId)
            ?? throw new InvalidOperationException("قرارداد تسهیلات پیدا نشد.");
 
-    private async Task RequireAccountAsync(int id, int tenantId)
+    private async Task RequireAccountAsync(int id, int tenantId, params AccountType[] allowedTypes)
     {
-        if (!await _context.Accounts.AnyAsync(x => x.Id == id && x.TenantId == tenantId && x.IsActive))
-            throw new InvalidOperationException("حساب انتخاب‌شده معتبر یا فعال نیست.");
+        if (!await _context.Accounts.AnyAsync(x => x.Id == id && x.TenantId == tenantId &&
+                x.IsActive && allowedTypes.Contains(x.AccountType)))
+            throw new InvalidOperationException("حساب انتخاب‌شده معتبر، فعال یا از نوع مورد انتظار نیست.");
     }
 
-    private static Transaction NewDocument(int tenantId, DateOnly date, string description, int referenceId,
+    private static Transaction NewDocument(int tenantId, DateOnly date, string description, string referenceType, int referenceId,
         params TransactionLine[] lines)
-        => NewDocument(tenantId, date, description, referenceId, (IEnumerable<TransactionLine>)lines);
+        => NewDocument(tenantId, date, description, referenceType, referenceId, (IEnumerable<TransactionLine>)lines);
 
-    private static Transaction NewDocument(int tenantId, DateOnly date, string description, int referenceId,
+    private static Transaction NewDocument(int tenantId, DateOnly date, string description, string referenceType, int referenceId,
         IEnumerable<TransactionLine> lines)
         => new()
         {
@@ -299,7 +335,7 @@ public sealed class BankFinancingService : IBankFinancingService
             Date = date,
             Description = description,
             Reference = referenceId.ToString(),
-            ReferenceType = ReferenceType,
+            ReferenceType = referenceType,
             ReferenceId = referenceId,
             IsPosted = true,
             Lines = lines.ToList()

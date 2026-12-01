@@ -1,0 +1,108 @@
+using Microsoft.AspNetCore.Mvc.Rendering;
+using MyFirstCoreApp.Domain.Entities.Banking;
+using MyFirstCoreApp.Domain.Enums;
+
+namespace MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing;
+
+public sealed class BankFinancingIndexViewModel
+{
+    public List<BankFinancingListItem> Items { get; set; } = new();
+}
+
+public sealed class BankFinancingListItem
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string? ContractNumber { get; set; }
+    public DateOnly ContractDate { get; set; }
+    public decimal OriginalPrincipalAmount { get; set; }
+    public decimal SettledAmount { get; set; }
+    public decimal RemainingPrincipal { get; set; }
+    public int InstallmentCount { get; set; }
+    public bool IsClosed { get; set; }
+}
+
+public sealed class BankFinancingCreateViewModel
+{
+    public string Title { get; set; } = "";
+    public string? ContractNumber { get; set; }
+    public int? BankContactId { get; set; }
+    public DateOnly ContractDate { get; set; }
+    public DateOnly DisbursementDate { get; set; }
+    public decimal OriginalPrincipalAmount { get; set; }
+    public int DisbursementAccountId { get; set; }
+    public int LiabilityAccountId { get; set; }
+    public int? InterestExpenseAccountId { get; set; }
+    public int? LateFeeExpenseAccountId { get; set; }
+    public string? Description { get; set; }
+    public List<SelectListItem> BankOptions { get; set; } = new();
+    public List<SelectListItem> BankAccountOptions { get; set; } = new();
+    public List<SelectListItem> LiabilityAccountOptions { get; set; } = new();
+    public List<SelectListItem> ExpenseAccountOptions { get; set; } = new();
+}
+
+public sealed class BankFinancingDetailsViewModel
+{
+    public BankFinancing Entity { get; set; } = null!;
+    public DateOnly Today { get; set; }
+    public List<BankFinancingInstallmentRow> Installments { get; set; } = new();
+    public List<SelectListItem> BankAccountOptions { get; set; } = new();
+    public List<SelectListItem> ChequeOptions { get; set; } = new();
+    public List<BankFinancingPaymentRow> Payments { get; set; } = new();
+}
+
+public sealed class BankFinancingPaymentRow
+{
+    public int Id { get; set; }
+    public DateOnly Date { get; set; }
+    public decimal Amount { get; set; }
+    public string Method { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string? ChequeNumber { get; set; }
+    public int InstallmentNumber { get; set; }
+    public bool CanCancel { get; set; }
+}
+
+public sealed class BankFinancingInstallmentRow
+{
+    public int Id { get; set; }
+    public int Number { get; set; }
+    public DateOnly DueDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal? PrincipalAmount { get; set; }
+    public decimal? InterestAmount { get; set; }
+    public decimal LateFeeAmount { get; set; }
+    public decimal SettledAmount { get; set; }
+    public decimal PendingAmount { get; set; }
+    public decimal RemainingAmount { get; set; }
+}
+
+public sealed class BankFinancingInstallmentFormViewModel
+{
+    public int FinancingId { get; set; }
+    public int InstallmentNumber { get; set; }
+    public DateOnly DueDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal? PrincipalAmount { get; set; }
+    public decimal? InterestAmount { get; set; }
+    public decimal LateFeeAmount { get; set; }
+    public string? Notes { get; set; }
+}
+
+public sealed class BankFinancingPaymentFormViewModel
+{
+    public int FinancingId { get; set; }
+    public int InstallmentId { get; set; }
+    public DateOnly Date { get; set; }
+    public decimal Amount { get; set; }
+    public decimal PrincipalAmount { get; set; }
+    public decimal InterestAmount { get; set; }
+    public decimal LateFeeAmount { get; set; }
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.BankTransfer;
+    public int? BankAccountId { get; set; }
+    public int? ChequeId { get; set; }
+    public string? Reference { get; set; }
+    public string? Description { get; set; }
+    public List<SelectListItem> BankAccountOptions { get; set; } = new();
+    public List<SelectListItem> ChequeOptions { get; set; } = new();
+}

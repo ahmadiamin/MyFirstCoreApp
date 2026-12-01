@@ -1,0 +1,25 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingCreateViewModel
+@{
+    ViewData["Title"] = "ثبت تسهیلات بانکی";
+}
+<h4 class="mb-3">ثبت تسهیلات بانکی</h4>
+<div class="card"><div class="card-body">
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Title" class="form-label">عنوان تسهیلات</label><input asp-for="Title" class="form-control" required /></div>
+        <div class="col-md-6"><label asp-for="ContractNumber" class="form-label">شماره قرارداد</label><input asp-for="ContractNumber" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="BankContactId" class="form-label">بانک / طرف حساب</label><select asp-for="BankContactId" asp-items="Model.BankOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
+        <div class="col-md-4"><label asp-for="ContractDate" class="form-label">تاریخ قرارداد</label><input asp-for="ContractDate" type="date" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="DisbursementDate" class="form-label">تاریخ دریافت وجه</label><input asp-for="DisbursementDate" type="date" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="OriginalPrincipalAmount" class="form-label">مبلغ اصل تسهیلات</label><input asp-for="OriginalPrincipalAmount" type="number" min="1" step="1" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="DisbursementAccountId" class="form-label">حساب دریافت وجه</label><select asp-for="DisbursementAccountId" asp-items="Model.BankAccountOptions" class="form-select" required><option value="">انتخاب حساب</option></select></div>
+        <div class="col-md-4"><label asp-for="LiabilityAccountId" class="form-label">حساب بدهی تسهیلات</label><select asp-for="LiabilityAccountId" asp-items="Model.LiabilityAccountOptions" class="form-select" required><option value="">انتخاب حساب</option></select></div>
+        <div class="col-md-6"><label asp-for="InterestExpenseAccountId" class="form-label">حساب هزینه سود (اختیاری)</label><select asp-for="InterestExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
+        <div class="col-md-6"><label asp-for="LateFeeExpenseAccountId" class="form-label">حساب هزینه جریمه (اختیاری)</label><select asp-for="LateFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-select"><option value="">انتخاب نشده</option></select></div>
+        <div class="col-12"><label asp-for="Description" class="form-label">توضیحات</label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button type="submit" class="btn btn-primary">ثبت قرارداد و سند دریافت</button><a asp-action="Index" class="btn btn-light">انصراف</a></div>
+</form>
+</div></div>

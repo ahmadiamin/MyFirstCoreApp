@@ -391,6 +391,12 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Permission { Name = "Loan.Create", DisplayName = "ثبت قرض",         GroupName = "Accounting", IsActive = true },
                 new Permission { Name = "Loan.Edit",   DisplayName = "ثبت بازپرداخت قرض", GroupName = "Accounting", IsActive = true },
                 new Permission { Name = "Loan.Delete", DisplayName = "حذف قرض و بازپرداخت", GroupName = "Accounting", IsActive = true },
+
+                // Bank financing
+                new Permission { Name = "BankFinancing.View", DisplayName = "مشاهده تسهیلات بانکی", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Create", DisplayName = "ثبت تسهیلات بانکی", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Edit", DisplayName = "مدیریت اقساط تسهیلات", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Pay", DisplayName = "ثبت و لغو پرداخت اقساط", GroupName = "Banking", IsActive = true },
             
                 // Projects
                 new Permission { Name = "Project.View", DisplayName = "مشاهده پروژه‌ها", GroupName = "Projects", IsActive = true },
@@ -693,6 +699,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "چک‌های پرداختنی", Url = "/Banking/Cheques?direction=2", Icon = "fa-solid fa-money-check", Permission = "Cheque.View", ParentId = bankingParent.Id, SortOrder = 2, IsActive = true },
                 new Menu { Title = "دریافت‌ها", Url = "/Banking/Payments?paymentType=1", Icon = "fa-solid fa-hand-holding-dollar", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 3, IsActive = true },
                 new Menu { Title = "پرداخت‌ها", Url = "/Banking/Payments?paymentType=2", Icon = "fa-solid fa-credit-card", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 4, IsActive = true },
+                new Menu { Title = "تسهیلات بانکی", Url = "/Banking/BankFinancings", Icon = "fa-solid fa-landmark", Permission = "BankFinancing.View", ParentId = bankingParent.Id, SortOrder = 5, IsActive = true },
             
                 // Projects
                 new Menu

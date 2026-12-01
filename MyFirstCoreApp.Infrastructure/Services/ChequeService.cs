@@ -138,6 +138,11 @@ public class ChequeService : IChequeService
                 throw new InvalidOperationException(
                     $"این چک در پرداخت شماره {usedByPayment} استفاده شده و قابل حذف نیست.");
 
+            if (await _context.BankFinancingPayments.AnyAsync(p =>
+                    p.ChequeId == cheque.Id && p.Status != BankFinancingPaymentStatus.Cancelled))
+                throw new InvalidOperationException(
+                    "این چک به پرداخت تسهیلات بانکی متصل است؛ ابتدا پرداخت تسهیلات را لغو کنید.");
+
             // همه‌ی سندهای این چک (ثبت، معکوس‌های قدیمی، ...)
             var documentIds = await _context.Transactions
                 .Where(t => t.ReferenceType == DocumentReferenceType && t.ReferenceId == cheque.Id)
