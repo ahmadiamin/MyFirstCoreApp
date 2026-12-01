@@ -73,8 +73,8 @@ public sealed class BankFinancingsController : Controller
     {
         var model = new BankFinancingCreateViewModel
         {
-            ContractDate = _time.Today(),
-            DisbursementDate = _time.Today()
+            ContractDate = DateOnly.FromDateTime(_time.GetLocalNow().DateTime),
+            DisbursementDate = DateOnly.FromDateTime(_time.GetLocalNow().DateTime)
         };
         await LoadCreateOptionsAsync(model);
         return View(model);
@@ -139,7 +139,7 @@ public sealed class BankFinancingsController : Controller
         var model = new BankFinancingDetailsViewModel
         {
             Entity = entity,
-            Today = _time.Today(),
+            Today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime),
             Installments = entity.Installments.OrderBy(x => x.InstallmentNumber).Select(i =>
             {
                 var allocations = i.PaymentAllocations;
