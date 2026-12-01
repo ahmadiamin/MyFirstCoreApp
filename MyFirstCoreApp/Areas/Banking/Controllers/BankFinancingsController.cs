@@ -239,11 +239,16 @@ public sealed class BankFinancingsController : Controller
     {
         var tenantId = _tenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
+        if (!PersianDate.TryParse(model.Date, out var paymentDate))
+        {
+            TempData["Error"] = "تاریخ پرداخت معتبر نیست. لطفاً تاریخ را به‌صورت شمسی وارد کنید.";
+            return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+        }
         try
         {
             await _service.RegisterPaymentAsync(model.FinancingId, new RegisterBankFinancingPaymentRequest
             {
-                Date = model.Date,
+                Date = paymentDate,
                 Amount = model.Amount,
                 PaymentMethod = model.PaymentMethod,
                 BankAccountId = model.BankAccountId,
