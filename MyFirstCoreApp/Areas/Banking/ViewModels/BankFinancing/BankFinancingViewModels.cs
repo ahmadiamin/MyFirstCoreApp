@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MyFirstCoreApp.Domain.Entities.Banking;
+using BankFinancingEntity = MyFirstCoreApp.Domain.Entities.Banking.BankFinancing;
 using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing;
@@ -43,7 +44,7 @@ public sealed class BankFinancingCreateViewModel
 
 public sealed class BankFinancingDetailsViewModel
 {
-    public BankFinancing Entity { get; set; } = null!;
+    public BankFinancingEntity Entity { get; set; } = null!;
     public DateOnly Today { get; set; }
     public List<BankFinancingInstallmentRow> Installments { get; set; } = new();
     public List<SelectListItem> BankAccountOptions { get; set; } = new();
