@@ -18,11 +18,11 @@ public class BankFinancingPaymentAllocationConfiguration : IEntityTypeConfigurat
         builder.Property(x => x.Description).HasMaxLength(1000);
 
         builder.HasOne(x => x.Installment)
-            .WithMany(x => x.BankFinancingPaymentAllocations)
+            .WithMany(x => x.PaymentAllocations)
             .HasForeignKey(x => x.BankFinancingInstallmentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(x => x.Payment)
+        builder.HasOne(x => x.BankFinancingPayment)
             .WithMany(x => x.Allocations)
             .HasForeignKey(x => x.BankFinancingPaymentId)
             .OnDelete(DeleteBehavior.Restrict);

@@ -31,19 +31,22 @@ public class ChequeService : IChequeService
     private readonly ISystemAccountService _systemAccounts;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly IBankFinancingService? _bankFinancingService;
 
     public ChequeService(
         ApplicationDbContext context,
         ITransactionService transactionService,
         ISystemAccountService systemAccounts,
         ICurrentUser currentUser,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IBankFinancingService? bankFinancingService = null)
     {
         _context = context;
         _transactionService = transactionService;
         _systemAccounts = systemAccounts;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
+        _bankFinancingService = bankFinancingService;
     }
 
     // ============================================
@@ -363,6 +366,10 @@ public class ChequeService : IChequeService
         cheque.ClearedDate = settleDate;
         cheque.TransactionId = document.Id;
 
+        // پرداخت قسط متصل به چک فقط پس از پاس/نقد واقعی تسویه می‌شود.
+        if (cheque.Direction == ChequeDirection.Issued && _bankFinancingService != null)
+            await _bankFinancingService.HandleChequeSettledAsync(cheque.Id, settleDate, cheque.TenantId);
+
         if (newStatus == ChequeStatus.Cleared)
             cheque.BankTrackingNumber = bankTrackingNumber;
 
@@ -383,6 +390,10 @@ public class ChequeService : IChequeService
 
             // تا وقتی پرداخت قطعی به این چک وابسته است، برگشت از پاس/نقد باعث ناسازگاری دفتر و فاکتور می‌شود.
             await EnsureNoPostedPaymentAsync(cheque.Id, "برگشت از پاس/نقد ممکن نیست.");
+
+            // اگر چک پشتوانه پرداخت قسط بوده، ابتدا سند تسویه قسط را حذف و پرداخت را معلق می‌کنیم.
+            if (cheque.Direction == ChequeDirection.Issued && _bankFinancingService != null)
+                await _bankFinancingService.HandleChequeSettlementRevertedAsync(cheque.Id, tenantId);
 
             // فقط اگر این سرویس قبلاً مبلغ را مستقیماً به فاکتور اضافه کرده باشد، آن را برمی‌گردانیم.
             // چک‌های قدیمی مقدار این نشانگر را ندارند؛ پس برگشت از پاس آن‌ها مبلغی را کم نمی‌کند.
