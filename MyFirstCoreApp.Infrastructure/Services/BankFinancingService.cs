@@ -180,7 +180,8 @@ public sealed class BankFinancingService : IBankFinancingService
             {
                 var installment = installments.Single(i => i.Id == allocation.InstallmentId);
                 var paid = installment.PaymentAllocations
-                    .Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                    .Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
+                        a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending)
                     .Sum(a => a.Amount);
                 if (allocation.Amount > installment.Amount + installment.LateFeeAmount - paid)
                     throw new InvalidOperationException($"مبلغ تخصیص به قسط {installment.InstallmentNumber} بیشتر از مانده آن است.");
