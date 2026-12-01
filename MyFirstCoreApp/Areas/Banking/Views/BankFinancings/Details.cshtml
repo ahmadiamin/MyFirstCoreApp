@@ -7,7 +7,7 @@
         id = x.Id, number = x.Number, dueDate = PersianDate.Format(x.DueDate), amount = x.Amount,
         principalAmount = x.PrincipalAmount, interestAmount = x.InterestAmount, lateFeeAmount = x.LateFeeAmount,
         settledAmount = x.SettledAmount, pendingAmount = x.PendingAmount, remainingAmount = x.RemainingAmount,
-        overdue = x.DueDate < Model.Today && x.RemainingAmount > 0, notes = x.Notes
+        overdue = x.DueDate < Model.Today && x.RemainingAmount > 0, notes = x.Notes, canModify = x.CanModify
     }).ToList();
     var installmentGridJson = JsonSerializer.Serialize(installmentGridRows);
     var paymentGridRows = Model.Payments.Select(x => new {
@@ -400,7 +400,7 @@
                     '<div class="bf-mobile-meta">جریمه: ' + money(r.lateFeeAmount) + ' · تسویه‌شده: ' + money(r.settledAmount) + '</div>' +
                     '<div class="bf-mobile-meta">در انتظار: ' + money(r.pendingAmount) + ' · مانده: <strong>' + money(r.remainingAmount) + '</strong></div>' +
                     (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') +
-                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;"><button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) + '</div></div>';
+                    (r.canModify ? '<div class="mt-2 d-flex flex-wrap" style="gap:6px;"><button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) + '</div>' : '<div class="small text-muted mt-2">به‌دلیل سابقه پرداخت یا بسته بودن تسهیلات، ویرایش و حذف غیرفعال است.</div>') + '</div>';
                 }).join(''));
             }
             function cancelPaymentForm(id) {
@@ -459,7 +459,7 @@
                     {field:'settledAmount',headerName:'تسویه‌شده',width:140,valueFormatter:p=>money(p.value)},
                     {field:'pendingAmount',headerName:'در انتظار',width:130,valueFormatter:p=>money(p.value)},
                     {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}},
-                    {headerName:'عملیات',width:155,sortable:false,filter:false,cellRenderer:p=>'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id)}
+                    {headerName:'عملیات',width:155,sortable:false,filter:false,cellRenderer:p=>p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'—'}
                 ];
                 var paymentColumns = [
                     {field:'date',headerName:'تاریخ',width:125},
