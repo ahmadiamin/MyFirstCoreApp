@@ -55,6 +55,9 @@
                 if (raw) $display.val(formatNumberWithComma(raw));
             }
 
+            // مقدار اولیه و مقادیر برگشتی پس از اعتبارسنجی نیز با ارقام فارسی و جداکننده نمایش داده شوند.
+            $('.money-display').each(function () { normalizeMoney($(this)); });
+
             $('.money-display').on('input', function () {
                 var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
                 $(this).val(raw ? formatNumberWithComma(raw) : '');

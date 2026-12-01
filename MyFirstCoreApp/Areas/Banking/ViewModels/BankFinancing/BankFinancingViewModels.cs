@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.ComponentModel.DataAnnotations;
 using MyFirstCoreApp.Domain.Entities.Banking;
 using BankFinancingEntity = MyFirstCoreApp.Domain.Entities.Banking.BankFinancing;
 using MyFirstCoreApp.Domain.Enums;
@@ -28,8 +29,10 @@ public sealed class BankFinancingCreateViewModel
     public string Title { get; set; } = "";
     public string? ContractNumber { get; set; }
     public int? BankContactId { get; set; }
-    public DateOnly ContractDate { get; set; }
-    public DateOnly DisbursementDate { get; set; }
+    [Required(ErrorMessage = "تاریخ قرارداد الزامی است.")]
+    public string ContractDate { get; set; } = "";
+    [Required(ErrorMessage = "تاریخ دریافت وجه الزامی است.")]
+    public string DisbursementDate { get; set; } = "";
     public decimal OriginalPrincipalAmount { get; set; }
     public int DisbursementAccountId { get; set; }
     public int LiabilityAccountId { get; set; }

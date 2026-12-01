@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Common.Interfaces;
+using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing;
 using MyFirstCoreApp.Domain.Enums;
@@ -71,10 +72,11 @@ public sealed class BankFinancingsController : Controller
     [Authorize(Policy = "BankFinancing.Create")]
     public async Task<IActionResult> Create()
     {
+        var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
         var model = new BankFinancingCreateViewModel
         {
-            ContractDate = DateOnly.FromDateTime(_time.GetLocalNow().DateTime),
-            DisbursementDate = DateOnly.FromDateTime(_time.GetLocalNow().DateTime)
+            ContractDate = PersianDate.Format(today, persianDigits: true),
+            DisbursementDate = PersianDate.Format(today, persianDigits: true)
         };
         await LoadCreateOptionsAsync(model);
         return View(model);
@@ -87,6 +89,14 @@ public sealed class BankFinancingsController : Controller
     {
         var tenantId = _tenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
+
+        var contractDateValid = PersianDate.TryParse(model.ContractDate, out var contractDate);
+        var disbursementDateValid = PersianDate.TryParse(model.DisbursementDate, out var disbursementDate);
+        if (!contractDateValid)
+            ModelState.AddModelError(nameof(model.ContractDate), "تاریخ قرارداد معتبر نیست.");
+        if (!disbursementDateValid)
+            ModelState.AddModelError(nameof(model.DisbursementDate), "تاریخ دریافت وجه معتبر نیست.");
+
         if (!ModelState.IsValid)
         {
             await LoadCreateOptionsAsync(model);
@@ -100,8 +110,8 @@ public sealed class BankFinancingsController : Controller
                 Title = model.Title,
                 ContractNumber = model.ContractNumber,
                 BankContactId = model.BankContactId,
-                ContractDate = model.ContractDate,
-                DisbursementDate = model.DisbursementDate,
+                ContractDate = contractDate,
+                DisbursementDate = disbursementDate,
                 OriginalPrincipalAmount = model.OriginalPrincipalAmount,
                 DisbursementAccountId = model.DisbursementAccountId,
                 LiabilityAccountId = model.LiabilityAccountId,
