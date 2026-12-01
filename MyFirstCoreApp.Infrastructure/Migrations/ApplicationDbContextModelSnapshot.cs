@@ -4409,7 +4409,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.Navigation("Invoice");
 
-                    b.Navigation("Payment");
+                    b.Navigation("BankFinancingPayment");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.PaymentHistory", b =>
