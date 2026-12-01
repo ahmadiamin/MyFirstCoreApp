@@ -111,6 +111,80 @@ public sealed class BankFinancingService : IBankFinancingService
             return installment;
         });
 
+    public Task UpdateInstallmentAsync(
+        int financingId, int installmentId, AddBankFinancingInstallmentRequest request, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            var financing = await GetFinancingAsync(financingId, tenantId);
+            if (financing.IsClosed) throw new InvalidOperationException("تسهیلات بسته شده و امکان ویرایش قسط ندارد.");
+
+            var installment = await _context.BankFinancingInstallments.FirstOrDefaultAsync(x =>
+                x.Id == installmentId && x.BankFinancingId == financingId && x.TenantId == tenantId)
+                ?? throw new InvalidOperationException("قسط موردنظر پیدا نشد.");
+
+            if (await _context.BankFinancingPaymentAllocations.AnyAsync(x =>
+                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId))
+                throw new InvalidOperationException("این قسط سابقه تخصیص پرداخت دارد و امکان ویرایش آن وجود ندارد.");
+
+            if (request.InstallmentNumber <= 0) throw new InvalidOperationException("شماره قسط باید بیشتر از صفر باشد.");
+            ValidateAmount(request.Amount, "مبلغ قسط");
+            ValidateOptionalAmount(request.PrincipalAmount, "اصل قسط");
+            ValidateOptionalAmount(request.InterestAmount, "سود قسط");
+            ValidateNonNegative(request.LateFeeAmount, "جریمه");
+            if (request.DueDate == default) throw new InvalidOperationException("تاریخ سررسید الزامی است.");
+            if (request.DueDate < financing.ContractDate) throw new InvalidOperationException("سررسید قسط نمی‌تواند قبل از تاریخ قرارداد باشد.");
+            if (request.PrincipalAmount.HasValue && request.InterestAmount.HasValue &&
+                request.PrincipalAmount.Value + request.InterestAmount.Value > request.Amount)
+                throw new InvalidOperationException("جمع اصل و سود نمی‌تواند بیشتر از مبلغ کل قسط باشد.");
+            if (await _context.BankFinancingInstallments.AnyAsync(x =>
+                x.TenantId == tenantId && x.BankFinancingId == financingId &&
+                x.Id != installmentId && x.InstallmentNumber == request.InstallmentNumber))
+                throw new InvalidOperationException("این شماره قسط قبلاً ثبت شده است.");
+
+            installment.InstallmentNumber = request.InstallmentNumber;
+            installment.DueDate = request.DueDate;
+            installment.Amount = request.Amount;
+            installment.PrincipalAmount = request.PrincipalAmount;
+            installment.InterestAmount = request.InterestAmount;
+            installment.LateFeeAmount = request.LateFeeAmount;
+            installment.Notes = Clean(request.Notes);
+            await _context.SaveChangesAsync();
+        });
+
+    public Task DeleteInstallmentAsync(int financingId, int installmentId, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            var installment = await _context.BankFinancingInstallments.FirstOrDefaultAsync(x =>
+                x.Id == installmentId && x.BankFinancingId == financingId && x.TenantId == tenantId)
+                ?? throw new InvalidOperationException("قسط موردنظر پیدا نشد.");
+
+            if (await _context.BankFinancingPaymentAllocations.AnyAsync(x =>
+                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId))
+                throw new InvalidOperationException("این قسط سابقه تخصیص پرداخت دارد و امکان حذف آن وجود ندارد.");
+
+            _context.BankFinancingInstallments.Remove(installment);
+            await _context.SaveChangesAsync();
+        });
+
+    public Task DeleteFinancingAsync(int financingId, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            var financing = await GetFinancingAsync(financingId, tenantId);
+            if (await _context.BankFinancingInstallments.AnyAsync(x =>
+                x.TenantId == tenantId && x.BankFinancingId == financingId))
+                throw new InvalidOperationException("ابتدا باید تمام اقساط تسهیلات را حذف کنید.");
+
+            if (await _context.BankFinancingPayments.AnyAsync(x =>
+                x.TenantId == tenantId && x.BankFinancingId == financingId))
+                throw new InvalidOperationException("این تسهیلات سابقه پرداخت دارد و امکان حذف آن وجود ندارد.");
+
+            if (financing.DisbursementTransactionId.HasValue)
+                await _transactions.DeleteAsync(financing.DisbursementTransactionId.Value, tenantId);
+
+            _context.BankFinancings.Remove(financing);
+            await _context.SaveChangesAsync();
+        });
+
     public Task<BankFinancingPayment> RegisterPaymentAsync(
         int financingId, RegisterBankFinancingPaymentRequest request, int tenantId)
         => _context.ExecuteInTransactionAsync(IsolationLevel.Serializable, async () =>
