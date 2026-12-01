@@ -4,10 +4,10 @@
 @using System.Text.Json
 @{
     var installmentGridRows = Model.Installments.Select(x => new {
-        number = x.Number, dueDate = PersianDate.Format(x.DueDate), amount = x.Amount,
+        id = x.Id, number = x.Number, dueDate = PersianDate.Format(x.DueDate), amount = x.Amount,
         principalAmount = x.PrincipalAmount, interestAmount = x.InterestAmount, lateFeeAmount = x.LateFeeAmount,
         settledAmount = x.SettledAmount, pendingAmount = x.PendingAmount, remainingAmount = x.RemainingAmount,
-        overdue = x.DueDate < Model.Today && x.RemainingAmount > 0
+        overdue = x.DueDate < Model.Today && x.RemainingAmount > 0, notes = x.Notes
     }).ToList();
     var installmentGridJson = JsonSerializer.Serialize(installmentGridRows);
     var paymentGridRows = Model.Payments.Select(x => new {
@@ -81,6 +81,14 @@
     </div>
     <div class="card-footer">
         <a asp-action="Index" class="btn btn-secondary"><i class="fa-solid fa-arrow-right"></i> بازگشت به فهرست</a>
+        @if (Model.Installments.Count == 0 && Model.Payments.Count == 0)
+        {
+            <form asp-action="DeleteFinancing" method="post" class="d-inline" onsubmit="return confirm('این تسهیلات حذف شود؟ سند دریافت آن نیز از حسابداری حذف نرم خواهد شد.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@financing.Id" />
+                <button type="submit" class="btn btn-outline-danger"><i class="fa-solid fa-trash"></i> حذف تسهیلات</button>
+            </form>
+        }
     </div>
 </div>
 
@@ -104,6 +112,66 @@
     <div class="card-body">
         <div id="bankFinancingInstallmentsGrid" class="ag-theme-alpine d-none d-md-block" style="height:430px;width:100%;"></div>
         <div id="mobileBankFinancingInstallments" class="d-md-none"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="editInstallmentModal" tabindex="-1" role="dialog" aria-labelledby="editInstallmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form asp-action="UpdateInstallment" method="post" id="editInstallmentForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="FinancingId" value="@financing.Id" />
+                <input type="hidden" name="InstallmentId" id="EditInstallmentId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editInstallmentModalLabel">ویرایش قسط</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="EditInstallmentNumber">شماره قسط</label>
+                        <input id="EditInstallmentNumber" name="InstallmentNumber" type="number" min="1" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="EditDueDate">تاریخ سررسید</label>
+                        <input id="EditDueDate" name="DueDate" type="text" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="EditAmountDisplay">مبلغ کل قسط</label>
+                        <input id="EditAmountDisplay" type="text" class="form-control money-display" data-target="EditAmount" inputmode="numeric" dir="ltr" required />
+                        <input id="EditAmount" name="Amount" type="hidden" />
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="EditPrincipalDisplay">اصل (اختیاری)</label>
+                                <input id="EditPrincipalDisplay" type="text" class="form-control money-display" data-target="EditPrincipal" inputmode="numeric" dir="ltr" />
+                                <input id="EditPrincipal" name="PrincipalAmount" type="hidden" />
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="EditInterestDisplay">سود (اختیاری)</label>
+                                <input id="EditInterestDisplay" type="text" class="form-control money-display" data-target="EditInterest" inputmode="numeric" dir="ltr" />
+                                <input id="EditInterest" name="InterestAmount" type="hidden" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="EditLateFeeDisplay">جریمه</label>
+                        <input id="EditLateFeeDisplay" type="text" class="form-control money-display" data-target="EditLateFee" inputmode="numeric" dir="ltr" />
+                        <input id="EditLateFee" name="LateFeeAmount" type="hidden" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="EditNotes">توضیحات</label>
+                        <input id="EditNotes" name="Notes" class="form-control" maxlength="1000" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> ذخیره تغییرات</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
