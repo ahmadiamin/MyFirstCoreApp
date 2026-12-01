@@ -80,6 +80,7 @@ public sealed class BankFinancingInstallmentRow
     public decimal PendingAmount { get; set; }
     public decimal RemainingAmount { get; set; }
     public string? Notes { get; set; }
+    public bool CanModify { get; set; }
 }
 
 public sealed class BankFinancingInstallmentFormViewModel
