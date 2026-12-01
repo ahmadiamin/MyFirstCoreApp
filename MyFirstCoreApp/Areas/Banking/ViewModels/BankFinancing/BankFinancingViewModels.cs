@@ -98,7 +98,8 @@ public sealed class BankFinancingPaymentFormViewModel
 {
     public int FinancingId { get; set; }
     public int InstallmentId { get; set; }
-    public DateOnly Date { get; set; }
+    [Required(ErrorMessage = "تاریخ پرداخت الزامی است.")]
+    public string Date { get; set; } = "";
     public decimal Amount { get; set; }
     public decimal PrincipalAmount { get; set; }
     public decimal InterestAmount { get; set; }
