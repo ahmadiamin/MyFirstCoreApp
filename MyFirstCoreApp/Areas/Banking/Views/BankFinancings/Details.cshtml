@@ -425,7 +425,7 @@
                 $('#EditInstallmentId').val(row.id);
                 $('#EditInstallmentNumber').val(row.number);
                 $('#EditDueDate').val(row.dueDate);
-                if ($('#EditDueDate').data('datepicker')) $('#EditDueDate').persianDatepicker('setDate', row.dueDate);
+                $('#EditDueDate').persianDatepicker('setDate', row.dueDate);
                 $('#EditNotes').val(row.notes || '');
                 function setMoney(displayId, hiddenId, value) {
                     var raw = value == null ? '' : String(value);
