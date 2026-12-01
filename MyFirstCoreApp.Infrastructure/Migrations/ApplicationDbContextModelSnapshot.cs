@@ -768,36 +768,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.ToTable("BankFinancingPaymentAllocations", (string)null);
                 });
 
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", b =>
-                {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Contacts.Contact", "BankContact").WithMany().HasForeignKey("BankContactId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "DisbursementAccount").WithMany().HasForeignKey("DisbursementAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LiabilityAccount").WithMany().HasForeignKey("LiabilityAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "InterestExpenseAccount").WithMany().HasForeignKey("InterestExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LateFeeExpenseAccount").WithMany().HasForeignKey("LateFeeExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "DisbursementTransaction").WithMany().HasForeignKey("DisbursementTransactionId").OnDelete(DeleteBehavior.Restrict);
-                    b.Navigation("BankContact");
-                    b.Navigation("DisbursementAccount");
-                    b.Navigation("LiabilityAccount");
-                    b.Navigation("InterestExpenseAccount");
-                    b.Navigation("LateFeeExpenseAccount");
-                    b.Navigation("DisbursementTransaction");
-                });
-
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", b =>
-                {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing").WithMany("Installments").HasForeignKey("BankFinancingId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("BankFinancing");
-                });
-
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
-                {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", "Installment").WithMany("PaymentAllocations").HasForeignKey("BankFinancingInstallmentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.Payment", "Payment").WithMany("BankFinancingAllocations").HasForeignKey("PaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Installment");
-                    b.Navigation("Payment");
-                });
-
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.Cheque", b =>
                 {
                     b.Property<int>("Id")
@@ -4270,6 +4240,36 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Navigation("Contact");
 
                     b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Contacts.Contact", "BankContact").WithMany().HasForeignKey("BankContactId").OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "DisbursementAccount").WithMany().HasForeignKey("DisbursementAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LiabilityAccount").WithMany().HasForeignKey("LiabilityAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "InterestExpenseAccount").WithMany().HasForeignKey("InterestExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LateFeeExpenseAccount").WithMany().HasForeignKey("LateFeeExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "DisbursementTransaction").WithMany().HasForeignKey("DisbursementTransactionId").OnDelete(DeleteBehavior.Restrict);
+                    b.Navigation("BankContact");
+                    b.Navigation("DisbursementAccount");
+                    b.Navigation("LiabilityAccount");
+                    b.Navigation("InterestExpenseAccount");
+                    b.Navigation("LateFeeExpenseAccount");
+                    b.Navigation("DisbursementTransaction");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing").WithMany("Installments").HasForeignKey("BankFinancingId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("BankFinancing");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", "Installment").WithMany("PaymentAllocations").HasForeignKey("BankFinancingInstallmentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.Payment", "Payment").WithMany("BankFinancingAllocations").HasForeignKey("PaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Installment");
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.Cheque", b =>
