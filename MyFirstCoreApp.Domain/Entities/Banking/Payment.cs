@@ -92,4 +92,8 @@ public class Payment : TenantEntity
 
     /// <summary>تاریخچه</summary>
     public ICollection<PaymentHistory> Histories { get; set; } = new List<PaymentHistory>();
+
+    /// <summary>تخصیص‌های این پرداخت به اقساط تسهیلات بانکی</summary>
+    public ICollection<BankFinancingPaymentAllocation> BankFinancingAllocations { get; set; }
+        = new List<BankFinancingPaymentAllocation>();
 }

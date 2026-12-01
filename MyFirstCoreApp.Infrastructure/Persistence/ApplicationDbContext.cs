@@ -100,6 +100,9 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentAllocation> PaymentAllocations { get; set; }
         public DbSet<PaymentHistory> PaymentHistories { get; set; }
+        public DbSet<BankFinancing> BankFinancings { get; set; }
+        public DbSet<BankFinancingInstallment> BankFinancingInstallments { get; set; }
+        public DbSet<BankFinancingPaymentAllocation> BankFinancingPaymentAllocations { get; set; }
 
         // Identity (از قبلی‌ها)
         public DbSet<Permission> Permissions { get; set; }
