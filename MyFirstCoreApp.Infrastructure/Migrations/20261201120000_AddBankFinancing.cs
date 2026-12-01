@@ -241,7 +241,7 @@ public partial class AddBankFinancing : Migration
             columns: new[] { "TenantId", "BankFinancingInstallmentId" });
 
         migrationBuilder.CreateIndex(
-            name: "IX_BankFinancingPaymentAllocations_TenantId_PaymentId",
+            name: "IX_BankFinancingPaymentAllocations_TenantId_BankFinancingPaymentId",
             table: "BankFinancingPaymentAllocations",
             columns: new[] { "TenantId", "BankFinancingPaymentId" });
     }
