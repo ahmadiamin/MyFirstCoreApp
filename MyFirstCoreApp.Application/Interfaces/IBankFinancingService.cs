@@ -7,6 +7,9 @@ public interface IBankFinancingService
 {
     Task<BankFinancing> CreateAsync(CreateBankFinancingRequest request, int tenantId);
     Task<BankFinancingInstallment> AddInstallmentAsync(int financingId, AddBankFinancingInstallmentRequest request, int tenantId);
+    Task UpdateInstallmentAsync(int financingId, int installmentId, AddBankFinancingInstallmentRequest request, int tenantId);
+    Task DeleteInstallmentAsync(int financingId, int installmentId, int tenantId);
+    Task DeleteFinancingAsync(int financingId, int tenantId);
     Task<BankFinancingPayment> RegisterPaymentAsync(int financingId, RegisterBankFinancingPaymentRequest request, int tenantId);
     Task CancelPendingPaymentAsync(int paymentId, int tenantId);
     Task HandleChequeSettledAsync(int chequeId, DateOnly settledDate, int tenantId);
