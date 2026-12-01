@@ -45,7 +45,7 @@
     <div class="col-md-4">
         <div class="form-group">
             <label for="OriginalPrincipalAmount_Display">مبلغ اصل تسهیلات <span class="text-danger">*</span></label>
-            <input id="OriginalPrincipalAmount_Display" type="text" class="form-control money-display text-left" dir="ltr"
+            <input id="OriginalPrincipalAmount_Display" type="text" class="form-control money-display text-left" data-target="OriginalPrincipalAmount" dir="ltr"
                    inputmode="numeric" autocomplete="off" value="@Model.OriginalPrincipalAmount.ToString("N0")" />
             <input asp-for="OriginalPrincipalAmount" type="hidden" />
             <span asp-validation-for="OriginalPrincipalAmount" class="text-danger"></span>
