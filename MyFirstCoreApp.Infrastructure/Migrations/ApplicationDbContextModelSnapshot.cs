@@ -4310,9 +4310,9 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
                 {
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", "Installment").WithMany("PaymentAllocations").HasForeignKey("BankFinancingInstallmentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", "Payment").WithMany("Allocations").HasForeignKey("BankFinancingPaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", "BankFinancingPayment").WithMany("Allocations").HasForeignKey("BankFinancingPaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                     b.Navigation("Installment");
-                    b.Navigation("Payment");
+                    b.Navigation("BankFinancingPayment");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.Cheque", b =>
