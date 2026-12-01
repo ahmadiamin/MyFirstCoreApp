@@ -11,8 +11,8 @@ public class BankFinancingPaymentAllocation : TenantEntity
     public int BankFinancingInstallmentId { get; set; }
     public BankFinancingInstallment Installment { get; set; } = null!;
 
-    public int PaymentId { get; set; }
-    public Payment Payment { get; set; } = null!;
+    public int BankFinancingPaymentId { get; set; }
+    public BankFinancingPayment Payment { get; set; } = null!;
 
     public decimal Amount { get; set; }
     public decimal PrincipalAmount { get; set; }

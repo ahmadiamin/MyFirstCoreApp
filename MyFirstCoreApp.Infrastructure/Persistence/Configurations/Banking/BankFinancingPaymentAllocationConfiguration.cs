@@ -23,11 +23,11 @@ public class BankFinancingPaymentAllocationConfiguration : IEntityTypeConfigurat
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Payment)
-            .WithMany(x => x.BankFinancingAllocations)
-            .HasForeignKey(x => x.PaymentId)
+            .WithMany(x => x.Allocations)
+            .HasForeignKey(x => x.BankFinancingPaymentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(x => new { x.TenantId, x.PaymentId });
+        builder.HasIndex(x => new { x.TenantId, x.BankFinancingPaymentId });
         builder.HasIndex(x => new { x.TenantId, x.BankFinancingInstallmentId });
     }
 }
