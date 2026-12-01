@@ -681,14 +681,14 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
                     b.Property<int?>("BankContactId").HasColumnType("int");
-                    b.Property<DateTime>("ContractDate").HasColumnType("date");
+                    b.Property<DateOnly>("ContractDate").HasColumnType("date");
                     b.Property<string>("ContractNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
                     b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
                     b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
                     b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
                     b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
                     b.Property<int>("DisbursementAccountId").HasColumnType("int");
-                    b.Property<DateTime?>("DisbursementDate").HasColumnType("date");
+                    b.Property<DateOnly?>("DisbursementDate").HasColumnType("date");
                     b.Property<int?>("DisbursementTransactionId").HasColumnType("int");
                     b.Property<string>("Description").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
                     b.Property<int?>("InterestExpenseAccountId").HasColumnType("int");
