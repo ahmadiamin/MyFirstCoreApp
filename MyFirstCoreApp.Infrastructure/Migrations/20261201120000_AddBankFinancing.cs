@@ -1,13 +1,9 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using MyFirstCoreApp.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace MyFirstCoreApp.Infrastructure.Migrations;
 
-[DbContext(typeof(ApplicationDbContext))]
-[Migration("20261201120000_AddBankFinancing")]
 public partial class AddBankFinancing : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
