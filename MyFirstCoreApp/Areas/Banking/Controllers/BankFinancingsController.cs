@@ -234,6 +234,72 @@ public sealed class BankFinancingsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> UpdateInstallment(BankFinancingInstallmentFormViewModel model)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        if (!PersianDate.TryParse(model.DueDate, out var dueDate))
+        {
+            TempData["Error"] = "تاریخ سررسید معتبر نیست. لطفاً تاریخ را به‌صورت شمسی وارد کنید.";
+            return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+        }
+        try
+        {
+            await _service.UpdateInstallmentAsync(model.FinancingId, model.InstallmentId, new AddBankFinancingInstallmentRequest
+            {
+                InstallmentNumber = model.InstallmentNumber,
+                DueDate = dueDate,
+                Amount = model.Amount,
+                PrincipalAmount = model.PrincipalAmount,
+                InterestAmount = model.InterestAmount,
+                LateFeeAmount = model.LateFeeAmount,
+                Notes = model.Notes
+            }, tenantId.Value);
+            TempData["Success"] = "اطلاعات قسط ویرایش شد.";
+        }
+        catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> DeleteInstallment(int financingId, int installmentId)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        try
+        {
+            await _service.DeleteInstallmentAsync(financingId, installmentId, tenantId.Value);
+            TempData["Success"] = "قسط حذف شد.";
+        }
+        catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToAction(nameof(Details), new { id = financingId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> DeleteFinancing(int id)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        try
+        {
+            await _service.DeleteFinancingAsync(id, tenantId.Value);
+            TempData["Success"] = "تسهیلات حذف شد.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     [Authorize(Policy = "BankFinancing.Pay")]
     public async Task<IActionResult> RegisterPayment(BankFinancingPaymentFormViewModel model)
     {
