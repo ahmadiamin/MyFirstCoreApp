@@ -71,7 +71,8 @@ public sealed class BankFinancingInstallmentRow
 {
     public int Id { get; set; }
     public int Number { get; set; }
-    public DateOnly DueDate { get; set; }
+    [Required(ErrorMessage = "تاریخ سررسید الزامی است.")]
+    public string DueDate { get; set; } = "";
     public decimal Amount { get; set; }
     public decimal? PrincipalAmount { get; set; }
     public decimal? InterestAmount { get; set; }

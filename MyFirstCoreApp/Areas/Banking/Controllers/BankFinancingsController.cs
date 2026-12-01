@@ -209,12 +209,17 @@ public sealed class BankFinancingsController : Controller
     {
         var tenantId = _tenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
+        if (!PersianDate.TryParse(model.DueDate, out var dueDate))
+        {
+            TempData["Error"] = "تاریخ سررسید معتبر نیست. لطفاً تاریخ را به‌صورت شمسی وارد کنید.";
+            return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+        }
         try
         {
             await _service.AddInstallmentAsync(model.FinancingId, new AddBankFinancingInstallmentRequest
             {
                 InstallmentNumber = model.InstallmentNumber,
-                DueDate = model.DueDate,
+                DueDate = dueDate,
                 Amount = model.Amount,
                 PrincipalAmount = model.PrincipalAmount,
                 InterestAmount = model.InterestAmount,

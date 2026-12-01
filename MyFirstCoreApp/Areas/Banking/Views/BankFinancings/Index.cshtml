@@ -1,6 +1,15 @@
 @model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingIndexViewModel
 @using MyFirstCoreApp.Application.Common.Utilities
+@using System.Text.Json
 @{
+    var gridRows = Model.Items.Select((x, i) => new {
+        id = x.Id, rowNumber = i + 1, title = x.Title, contractNumber = x.ContractNumber ?? "—",
+        contractDate = PersianDate.Format(x.ContractDate), originalPrincipalAmount = x.OriginalPrincipalAmount,
+        settledAmount = x.SettledAmount, remainingPrincipal = x.RemainingPrincipal,
+        installmentCount = x.InstallmentCount, isClosed = x.IsClosed,
+        detailsUrl = Url.Action("Details", new { id = x.Id })
+    }).ToList();
+    var gridRowsJson = JsonSerializer.Serialize(gridRows);
     ViewData["Title"] = "تسهیلات بانکی";
     var totalPrincipal = Model.Items.Sum(x => x.OriginalPrincipalAmount);
     var totalRemaining = Model.Items.Sum(x => x.RemainingPrincipal);
@@ -60,74 +69,58 @@
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped table-hover text-nowrap">
-                <thead>
-                    <tr>
-                        <th style="width:45px">ردیف</th>
-                        <th>عنوان تسهیلات</th>
-                        <th>شماره قرارداد</th>
-                        <th>تاریخ قرارداد</th>
-                        <th class="text-left">اصل تسهیلات</th>
-                        <th class="text-left">اصل بازپرداخت‌شده</th>
-                        <th class="text-left">مانده اصل</th>
-                        <th class="text-center">تعداد اقساط</th>
-                        <th class="text-center">وضعیت</th>
-                        <th style="width:90px">عملیات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @if (!Model.Items.Any())
-                {
-                    <tr><td colspan="10" class="text-center text-muted py-4">هنوز تسهیلاتی ثبت نشده است.</td></tr>
-                }
-                else
-                {
-                    var row = 1;
-                    @foreach (var item in Model.Items)
-                    {
-                        <tr>
-                            <td class="text-center persian-number">@row</td>
-                            <td>@item.Title</td>
-                            <td>@(string.IsNullOrWhiteSpace(item.ContractNumber) ? "—" : item.ContractNumber)</td>
-                            <td>@PersianDate.Format(item.ContractDate)</td>
-                            <td class="text-left persian-number-comma">@item.OriginalPrincipalAmount.ToString("N0")</td>
-                            <td class="text-left persian-number-comma">@item.SettledAmount.ToString("N0")</td>
-                            <td class="text-left persian-number-comma font-weight-bold">@item.RemainingPrincipal.ToString("N0")</td>
-                            <td class="text-center persian-number">@item.InstallmentCount</td>
-                            <td class="text-center">
-                                @if (item.IsClosed)
-                                {
-                                    <span class="badge badge-secondary">بسته</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-success">فعال</span>
-                                }
-                            </td>
-                            <td class="text-center">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info" title="مشاهده جزئیات">
-                                    <i class="fa-solid fa-eye"></i> جزئیات
-                                </a>
-                            </td>
-                        </tr>
-                        row++;
-                    }
-                }
-                </tbody>
-                @if (Model.Items.Any())
-                {
-                    <tfoot>
-                        <tr class="font-weight-bold">
-                            <td colspan="4" class="text-left">جمع</td>
-                            <td class="text-left persian-number-comma">@totalPrincipal.ToString("N0")</td>
-                            <td class="text-left persian-number-comma">@Model.Items.Sum(x => x.SettledAmount).ToString("N0")</td>
-                            <td class="text-left persian-number-comma">@totalRemaining.ToString("N0")</td>
-                            <td colspan="3"></td>
-                        </tr>
-                    </tfoot>
-                }
-            </table>
+        <div id="bankFinancingsGrid" class="ag-theme-alpine d-none d-md-block" style="height:560px;width:100%;"></div>
+        <div id="mobileBankFinancings" class="d-md-none"></div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+$(function () {
+    var rows = @Html.Raw(gridRowsJson);
+    var gridApi = null;
+    var columns = [
+        { headerName: '#', valueGetter: p => toPersianDigits(p.node.rowIndex + 1), width: 65, sortable: false, cellStyle: {textAlign:'center'} },
+        { field: 'title', headerName: 'عنوان تسهیلات', minWidth: 170, flex: 1 },
+        { field: 'contractNumber', headerName: 'شماره قرارداد', minWidth: 130 },
+        { field: 'contractDate', headerName: 'تاریخ قرارداد', width: 120 },
+        { field: 'originalPrincipalAmount', headerName: 'اصل تسهیلات', width: 145, valueFormatter: p => money(p.value) },
+        { field: 'settledAmount', headerName: 'اصل بازپرداخت‌شده', width: 155, valueFormatter: p => money(p.value) },
+        { field: 'remainingPrincipal', headerName: 'مانده اصل', width: 145, valueFormatter: p => money(p.value), cellStyle: {fontWeight:'bold'} },
+        { field: 'installmentCount', headerName: 'تعداد اقساط', width: 110, valueFormatter: p => toPersianDigits(p.value) },
+        { field: 'isClosed', headerName: 'وضعیت', width: 100, cellRenderer: p => p.value ? '<span class="badge badge-secondary">بسته</span>' : '<span class="badge badge-success">فعال</span>' },
+        { headerName: 'عملیات', width: 105, sortable: false, filter: false, cellRenderer: p => '<a class="btn btn-sm btn-outline-info" href="' + p.data.detailsUrl + '"><i class="fa fa-eye"></i> جزئیات</a>' }
+    ];
+    function money(v) { return v == null ? '' : toPersianDigits(Number(v).toLocaleString('en-US')); }
+    function renderMobile() {
+        var host = $('#mobileBankFinancings');
+        if (!rows.length) { host.html('<div class="text-center text-muted py-4">هنوز تسهیلاتی ثبت نشده است.</div>'); return; }
+        host.html(rows.map(function (r) {
+            return '<div class="bank-financing-mobile-card"><div class="d-flex justify-content-between align-items-start"><strong>' + esc(r.title) + '</strong><span class="badge ' + (r.isClosed ? 'badge-secondary' : 'badge-success') + '">' + (r.isClosed ? 'بسته' : 'فعال') + '</span></div>' +
+                '<div class="meta">شماره قرارداد: ' + esc(r.contractNumber) + ' · تاریخ: ' + esc(r.contractDate) + '</div>' +
+                '<div class="amount">اصل تسهیلات: ' + money(r.originalPrincipalAmount) + '</div>' +
+                '<div class="meta">بازپرداخت‌شده: ' + money(r.settledAmount) + ' · مانده: ' + money(r.remainingPrincipal) + '</div>' +
+                '<div class="d-flex justify-content-between align-items-center mt-2"><small>تعداد اقساط: ' + toPersianDigits(r.installmentCount) + '</small><a class="btn btn-sm btn-outline-info" href="' + r.detailsUrl + '">جزئیات</a></div></div>';
+        }).join(''));
+    }
+    function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+    renderMobile();
+    if (window.innerWidth >= 768) {
+        gridApi = AgGridHelper.createPersistent(document.getElementById('bankFinancingsGrid'), {
+            columnDefs: columns, rowData: rows, enableRtl: true, animateRows: true,
+            defaultColDef: { sortable: true, resizable: true, filter: true, headerClass: 'ag-right-aligned-header', cellStyle: {textAlign:'right',direction:'rtl'} },
+            pagination: true, paginationPageSize: 20, paginationPageSizeSelector: [10,20,50,100],
+            localeText: {page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',noRowsToShow:'داده‌ای برای نمایش نیست',pageSizeSelectorLabel:'تعداد در صفحه:'}
+        });
+    }
+});
+</script>
+}
+<style>
+#bankFinancingsGrid.ag-theme-alpine { --ag-font-size:13px; width:100%; }
+.bank-financing-mobile-card { border:1px solid #e3e3e3;border-radius:6px;background:#fff;margin-bottom:8px;padding:12px; }
+.bank-financing-mobile-card .meta {font-size:12px;color:#6c757d;margin-top:5px;overflow-wrap:anywhere;}
+.bank-financing-mobile-card .amount {font-weight:600;margin-top:7px;}
+@@media (max-width:767.98px) { #bankFinancingsGrid.ag-theme-alpine {--ag-font-size:12px;} }
+</style>
