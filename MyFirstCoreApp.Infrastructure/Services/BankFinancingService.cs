@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Interfaces;
@@ -112,7 +113,7 @@ public sealed class BankFinancingService : IBankFinancingService
 
     public Task<BankFinancingPayment> RegisterPaymentAsync(
         int financingId, RegisterBankFinancingPaymentRequest request, int tenantId)
-        => _context.ExecuteInTransactionAsync(async () =>
+        => _context.ExecuteInTransactionAsync(IsolationLevel.Serializable, async () =>
         {
             var financing = await GetFinancingAsync(financingId, tenantId);
             if (financing.IsClosed) throw new InvalidOperationException("تسهیلات بسته شده است.");
@@ -141,6 +142,11 @@ public sealed class BankFinancingService : IBankFinancingService
                 if (cheque == null || cheque.Direction != ChequeDirection.Issued ||
                     (cheque.Status != ChequeStatus.InProgress && cheque.Status != ChequeStatus.RePresented) || cheque.Amount != request.Amount)
                     throw new InvalidOperationException("چک باید پرداختنی، در جریان و دقیقاً به مبلغ پرداخت باشد.");
+                if (cheque.InvoiceId.HasValue)
+                    throw new InvalidOperationException("چکی که به فاکتور متصل است نمی‌تواند برای قسط تسهیلات استفاده شود.");
+                if (await _context.Payments.AnyAsync(p =>
+                        p.ChequeId == cheque.Id && p.Status != PaymentStatus.Cancelled))
+                    throw new InvalidOperationException("این چک قبلاً در پرداخت دیگری استفاده شده است.");
                 if (await _context.BankFinancingPayments.AnyAsync(p => p.ChequeId == cheque.Id &&
                     p.Status != BankFinancingPaymentStatus.Cancelled))
                     throw new InvalidOperationException("این چک قبلاً به پرداخت تسهیلات متصل شده است.");
@@ -244,7 +250,39 @@ public sealed class BankFinancingService : IBankFinancingService
                 (cheque.Status != ChequeStatus.Cleared && cheque.Status != ChequeStatus.Cashed) ||
                 cheque.Amount != payment.Amount)
                 throw new InvalidOperationException("مشخصات چک با پرداخت تسهیلات سازگار نیست.");
-            await CreateSettlementDocumentAsync(payment, financing, settledDate, null);
+            // بستن ثبت اولیه‌ی چک در برابر طرف‌حساب؛ به‌جای حذف سند تاریخی، سند معکوس می‌سازیم.
+            if (cheque.RegistrationTransactionId.HasValue)
+            {
+                var registration = await _transactions.GetByIdAsync(cheque.RegistrationTransactionId.Value, tenantId);
+                if (registration != null)
+                {
+                    var reversal = new Transaction
+                    {
+                        TenantId = tenantId,
+                        Date = settledDate,
+                        Description = $"معکوس ثبت چک تسهیلات {cheque.ChequeNumber}",
+                        Reference = payment.Id.ToString(),
+                        ReferenceType = "BankFinancingChequeRegistrationReverse",
+                        ReferenceId = payment.Id,
+                        IsPosted = true,
+                        Lines = registration.Lines.Select(line => new TransactionLine
+                        {
+                            AccountId = line.AccountId,
+                            ContactId = line.ContactId,
+                            Debit = line.Credit,
+                            Credit = line.Debit,
+                            Description = $"معکوس: {line.Description}"
+                        }).ToList()
+                    };
+                    await _transactions.CreateAsync(reversal);
+                }
+                cheque.RegistrationTransactionId = null;
+            }
+
+            await CreateSettlementDocumentAsync(
+                payment, financing, settledDate, cheque.BankAccountId ?? financing.DisbursementAccountId);
+            cheque.TransactionId = payment.TransactionId;
+            await _context.SaveChangesAsync();
         });
 
     public Task HandleChequeSettlementRevertedAsync(int chequeId, int tenantId)
@@ -263,7 +301,7 @@ public sealed class BankFinancingService : IBankFinancingService
         });
 
     private async Task CreateSettlementDocumentAsync(
-        BankFinancingPayment payment, BankFinancing financing, DateOnly date, int? bankAccountId)
+        BankFinancingPayment payment, BankFinancing financing, DateOnly date, int bankAccountId)
     {
         var lines = new List<TransactionLine>();
         foreach (var group in payment.Allocations.GroupBy(_ => 1))
@@ -293,16 +331,7 @@ public sealed class BankFinancingService : IBankFinancingService
             }
         }
 
-        if (bankAccountId.HasValue)
-            lines.Add(new TransactionLine { AccountId = bankAccountId.Value, Credit = payment.Amount });
-        else
-        {
-            var instrument = await _context.Accounts.FirstOrDefaultAsync(a =>
-                a.Name == "چک‌های پرداختنی" && a.AccountType == AccountType.Contra);
-            if (instrument == null)
-                throw new InvalidOperationException("حساب سیستمی چک‌های پرداختنی پیدا نشد.");
-            lines.Add(new TransactionLine { AccountId = instrument.Id, Credit = payment.Amount });
-        }
+        lines.Add(new TransactionLine { AccountId = bankAccountId, Credit = payment.Amount });
 
         var document = NewDocument(payment.TenantId, date,
             $"تسویه قسط تسهیلات {financing.Title}", PaymentReferenceType, payment.Id, lines.ToArray());

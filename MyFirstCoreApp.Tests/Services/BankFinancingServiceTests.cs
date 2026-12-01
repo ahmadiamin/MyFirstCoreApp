@@ -16,6 +16,7 @@ public sealed class BankFinancingServiceTests : IDisposable
     private static readonly DateOnly ContractDate = new(2026, 4, 1);
     private static readonly DateOnly PaymentDate = new(2026, 5, 1);
     private readonly TestDatabase _db = new();
+    private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero));
 
     public BankFinancingServiceTests()
     {
@@ -104,10 +105,11 @@ public sealed class BankFinancingServiceTests : IDisposable
 
         await using (var context = _db.NewContext())
         {
-            var cheque = await context.Cheques.SingleAsync(x => x.Id == chequeId);
-            cheque.Status = ChequeStatus.Cleared;
-            await context.SaveChangesAsync();
-            await NewService(context).HandleChequeSettledAsync(chequeId, PaymentDate, TenantId);
+            var transactions = new TransactionService(context);
+            var financingService = new BankFinancingService(context, transactions);
+            var chequeService = new ChequeService(
+                context, transactions, new SystemAccountService(context), _db.User, _time, financingService);
+            await chequeService.MarkAsClearedAsync(chequeId, TenantId, PaymentDate, null);
         }
 
         await using (var verify = _db.NewContext())
@@ -118,19 +120,33 @@ public sealed class BankFinancingServiceTests : IDisposable
             var settlement = await verify.Transactions.Include(x => x.Lines)
                 .SingleAsync(x => x.Id == saved.TransactionId);
             Assert.Equal(600_000, settlement.TotalAmount);
-            Assert.Equal(600_000, settlement.Lines.Single(x => x.AccountId == f.ChequeInstrument).Credit);
-            Assert.Equal(0, await verify.Transactions.CountAsync(x => x.ReferenceType == "Cheque"));
+            Assert.Equal(600_000, settlement.Lines.Single(x => x.AccountId == f.Bank).Credit);
+            Assert.Equal(400_000, await AccountBalanceAsync(f.Bank));
+            Assert.Equal(0, await AccountBalanceAsync(f.ChequeInstrument));
+            Assert.Equal(1, await verify.Transactions.CountAsync(x => x.ReferenceType == "Cheque"));
+            Assert.Equal(1, await verify.Transactions.CountAsync(x => x.ReferenceType == "BankFinancingChequeRegistrationReverse"));
+            Assert.Equal(1, await verify.Transactions.CountAsync(x => x.ReferenceType == "BankFinancingPayment"));
+            Assert.Equal(saved.TransactionId, (await verify.Cheques.SingleAsync()).TransactionId);
         }
 
         await using (var context = _db.NewContext())
-            await NewService(context).HandleChequeSettlementRevertedAsync(chequeId, TenantId);
+        {
+            var transactions = new TransactionService(context);
+            var financingService = new BankFinancingService(context, transactions);
+            var chequeService = new ChequeService(
+                context, transactions, new SystemAccountService(context), _db.User, _time, financingService);
+            await chequeService.UnclearAsync(chequeId, TenantId, "تست برگشت از پاس");
+        }
 
         await using (var verify = _db.NewContext())
         {
             var saved = await verify.BankFinancingPayments.SingleAsync();
             Assert.Equal(BankFinancingPaymentStatus.Pending, saved.Status);
             Assert.Null(saved.TransactionId);
-            Assert.Equal(1, await verify.Transactions.CountAsync());
+            Assert.Equal(4, await verify.Transactions.CountAsync());
+            Assert.Equal(2, await verify.Transactions.CountAsync(x => x.ReferenceType == "Cheque"));
+            Assert.Equal(1_000_000, await AccountBalanceAsync(f.Bank));
+            Assert.Equal(-600_000, await AccountBalanceAsync(f.ChequeInstrument));
         }
 
     }
@@ -155,6 +171,23 @@ public sealed class BankFinancingServiceTests : IDisposable
         await using var verify = _db.NewContext();
         Assert.Empty(await verify.BankFinancingPayments.ToListAsync());
         Assert.Equal(1, await verify.Transactions.CountAsync()); // سند دریافت وام
+    }
+
+    [Fact]
+    public async Task RegisterPayment_CannotReducePrincipalBelowZero()
+    {
+        var f = await ArrangeAsync();
+        var financing = await CreateFinancingAsync(f);
+        var installment = await AddInstallmentAsync(financing.Id, 1_100_000, 0, 0);
+
+        var request = Payment(1_100_000, installment.Id, 1_100_000, 0);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => RegisterPaymentAsync(financing.Id, f.Bank, request));
+
+        Assert.Contains("اصل تخصیص‌یافته", ex.Message);
+        await using var verify = _db.NewContext();
+        Assert.Empty(await verify.BankFinancingPayments.ToListAsync());
+        Assert.Equal(1, await verify.Transactions.CountAsync());
     }
 
     [Fact]

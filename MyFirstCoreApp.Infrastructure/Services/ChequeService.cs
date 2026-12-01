@@ -16,7 +16,7 @@ namespace MyFirstCoreApp.Infrastructure.Services;
 /// برای هر چک سه نوع سند خودکار (ReferenceType = "Cheque") وجود دارد:
 ///   ثبت  (Register): هنگام ثبت چک و هنگام ارائه‌ی مجدد؛ مانده‌ی طرف حساب همان لحظه اصلاح می‌شود.
 ///   معکوس (Reverse): هنگام برگشت یا ابطال چکِ در انتظار؛ سند ثبت را خنثی می‌کند.
-///   پاس   (Clear)  : هنگام پاس/نقد شدن؛ پول بین بانک و حساب چک جابه‌جا می‌شود.
+///   پاس   (Clear)  : چک معمولی با سند بانک ↔ حساب چک و چک تسهیلاتی با سند تسویه‌ی خود تسهیلات ثبت می‌شود.
 ///
 /// Cheque.RegistrationTransactionId = سند ثبتِ فعال (null یعنی چک در حال حاضر ثبت‌شده نیست).
 /// Cheque.TransactionId             = سند پاس/نقد.
@@ -349,7 +349,7 @@ public class ChequeService : IChequeService
     // عملیات مشترک گردش کار
     // ============================================
 
-    /// <summary>پاس/نقد: سند بانک ↔ حساب چک (و در صورت نبودنِ سند ثبت، ابتدا ثبت).</summary>
+    /// <summary>پاس/نقد: چک معمولی با سند بانک ↔ حساب چک؛ چک متصل به تسهیلات با سند تسویه‌ی همان قسط.</summary>
     private async Task SettleAsync(
         Cheque cheque, ChequeStatus newStatus, DateOnly? date,
         ChequeHistoryAction action, string description, string? bankTrackingNumber)
@@ -363,17 +363,29 @@ public class ChequeService : IChequeService
         // در صورت وجود پرداختی که همین چک را مصرف کرده، تخصیص Payment مرجع است تا دوباره‌شماری نشود.
         await ApplyInvoicePaymentAsync(cheque);
 
-        var document = await BuildClearingDocumentAsync(cheque, settleDate);
-        await _transactionService.CreateAsync(document);
-
         var oldStatus = cheque.Status;
         cheque.Status = newStatus;
         cheque.ClearedDate = settleDate;
-        cheque.TransactionId = document.Id;
 
-        // پرداخت قسط متصل به چک فقط پس از پاس/نقد واقعی تسویه می‌شود.
-        if (cheque.Direction == ChequeDirection.Issued && _bankFinancingService != null)
+        var hasPendingFinancingPayment = cheque.Direction == ChequeDirection.Issued &&
+            await _context.BankFinancingPayments.AnyAsync(p =>
+                p.ChequeId == cheque.Id && p.Status == BankFinancingPaymentStatus.Pending);
+
+        if (hasPendingFinancingPayment)
+        {
+            if (_bankFinancingService == null)
+                throw new InvalidOperationException("سرویس تسهیلات بانکی برای تسویه چک متصل در دسترس نیست.");
+
             await _bankFinancingService.HandleChequeSettledAsync(cheque.Id, settleDate, cheque.TenantId);
+            if (!cheque.TransactionId.HasValue)
+                throw new InvalidOperationException("سند تسویه پرداخت تسهیلات ایجاد نشد.");
+        }
+        else
+        {
+            var document = await BuildClearingDocumentAsync(cheque, settleDate);
+            await _transactionService.CreateAsync(document);
+            cheque.TransactionId = document.Id;
+        }
 
         if (newStatus == ChequeStatus.Cleared)
             cheque.BankTrackingNumber = bankTrackingNumber;
