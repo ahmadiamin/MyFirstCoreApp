@@ -91,6 +91,7 @@ $(function () {
         { field: 'isClosed', headerName: 'وضعیت', width: 100, cellRenderer: p => p.value ? '<span class="badge badge-secondary">بسته</span>' : '<span class="badge badge-success">فعال</span>' },
         { headerName: 'عملیات', width: 105, sortable: false, filter: false, cellRenderer: p => '<a class="btn btn-sm btn-outline-info" href="' + p.data.detailsUrl + '"><i class="fa fa-eye"></i> جزئیات</a>' }
     ];
+    function toPersianDigits(value) { return AgGridHelper.toPersianNumber(value); }
     function money(v) { return v == null ? '' : toPersianDigits(Number(v).toLocaleString('en-US')); }
     function renderMobile() {
         var host = $('#mobileBankFinancings');
