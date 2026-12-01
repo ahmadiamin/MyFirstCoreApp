@@ -166,7 +166,8 @@ public sealed class BankFinancingsController : Controller
                     LateFeeAmount = i.LateFeeAmount,
                     SettledAmount = settled,
                     PendingAmount = pending,
-                    RemainingAmount = Math.Max(0, i.Amount + i.LateFeeAmount - settled - pending)
+                    RemainingAmount = Math.Max(0, i.Amount + i.LateFeeAmount - settled - pending),
+                    Notes = i.Notes
                 };
             }).ToList(),
             BankAccountOptions = await GetBankAccountOptionsAsync(tenantId.Value),
