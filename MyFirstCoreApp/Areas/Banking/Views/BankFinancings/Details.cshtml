@@ -320,6 +320,7 @@
                 pagination: true, paginationPageSize: 15, paginationPageSizeSelector: [10,15,30,50],
                 localeText: {page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',noRowsToShow:'داده‌ای برای نمایش نیست',pageSizeSelectorLabel:'تعداد در صفحه:'}
             };
+            function toPersianDigits(value) { return AgGridHelper.toPersianNumber(value); }
             function money(v) { return v == null ? '—' : toPersianDigits(Number(v).toLocaleString('en-US')); }
             function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
             function renderInstallmentCards() {
