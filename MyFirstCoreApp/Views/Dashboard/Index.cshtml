@@ -520,9 +520,11 @@
     </div>
 }
 
-@if (summary != null && Model.ShowFinance && WidgetEnabled("balances-summary"))
+@if (summary != null && Model.ShowFinance)
 {
     <!-- مانده‌ی طرف حساب‌ها -->
+    @if (WidgetEnabled("balances-summary"))
+    {
     <div class="row dashboard-widget" style="order:@WidgetOrder("balances-summary");grid-column:span @WidgetSpan("balances-summary")">
         <div class="col-lg-6">
             <div class="card card-outline card-success">
@@ -652,7 +654,7 @@
             #monthlyObligationModal .modal-content, #monthlyObligationModal .modal-body { overflow-x: hidden; }
         }
     </style>
-    <div class="row">
+    <div class="row dashboard-widget" style="order:@WidgetOrder("monthly-obligations");grid-column:span @WidgetSpan("monthly-obligations")">
         <div class="col-12">
             <div class="card card-outline card-info">
                 <div class="card-header">
@@ -1071,3 +1073,4 @@
         }
     </div>
 }
+</div>
