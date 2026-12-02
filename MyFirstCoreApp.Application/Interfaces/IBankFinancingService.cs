@@ -11,7 +11,7 @@ public interface IBankFinancingService
     Task DeleteInstallmentAsync(int financingId, int installmentId, int tenantId);
     Task DeleteFinancingAsync(int financingId, int tenantId);
     Task<BankFinancingPayment> RegisterPaymentAsync(int financingId, RegisterBankFinancingPaymentRequest request, int tenantId);
-    Task CancelPendingPaymentAsync(int paymentId, int tenantId);
+    Task DeletePaymentAsync(int financingId, int paymentId, int tenantId);
     Task HandleChequeSettledAsync(int chequeId, DateOnly settledDate, int tenantId);
     Task HandleChequeSettlementRevertedAsync(int chequeId, int tenantId);
 }
