@@ -121,7 +121,7 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
 
         var localNow = _timeProvider.GetLocalNow();
         utcNow = _timeProvider.GetUtcNow().UtcDateTime;
-        var targetTime = installment.DueDate.ToDateTime(setting.InstallmentReminderTime);
+        var targetTime = DateOnly.FromDateTime(localNow.DateTime).ToDateTime(setting.InstallmentReminderTime);
         var scheduledFor = targetTime > localNow.DateTime.AddMinutes(5) ? targetTime : (DateTime?)null;
 
         dispatch.Status = InstallmentSmsReminderStatus.Pending;
