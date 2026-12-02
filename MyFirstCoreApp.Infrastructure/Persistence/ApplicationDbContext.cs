@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Domain.Common;
@@ -7,10 +6,13 @@ using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Domain.Entities.Attachments;
 using MyFirstCoreApp.Domain.Entities.Banking;
 using MyFirstCoreApp.Domain.Entities.Contacts;
+using MyFirstCoreApp.Domain.Entities.Dashboard;
 using MyFirstCoreApp.Domain.Entities.Identity;
 using MyFirstCoreApp.Domain.Entities.Inventory;
 using MyFirstCoreApp.Domain.Entities.Invoicing;
+using MyFirstCoreApp.Domain.Entities.Projects;
 using MyFirstCoreApp.Domain.Entities.Tenancy;
+using System.Reflection;
 
 namespace MyFirstCoreApp.Infrastructure.Persistence
 {
@@ -34,9 +36,14 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
 
         // Tenancy
         public DbSet<Tenant> Tenants { get; set; }
+        public DbSet<DashboardWidgetDefinition> DashboardWidgetDefinitions { get; set; }
+        public DbSet<TenantDashboardWidget> TenantDashboardWidgets { get; set; }
         public DbSet<UserTenant> UserTenants { get; set; }
         public DbSet<TenantSmsSetting> TenantSmsSettings { get; set; }
         public DbSet<SystemSmsSetting> SystemSmsSettings { get; set; }
+        public DbSet<TenantRole> TenantRoles { get; set; }
+        public DbSet<TenantRolePermission> TenantRolePermissions { get; set; }
+        public DbSet<UserTenantRole> UserTenantRoles { get; set; }
 
         //Attachment
         public DbSet<Attachment> Attachments { get; set; }
@@ -53,7 +60,19 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
 
         // Contacts
         public DbSet<Contact> Contacts { get; set; }
+        public DbSet<ContactPerson> ContactPersons { get; set; }
+        public DbSet<ContactPersonNumber> ContactPersonNumbers { get; set; }
         public DbSet<CustomerPortalShare> CustomerPortalShares { get; set; }
+
+        // Projects
+        public DbSet<Project> Projects { get; set; }
+        public DbSet<ProjectMember> ProjectMembers { get; set; }
+        public DbSet<ProjectStage> ProjectStages { get; set; }
+        public DbSet<ProjectStageHistory> ProjectStageHistories { get; set; }
+        public DbSet<ProjectStageReport> ProjectStageReports { get; set; }
+        public DbSet<ProjectStatusHistory> ProjectStatusHistories { get; set; }
+        public DbSet<ProjectExpense> ProjectExpenses { get; set; }
+        public DbSet<ProjectExpensePayment> ProjectExpensePayments { get; set; }
 
         // Inventory
         public DbSet<Unit> Units { get; set; }
@@ -61,6 +80,8 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductImage> ProductImages { get; set; }
         public DbSet<ProductAttribute> ProductAttributes { get; set; }
+        public DbSet<CompanyAsset> CompanyAssets { get; set; }
+        public DbSet<CompanyAssetAssignment> CompanyAssetAssignments { get; set; }
         
         public DbSet<Warehouse> Warehouses { get; set; }
         public DbSet<StockMovement> StockMovements { get; set; }
@@ -73,14 +94,20 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         public DbSet<InvoicePrintSetting> InvoicePrintSettings { get; set; }
         public DbSet<InvoicePoem> InvoicePoems { get; set; }
         public DbSet<InvoiceBehaviorSetting> InvoiceBehaviorSettings { get; set; }
+        public DbSet<InvoiceCreditAllocation> InvoiceCreditAllocations { get; set; }
 
         // Banking
         public DbSet<Cheque> Cheques { get; set; }
         public DbSet<ChequeSmsReminderDispatch> ChequeSmsReminderDispatches { get; set; }
+        public DbSet<BankFinancingInstallmentSmsReminderDispatch> BankFinancingInstallmentSmsReminderDispatches { get; set; }
         public DbSet<ChequeHistory> ChequeHistories { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentAllocation> PaymentAllocations { get; set; }
         public DbSet<PaymentHistory> PaymentHistories { get; set; }
+        public DbSet<BankFinancing> BankFinancings { get; set; }
+        public DbSet<BankFinancingInstallment> BankFinancingInstallments { get; set; }
+        public DbSet<BankFinancingPayment> BankFinancingPayments { get; set; }
+        public DbSet<BankFinancingPaymentAllocation> BankFinancingPaymentAllocations { get; set; }
 
         // Identity (از قبلی‌ها)
         public DbSet<Permission> Permissions { get; set; }
@@ -104,6 +131,28 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
             base.OnModelCreating(builder);
             builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
+            builder.Entity<Tenant>().Property(x => x.RegistrationNumber).HasMaxLength(30);
+            builder.Entity<Tenant>().Property(x => x.PostalCode).HasMaxLength(20);
+
+            // سه نقش مستقل برای فایل‌های هویتی شرکت؛ حذف فایل پیوست نباید شرکت را حذف کند.
+            builder.Entity<Tenant>()
+                .HasOne<Attachment>()
+                .WithMany()
+                .HasForeignKey(x => x.LogoAttachmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Tenant>()
+                .HasOne<Attachment>()
+                .WithMany()
+                .HasForeignKey(x => x.StampAttachmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Tenant>()
+                .HasOne<Attachment>()
+                .WithMany()
+                .HasForeignKey(x => x.SignatureAttachmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.Entity<RolePermission>()
                 .HasKey(x => new
                 {
@@ -126,6 +175,25 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
             builder.Entity<Permission>()
                 .HasIndex(x => x.Name)
                 .IsUnique();
+
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Key).HasMaxLength(100).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Title).HasMaxLength(200).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Icon).HasMaxLength(100).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.OutputType).HasMaxLength(30).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.DefaultSize).HasMaxLength(10).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.RequiredPermission).HasMaxLength(100);
+            builder.Entity<DashboardWidgetDefinition>().HasIndex(x => x.Key).IsUnique();
+            builder.Entity<TenantDashboardWidget>().Property(x => x.TitleOverride).HasMaxLength(200);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.IconOverride).HasMaxLength(100);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.OutputTypeOverride).HasMaxLength(30);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.Size).HasMaxLength(10).IsRequired();
+            builder.Entity<TenantDashboardWidget>()
+                .HasOne(x => x.WidgetDefinition).WithMany(x => x.TenantWidgets)
+                .HasForeignKey(x => x.WidgetDefinitionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<TenantDashboardWidget>()
+                .HasIndex(x => new { x.TenantId, x.WidgetDefinitionId }).IsUnique();
+            builder.Entity<TenantDashboardWidget>()
+                .HasIndex(x => new { x.TenantId, x.SortOrder });
 
             builder.Entity<Menu>()
                 .HasOne(x => x.Parent)

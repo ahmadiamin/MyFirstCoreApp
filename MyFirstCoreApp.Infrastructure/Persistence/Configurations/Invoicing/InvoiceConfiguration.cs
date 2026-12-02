@@ -12,6 +12,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Description).HasMaxLength(2000);
+        builder.Property(x => x.SupplierInvoiceNumber).HasMaxLength(100);
 
         // مالی (بدون اعشار)
         builder.Property(x => x.SubTotal).HasPrecision(18, 0);
@@ -24,6 +25,11 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasOne(x => x.Contact)
             .WithMany()
             .HasForeignKey(x => x.ContactId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Project)
+            .WithMany()
+            .HasForeignKey(x => x.ProjectId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // رابطه با ReferenceInvoice (پیش‌فاکتور)
@@ -46,13 +52,21 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 
+        // شماره فاکتور فروشنده فقط در خریدهای همان فروشنده و شرکت یکتا است.
+        builder.HasIndex(x => new { x.TenantId, x.ContactId, x.SupplierInvoiceNumber })
+            .IsUnique()
+            .HasFilter("[InvoiceType] = 3 AND [SupplierInvoiceNumber] IS NOT NULL AND [IsDeleted] = 0");
+
         builder.HasIndex(x => new { x.TenantId, x.Date });
         builder.HasIndex(x => x.Status);
         builder.HasIndex(x => x.ContactId);
+        builder.HasIndex(x => new { x.TenantId, x.ProjectId });
 
         // 🆕 گردش کار پیش‌فاکتور
         builder.Property(x => x.CustomerResponse).HasMaxLength(2000);
         builder.Property(x => x.RevisionCount).HasDefaultValue(0);
+
+        builder.Property(x => x.AppliedCreditAmount).HasPrecision(18, 0);
 
         // 🆕 ایندکس‌های گردش کار
         builder.HasIndex(x => x.Status);

@@ -31,17 +31,26 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
                 x.ChequeReminderDueDayEnabled,
                 x.ChequeReminderTime,
                 x.ChequeReminderMobile,
-                x.ChequeReminderPatternCode
+                x.ChequeReminderPatternCode,
+                x.InstallmentReminderEnabled,
+                x.InstallmentReminderDayBeforeEnabled,
+                x.InstallmentReminderDueDayEnabled,
+                x.InstallmentReminderTime,
+                x.InstallmentReminderMobile,
+                x.InstallmentReminderPatternCode
             })
             .FirstOrDefaultAsync(cancellationToken);
 
         return setting is null
             ? new TenantSmsSettingsSummary(false, "90008361", null, false, false, false,
-                new TimeOnly(9, 0), null, null)
+                new TimeOnly(9, 0), null, null, false, false, false, new TimeOnly(9, 0), null, null)
             : new TenantSmsSettingsSummary(!string.IsNullOrWhiteSpace(setting.ProtectedApiKey),
                 setting.LineNumber, setting.PortalLinkPatternCode, setting.ChequeReminderEnabled,
                 setting.ChequeReminderDayBeforeEnabled, setting.ChequeReminderDueDayEnabled,
-                setting.ChequeReminderTime, setting.ChequeReminderMobile, setting.ChequeReminderPatternCode);
+                setting.ChequeReminderTime, setting.ChequeReminderMobile, setting.ChequeReminderPatternCode,
+                setting.InstallmentReminderEnabled, setting.InstallmentReminderDayBeforeEnabled,
+                setting.InstallmentReminderDueDayEnabled, setting.InstallmentReminderTime,
+                setting.InstallmentReminderMobile, setting.InstallmentReminderPatternCode);
     }
 
     public async Task<TenantSmsConfiguration?> GetForSendingAsync(
@@ -55,7 +64,9 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
                 x.LineNumber,
                 x.PortalLinkPatternCode,
                 x.ChequeReminderMobile,
-                x.ChequeReminderPatternCode
+                x.ChequeReminderPatternCode,
+                x.InstallmentReminderMobile,
+                x.InstallmentReminderPatternCode
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (setting?.ProtectedApiKey is null) return null;
@@ -64,7 +75,8 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
         {
             var apiKey = setting.ProtectedApiKey;
             return new TenantSmsConfiguration(apiKey, setting.LineNumber, setting.PortalLinkPatternCode,
-                setting.ChequeReminderMobile, setting.ChequeReminderPatternCode);
+                setting.ChequeReminderMobile, setting.ChequeReminderPatternCode,
+                setting.InstallmentReminderMobile, setting.InstallmentReminderPatternCode);
         }
         catch (CryptographicException)
         {
@@ -76,7 +88,11 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
         string? PortalLinkPatternCode, string? updatedBy, bool chequeReminderEnabled = false,
         bool chequeReminderDayBeforeEnabled = false, bool chequeReminderDueDayEnabled = false,
         TimeOnly? chequeReminderTime = null, string? chequeReminderMobile = null,
-        string? chequeReminderPatternCode = null, CancellationToken cancellationToken = default)
+        string? chequeReminderPatternCode = null,
+        bool installmentReminderEnabled = false, bool installmentReminderDayBeforeEnabled = false,
+        bool installmentReminderDueDayEnabled = false, TimeOnly? installmentReminderTime = null,
+        string? installmentReminderMobile = null, string? installmentReminderPatternCode = null,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(lineNumber) || lineNumber.Length > 50)
             throw new InvalidOperationException("شماره خط ارسال پیامک را وارد کنید.");
@@ -97,6 +113,13 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
         if (chequeReminderEnabled && !System.Text.RegularExpressions.Regex.IsMatch(
                 normalizedReminderMobile!, "^09[0-9]{9}$"))
             throw new InvalidOperationException("شماره موبایل یادآوری شرکت باید ۱۱ رقم باشد و با ۰۹ شروع شود.");
+
+        if (installmentReminderEnabled && !installmentReminderDayBeforeEnabled && !installmentReminderDueDayEnabled)
+            throw new InvalidOperationException("حداقل یک زمان یادآوری قسط باید فعال باشد.");
+        var normalizedInstallmentMobile = string.IsNullOrWhiteSpace(installmentReminderMobile) ? null : NormalizeMobile(installmentReminderMobile);
+        if (installmentReminderEnabled && (string.IsNullOrWhiteSpace(normalizedInstallmentMobile) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(normalizedInstallmentMobile, "^09[0-9]{9}$")))
+            throw new InvalidOperationException("شماره موبایل یادآوری اقساط باید ۱۱ رقم و با ۰۹ شروع شود.");
 
         var tenantExists = await _context.Tenants.IgnoreQueryFilters().AnyAsync(
             x => x.Id == tenantId && !x.IsDeleted, cancellationToken);
@@ -127,6 +150,12 @@ public sealed class TenantSmsSettingsService : ITenantSmsSettingsService
         setting.ChequeReminderTime = chequeReminderTime ?? new TimeOnly(9, 0);
         setting.ChequeReminderMobile = normalizedReminderMobile;
         setting.ChequeReminderPatternCode = string.IsNullOrWhiteSpace(chequeReminderPatternCode) ? null : chequeReminderPatternCode.Trim();
+        setting.InstallmentReminderEnabled = installmentReminderEnabled;
+        setting.InstallmentReminderDayBeforeEnabled = installmentReminderDayBeforeEnabled;
+        setting.InstallmentReminderDueDayEnabled = installmentReminderDueDayEnabled;
+        setting.InstallmentReminderTime = installmentReminderTime ?? new TimeOnly(9, 0);
+        setting.InstallmentReminderMobile = normalizedInstallmentMobile;
+        setting.InstallmentReminderPatternCode = string.IsNullOrWhiteSpace(installmentReminderPatternCode) ? null : installmentReminderPatternCode.Trim();
         setting.UpdatedBy = updatedBy;
         await _context.SaveChangesAsync(cancellationToken);
     }

@@ -14,8 +14,10 @@ public static class AttachmentPolicies
         AttachmentEntityType.Cheque => ["Cheque.View"],
         AttachmentEntityType.Payment => ["Payment.View"],
         AttachmentEntityType.Invoice => ["Invoice.View"],
-        AttachmentEntityType.Product => ["Product.View"],
+        AttachmentEntityType.Product => ["Product.View", "Invoice.View"],
         AttachmentEntityType.Contact => ["Contact.View"],
+        AttachmentEntityType.ProjectExpense => ["ProjectExpense.View"],
+        AttachmentEntityType.ProjectExpensePayment => ["ProjectExpense.View"],
         _ => []
     };
 
@@ -27,6 +29,8 @@ public static class AttachmentPolicies
         AttachmentEntityType.Invoice => ["Invoice.Edit"],
         AttachmentEntityType.Product => ["Product.Edit"],
         AttachmentEntityType.Contact => ["Contact.Edit"],
+        AttachmentEntityType.ProjectExpense => ["ProjectExpense.Create"],
+        AttachmentEntityType.ProjectExpensePayment => ["ProjectExpense.Create"],
         _ => []
     };
 }

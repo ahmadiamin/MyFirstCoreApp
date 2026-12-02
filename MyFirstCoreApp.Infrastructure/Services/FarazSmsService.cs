@@ -114,6 +114,91 @@ public sealed class FarazSmsService : IFarazSmsService
     }
 
 
+    public async Task<FarazSmsSendResult> SendInstallmentReminderAsync(
+        int tenantId, string mobile, string financingTitle, int installmentNumber, decimal remainingAmount,
+        DateOnly dueDate, string reminderKind, DateTime? scheduleIranLocal,
+        CancellationToken cancellationToken = default)
+    {
+        var settings = await _settings.GetForSendingAsync(tenantId, cancellationToken);
+
+        if (settings is null)
+            return new(false, null, "تنظیمات پیامک این شرکت در دسترس نیست.");
+
+        if (string.IsNullOrWhiteSpace(settings.ApiKey) ||
+            string.IsNullOrWhiteSpace(settings.LineNumber))
+            return new(false, null, "کلید API پیامک یا خط فرستنده موجود نیست.");
+
+        if (string.IsNullOrWhiteSpace(settings.InstallmentReminderPatternCode))
+            return new(false, null, "شناسه الگوی یادآوری قسط ثبت نشده است.");
+
+        mobile = NormalizeMobile(mobile);
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(mobile, "^09[0-9]{9}$"))
+            return new(false, null, "شماره موبایل تماس باید ۱۱ رقمی باشد و با ۰۹ شروع شود.");
+
+        var attributes = new Dictionary<string, string>
+        {
+            ["var1"] = financingTitle,
+            ["var2"] = installmentNumber.ToString(CultureInfo.InvariantCulture),
+            ["var3"] = remainingAmount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR")),
+            ["var4"] = PersianDate.Format(dueDate),
+            ["var5"] = reminderKind
+        };
+
+        var payload = new Dictionary<string, object>
+        {
+            ["code"] = settings.InstallmentReminderPatternCode,
+            ["attributes"] = attributes,
+            ["recipient"] = mobile,
+            ["line_number"] = settings.LineNumber,
+            ["number_format"] = "persian"
+        };
+
+        if (scheduleIranLocal.HasValue)
+        {
+            payload["schedule"] = scheduleIranLocal.Value.ToString(
+                "yyyy-MM-dd HH:mm:ss",
+                CultureInfo.InvariantCulture);
+        }
+
+        try
+        {
+            await WaitForSmsRequestSlotAsync(cancellationToken);
+
+            using var request = CreateRequest(
+                HttpMethod.Post, "sms/pattern", settings.ApiKey);
+
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(payload),
+                Encoding.UTF8,
+                "application/json");
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            var (accepted, requestId, providerMessage) = ParseSendResponse(responseBody);
+
+            if (!response.IsSuccessStatusCode || !accepted)
+            {
+                return new(
+                    false,
+                    requestId,
+                    providerMessage ?? $"درخواست پیامک رد شد (HTTP {(int)response.StatusCode}).");
+            }
+
+            return new(true, requestId, "یادآوری قسط توسط FarazSMS پذیرفته شد.");
+        }
+        catch (HttpRequestException)
+        {
+            return new(false, null, "امکان اتصال به سرویس پیامک وجود نداشت.");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new(false, null, "مهلت درخواست سرویس پیامک به پایان رسید.");
+        }
+    }
+
     public async Task<FarazSmsSendResult> SendChequeReminderAsync(
         int tenantId, string mobile, string chequeNumber, decimal amount, DateOnly dueDate,
         string bankAccountName, string reminderKind, DateTime? scheduleIranLocal,

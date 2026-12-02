@@ -3,6 +3,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyFirstCoreApp.Application.Attachments;
 using MyFirstCoreApp.Application.Interfaces;
+using MyFirstCoreApp.Application.Inventory;
+using MyFirstCoreApp.Application.Projects;
+using MyFirstCoreApp.Infrastructure.Security;
 using MyFirstCoreApp.Infrastructure.Persistence;
 using MyFirstCoreApp.Infrastructure.Persistence.Interceptors;
 using MyFirstCoreApp.Infrastructure.Services;
@@ -24,6 +27,7 @@ public static class DependencyInjection
         services.AddHttpClient<ISystemSmsService, SystemSmsService>(client =>
             client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHostedService<ChequeReminderHostedService>();
+        services.AddHostedService<BankFinancingInstallmentReminderHostedService>();
         services.AddHttpClient<IFarazSmsBalanceService, FarazSmsBalanceService>();
 
         // Audit + TenantId + حذف نرم در یک نقطه.
@@ -71,13 +75,26 @@ public static class DependencyInjection
         services.AddSingleton<IAttachmentStore, LocalAttachmentStore>();
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<ILoanService, LoanService>();
+        services.AddScoped<IBankFinancingService, BankFinancingService>();
 
+        // دسترسی چندشرکتی: نقش‌ها و افرادِ مخصوص هر شرکت
+        services.AddScoped<IPlatformPermissionChecker, PlatformPermissionChecker>();
         services.AddScoped<IStockBalanceService, StockBalanceService>();
         services.AddScoped<IStockMovementService, StockMovementService>();
         services.AddScoped<IInventoryAnalyticsService, InventoryAnalyticsService>();
+        services.AddScoped<IProductCodeGenerator, ProductCodeGenerator>();
         services.AddScoped<ICustomerPortalService, CustomerPortalService>();
         services.AddScoped<IWarehouseService, WarehouseService>();
         services.AddScoped<IPasswordResetOtpService, PasswordResetOtpService>();
+        services.AddScoped<ITenantAccessService, TenantAccessService>();
+        services.AddScoped<IPermissionEvaluator, PermissionEvaluator>();
+        services.AddScoped<ITenantSecurityService, TenantSecurityService>();
+        services.AddScoped<ITenantStaffService, TenantStaffService>();
+        services.AddScoped<IProjectService, ProjectService>();
+        services.AddScoped<IProjectExpenseService, ProjectExpenseService>();
+        services.AddScoped<ICompanyAssetService, CompanyAssetService>();
+        services.AddScoped<IMenuTreeService, MenuTreeService>();
+        services.AddScoped<ILoginCapacityService, LoginCapacityService>();
 
         return services;
     }

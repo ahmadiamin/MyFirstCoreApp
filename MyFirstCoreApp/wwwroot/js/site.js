@@ -19,6 +19,151 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+// فعال‌سازی آیتم جاری، باز نگه داشتن منوی والد و جستجوی زنده منوها
+document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("menuSearchInput");
+    const clearButton = document.getElementById("clearMenuSearch");
+    const menu = document.querySelector(".nav-sidebar");
+    const sidebar = document.querySelector(".main-sidebar");
+
+    if (!menu) return;
+
+    const normalize = value => (value || "")
+        .toLocaleLowerCase("fa-IR")
+        .replace(/[يى]/g, "ی")
+        .replace(/ك/g, "ک")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const normalizePath = value => {
+        try {
+            const path = new URL(value, window.location.origin).pathname;
+            return decodeURI(path).replace(/\/+$/, "").toLowerCase() || "/";
+        } catch {
+            return "";
+        }
+    };
+
+    // تشخیص صفحه جاری از روی URL لینک‌ها؛ بنابراین بعد از هر بار بارگذاری
+    // صفحه، آیتم فعال و منوی والد آن دوباره باز می‌شوند.
+    const currentPath = normalizePath(window.location.pathname);
+    menu.querySelectorAll('a.nav-link[href]').forEach(link => {
+        const href = link.getAttribute("href");
+        if (!href || href === "#" || href.startsWith("javascript:")) return;
+
+        if (normalizePath(href) === currentPath) {
+            link.classList.add("active");
+            link.setAttribute("aria-current", "page");
+
+            const parentTree = link.closest(".nav-treeview");
+            if (parentTree) {
+                const parentItem = parentTree.closest(".has-treeview");
+                if (parentItem) {
+                    parentItem.classList.add("menu-open");
+                    const parentLink = parentItem.querySelector(":scope > .nav-link");
+                    if (parentLink) parentLink.classList.add("active");
+                    parentTree.style.display = "block";
+                }
+            }
+        }
+    });
+
+    const topItems = Array.from(menu.querySelectorAll(":scope > .nav-item"));
+    const linkText = item => item.querySelector(":scope > .nav-link p")?.textContent || "";
+
+    // وضعیت اولیه بعد از باز شدن منوی والد صفحه جاری ذخیره می‌شود.
+    topItems.forEach(item => {
+        if (item.classList.contains("has-treeview")) {
+            item.dataset.menuSearchWasOpen = item.classList.contains("menu-open") ? "true" : "false";
+        }
+    });
+
+    let emptyMessage = menu.querySelector(":scope > .menu-search-empty");
+    if (!emptyMessage) {
+        emptyMessage = document.createElement("li");
+        emptyMessage.className = "menu-search-empty";
+        emptyMessage.textContent = "منویی با این عنوان پیدا نشد.";
+        emptyMessage.hidden = true;
+        menu.appendChild(emptyMessage);
+    }
+
+    function openMobileSidebar() {
+        if (window.matchMedia("(max-width: 991.98px)").matches) {
+            // در AdminLTE 3 این کلاس سایدبار موبایل را به‌صورت overlay باز می‌کند.
+            document.body.classList.add("sidebar-open");
+            document.body.classList.remove("sidebar-collapse");
+            if (sidebar) sidebar.classList.add("sidebar-focused-by-search");
+        }
+    }
+
+    function filterMenus() {
+        if (!input) return;
+
+        const query = normalize(input.value);
+        const searching = query.length > 0;
+        let visibleCount = 0;
+
+        if (searching) openMobileSidebar();
+
+        topItems.forEach(item => {
+            const parentMatch = normalize(linkText(item)).includes(query);
+            const tree = item.querySelector(":scope > .nav-treeview");
+            const children = tree
+                ? Array.from(tree.querySelectorAll(":scope > .nav-item"))
+                : [];
+
+            if (!children.length) {
+                item.hidden = searching && !parentMatch;
+                if (!item.hidden) visibleCount++;
+                return;
+            }
+
+            let hasVisibleChild = false;
+            children.forEach(child => {
+                const matches = !searching ||
+                    parentMatch ||
+                    normalize(linkText(child)).includes(query);
+
+                child.hidden = !matches;
+                if (matches) {
+                    hasVisibleChild = true;
+                    visibleCount++;
+                }
+            });
+
+            item.hidden = searching && !parentMatch && !hasVisibleChild;
+
+            if (searching && !item.hidden) {
+                item.classList.add("menu-open");
+                if (tree) tree.style.display = "block";
+            } else if (!searching) {
+                item.classList.toggle("menu-open", item.dataset.menuSearchWasOpen === "true");
+                if (tree) tree.style.removeProperty("display");
+                children.forEach(child => { child.hidden = false; });
+            }
+        });
+
+        emptyMessage.hidden = !searching || visibleCount > 0;
+        if (clearButton) clearButton.hidden = !searching;
+    }
+
+    if (input && clearButton) {
+        input.addEventListener("focus", function () {
+            if (input.value.trim()) openMobileSidebar();
+        });
+
+        input.addEventListener("input", filterMenus);
+        clearButton.addEventListener("click", function () {
+            input.value = "";
+            filterMenus();
+            input.focus();
+        });
+    }
+
+    // در صورت بازگشت مرورگر به صفحه‌ای که قبلاً جستجو شده، وضعیت فیلتر نیز اعمال شود.
+    if (input && input.value.trim()) filterMenus();
+});
+
 /* ============================================
    InputMask Global Handler
    ============================================ */
@@ -104,9 +249,9 @@ $(document).ready(function () {
         showMaskOnHover: false
     });
 
-    // کد اقتصادی (12 رقم)
+    // کد اقتصادی (14 رقم)
     $('.input-mask-economic-code').inputmask({
-        mask: '999999999999',
+        mask: '99999999999999',
         placeholder: '',
         clearIncomplete: false,
         showMaskOnHover: false

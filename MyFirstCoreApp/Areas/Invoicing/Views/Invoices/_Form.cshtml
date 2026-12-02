@@ -28,17 +28,63 @@
     <div class="col-md-3">
         <div class="form-group">
             <label asp-for="InvoiceType"></label>
-            <select asp-for="InvoiceType" class="form-control select2" asp-items="Model.InvoiceTypeOptions"></select>
+            <select asp-for="InvoiceType" class="form-control select2">
+                <option value="1" selected="@(Model.InvoiceType == (MyFirstCoreApp.Domain.Enums.InvoiceType)1)">پیش‌فاکتور</option>
+                <option value="2" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale)">فروش</option>
+                <option value="3" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Purchase)">خرید</option>
+                <option value="4" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn)">برگشت از فروش</option>
+                <option value="5" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn)">برگشت از خرید</option>
+            </select>
             <span asp-validation-for="InvoiceType" class="text-danger"></span>
         </div>
     </div>
+
+    <div class="col-md-3">
+        <div class="form-group">
+            <label asp-for="SupplierInvoiceNumber"></label>
+            <input asp-for="SupplierInvoiceNumber" class="form-control ltr" dir="ltr" maxlength="100"
+                   placeholder="شماره درج‌شده روی فاکتور فروشنده" />
+            <span asp-validation-for="SupplierInvoiceNumber" class="text-danger"></span>
+            <small class="form-text text-muted">فقط برای فاکتور خرید؛ شماره داخلی فاکتور نیست.</small>
+        </div>
+    </div>
+
 
     <div class="col-md-4">
         <div class="form-group">
             <label>طرف حساب</label>
             <div id="contactSelect"></div>
+
             <input type="hidden" name="ContactId" id="ContactId_Hidden" value="@(Model.ContactId ?? 0)" />
             <input type="hidden" name="ContactName" id="ContactName_Hidden" value="@(Model.ContactName ?? "")" />
+
+            <span id="contactValidationMessage"
+                  class="text-danger"
+                  role="alert"></span>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="form-group">
+            <label asp-for="ProjectId"></label>
+            <select asp-for="ProjectId" asp-items="Model.ProjectOptions" class="form-control select2">
+                <option value="">بدون پروژه</option>
+            </select>
+            <small class="form-text text-muted">پروژهٔ این فاکتور؛ ردیف‌ها می‌توانند پروژهٔ جداگانه داشته باشند.</small>
+        </div>
+    </div>
+
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="InvoiceImage"></label>
+            <input asp-for="InvoiceImage" type="file" class="form-control-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+            <small class="form-text text-muted">تصویر فاکتور فروشنده؛ حداکثر ۵ مگابایت. انتخاب فایل جدید، تصویر قبلی را جایگزین می‌کند.</small>
+            @if (ViewBag.InvoiceImageExists == true)
+            {
+                <div class="mt-2"><a href="@Url.Action("InvoiceImage", "Invoices", new { area = "Invoicing", id = Model.Id })" target="_blank" rel="noopener">مشاهده تصویر فعلی فاکتور</a></div>
+            }
+            <span asp-validation-for="InvoiceImage" class="text-danger"></span>
         </div>
     </div>
 
@@ -64,6 +110,7 @@
                 <th style="width: 40px;">#</th>
                 <th style="width: 250px;">کالا</th>
                 <th style="width: 160px;">انبار</th>
+                <th style="width: 190px;">پروژه ردیف</th>
                 <th style="width: 100px;">تعداد</th>
                 <th style="width: 130px;">قیمت واحد</th>
                 <th style="width: 100px;">تخفیف %</th>
@@ -79,6 +126,7 @@
                     <td class="item-number" data-label="#">@(i + 1)</td>
                     <td data-label="کالا">
                         <input type="hidden" name="Items[@i].Id" value="@Model.Items[i].Id" />
+                        <input type="hidden" name="Items[@i].OriginalInvoiceItemId" value="@Model.Items[i].OriginalInvoiceItemId" />
                         <div class="product-magicsuggest magicsuggest-container"
                              data-index="@i"
                              data-initial-id="@Model.Items[i].ProductId"
@@ -115,6 +163,22 @@
                         </span>
                         <span class="warehouse-not-applicable" style="@(Model.Items[i].TrackInventory == false ? null : "display:none")">—</span>
                     </td>
+                    <td data-label="پروژه ردیف">
+                        <select name="Items[@i].ProjectId" class="form-control project-select select2">
+                            <option value="">پروژهٔ پیش‌فرض فاکتور</option>
+                            @foreach (var project in Model.ProjectOptions)
+                            {
+                                if (Model.Items[i].ProjectId?.ToString() == project.Value)
+                                {
+                                    <option value="@project.Value" selected>@project.Text</option>
+                                }
+                                else
+                                {
+                                    <option value="@project.Value">@project.Text</option>
+                                }
+                            }
+                        </select>
+                    </td>
                     <td data-label="تعداد">
                         <input type="text" name="Items[@i].Quantity"
                                class="form-control persian-number quantity-input"
@@ -150,7 +214,7 @@
         </tbody>
         <tfoot>
             <tr style="height: 100px;">
-                <td colspan="9"></td>
+                <td colspan="10"></td>
             </tr>
         </tfoot>
     </table>
@@ -168,6 +232,14 @@
         {
             <option value="@warehouse.Value">@warehouse.Text</option>
         }
+    }
+</select>
+
+<select id="projectOptionsTemplate" class="d-none" aria-hidden="true" tabindex="-1">
+    <option value="">پروژهٔ پیش‌فرض فاکتور</option>
+    @foreach (var project in Model.ProjectOptions)
+    {
+        <option value="@project.Value">@project.Text</option>
     }
 </select>
 
@@ -205,6 +277,39 @@
                     <strong id="totalAmount" class="persian-number-comma">۰</strong>
                 </td>
             </tr>
+            @if (Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn &&
+                 Model.OriginalPurchaseInvoiceAmount.HasValue &&
+                 Model.OriginalPurchaseRemainingAmount.HasValue)
+            {
+                <tr>
+                    <th>مبلغ فاکتور خرید:</th>
+                    <td class="text-left">
+                        <span class="persian-number-comma">@Model.OriginalPurchaseInvoiceAmount.Value.ToString("0,#")</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>مبلغ کل مانده:</th>
+                    <td class="text-left">
+                        <strong id="purchaseReturnRemaining" data-original-remaining="@Model.OriginalPurchaseRemainingAmount.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@Model.OriginalPurchaseRemainingAmount.Value.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)</strong>
+                    </td>
+                </tr>
+            }
         </table>
     </div>
 </div>
+
+<style>
+@@media (max-width: 767.98px) {
+ #itemsTable thead {display:none}
+ #itemsTable,#itemsTable tbody,#itemsTable tr,#itemsTable td {display:block;width:100%}
+ #itemsTable {border:0}
+ #itemsTable tbody tr.item-row {margin-bottom:1rem;padding:.65rem;border:1px solid #dee2e6;border-radius:.5rem;background:#fff}
+ #itemsTable tbody tr.item-row td {display:grid;grid-template-columns:minmax(82px,34%) minmax(0,1fr);gap:.5rem;align-items:center;width:100%;padding:.45rem .25rem;border:0;border-bottom:1px solid #eee;white-space:normal}
+ #itemsTable tbody tr.item-row td:last-child {border-bottom:0}
+ #itemsTable tbody tr.item-row td::before {content:attr(data-label);font-weight:600;color:#555;font-size:.82rem}
+ #itemsTable tbody tr.item-row td[data-label="کالا"] {display:block}
+ #itemsTable tbody tr.item-row td[data-label="کالا"]::before {display:block;margin-bottom:.35rem}
+ #itemsTable .form-control,#itemsTable .ms-ctn {min-width:0;max-width:100%}
+ #itemsTable tfoot {display:none}
+}
+</style>

@@ -19,8 +19,13 @@ public sealed class InvoiceRequest
     public DateOnly? DueDate { get; set; }
     public InvoiceType InvoiceType { get; set; }
 
+    /// <summary>شماره فاکتور فروشنده؛ فقط برای فاکتور خرید.</summary>
+    public string? SupplierInvoiceNumber { get; set; }
+
     /// <summary>طرف حساب موجود. اگر خالی باشد باید NewContactName پر باشد.</summary>
     public int? ContactId { get; set; }
+
+    public int? ProjectId { get; set; }
 
     /// <summary>نام طرف حساب جدید (ساخت سریع) — فقط وقتی ContactId خالی است.</summary>
     public string? NewContactName { get; set; }
@@ -32,11 +37,16 @@ public sealed class InvoiceRequest
 
 public sealed class InvoiceItemRequest
 {
+    /// <summary>شناسه ردیف فاکتور اصلی؛ فقط برای ویرایش برگشت از خرید.</summary>
+    public int OriginalInvoiceItemId { get; set; }
+
     /// <summary>کالای موجود. اگر 0 باشد باید NewProductName پر باشد.</summary>
     public int ProductId { get; set; }
 
     /// <summary>انبار مقصد خرید یا مبدأ فروش؛ برای ورودی‌های قدیمی اختیاری است.</summary>
     public int? WarehouseId { get; set; }
+
+    public int? ProjectId { get; set; }
 
     /// <summary>نام کالای جدید (ساخت سریع).</summary>
     public string? NewProductName { get; set; }

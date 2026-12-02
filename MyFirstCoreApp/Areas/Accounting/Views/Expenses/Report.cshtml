@@ -1,0 +1,188 @@
+@using MyFirstCoreApp.Application.Common.Utilities
+@{
+    ViewData["Title"] = "گزارش تحلیلی هزینه‌ها";
+    var fromDate = (string)ViewBag.FromDate;
+    var toDate = (string)ViewBag.ToDate;
+    var selectedProjectId = ViewBag.ProjectId as int?;
+    var projects = ViewBag.Projects as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
+        ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+}
+<style>
+    .expense-report-kpi { min-height: 112px; }
+    .expense-report-kpi .info-box-number { font-size: 19px; overflow-wrap:anywhere; }
+    .expense-chart-card { height: 100%; }
+    .expense-chart-wrap { position:relative; height:300px; width:100%; }
+    .expense-chart-empty { display:none; text-align:center; color:#6c757d; padding:90px 8px; }
+    @@media(max-width:767.98px) {
+        .expense-chart-wrap { height:260px; }
+        .expense-report-kpi { min-height:96px; }
+        .expense-report-kpi .info-box-number { font-size:15px; }
+    }
+</style>
+
+<div class="card card-primary card-outline">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+        <h3 class="card-title"><i class="fa fa-chart-pie ml-1"></i> گزارش تحلیلی هزینه‌ها</h3>
+        <a asp-area="Accounting" asp-controller="Expenses" asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="fa fa-list ml-1"></i> فهرست هزینه‌ها
+        </a>
+    </div>
+    <div class="card-body">
+        <form id="expenseReportFilter" class="row align-items-end">
+            <div class="col-6 col-md-3 form-group">
+                <label for="fromDate">از تاریخ</label>
+                <input id="fromDate" name="fromDate" value="@fromDate" class="form-control datepicker" autocomplete="off" dir="ltr" />
+            </div>
+            <div class="col-6 col-md-3 form-group">
+                <label for="toDate">تا تاریخ</label>
+                <input id="toDate" name="toDate" value="@toDate" class="form-control datepicker" autocomplete="off" dir="ltr" />
+            </div>
+            <div class="col-12 col-md-3 form-group">
+                <label for="projectId">پروژه</label>
+                <select id="projectId" name="projectId" class="form-control">
+                    <option value="">همه پروژه‌ها و هزینه‌های عمومی</option>
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Value" selected="@(selectedProjectId?.ToString() == project.Value ? "selected" : null)">@project.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-3 form-group">
+                <button type="submit" class="btn btn-primary"><i class="fa fa-filter ml-1"></i> اعمال فیلتر</button>
+                <button type="button" id="resetFilter" class="btn btn-outline-secondary">پاک‌کردن فیلتر</button>
+            </div>
+        </form>
+        <div id="reportError" class="alert alert-danger d-none"></div>
+        <div id="reportLoading" class="text-center text-muted py-3">در حال دریافت اطلاعات گزارش...</div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-6 col-lg-3 mb-2">
+        <div class="info-box expense-report-kpi">
+            <span class="info-box-icon bg-primary"><i class="fa fa-wallet"></i></span>
+            <div class="info-box-content"><span class="info-box-text">مجموع هزینه ثبت‌شده</span><span id="totalExpense" class="info-box-number">—</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 mb-2">
+        <div class="info-box expense-report-kpi">
+            <span class="info-box-icon bg-success"><i class="fa fa-money-bill-wave"></i></span>
+            <div class="info-box-content"><span class="info-box-text">پرداخت در این بازه</span><span id="totalPaid" class="info-box-number">—</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 mb-2">
+        <div class="info-box expense-report-kpi">
+            <span class="info-box-icon bg-warning"><i class="fa fa-hourglass-half"></i></span>
+            <div class="info-box-content"><span class="info-box-text">مانده کل تا پایان بازه</span><span id="outstanding" class="info-box-number">—</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3 mb-2">
+        <div class="info-box expense-report-kpi">
+            <span class="info-box-icon bg-info"><i class="fa fa-calculator"></i></span>
+            <div class="info-box-content"><span class="info-box-text">میانگین ماهانه هزینه</span><span id="monthlyAverage" class="info-box-number">—</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 mb-3">
+        <div class="card expense-chart-card">
+            <div class="card-header"><h3 class="card-title">روند ماهانه هزینه و پرداخت</h3></div>
+            <div class="card-body"><div class="expense-chart-wrap"><canvas id="monthlyChart"></canvas></div><div id="monthlyEmpty" class="expense-chart-empty">در این بازه اطلاعاتی برای نمایش وجود ندارد.</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5 mb-3">
+        <div class="card expense-chart-card">
+            <div class="card-header"><h3 class="card-title">ترکیب هزینه‌ها بر اساس سرفصل</h3></div>
+            <div class="card-body"><div class="expense-chart-wrap"><canvas id="categoryChart"></canvas></div><div id="categoryEmpty" class="expense-chart-empty">اطلاعاتی برای نمایش وجود ندارد.</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-7 mb-3">
+        <div class="card expense-chart-card">
+            <div class="card-header"><h3 class="card-title">مقایسه هزینه پروژه‌ها</h3></div>
+            <div class="card-body"><div class="expense-chart-wrap"><canvas id="projectChart"></canvas></div><div id="projectEmpty" class="expense-chart-empty">اطلاعاتی برای نمایش وجود ندارد.</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-light border small mb-3">
+    مبالغ بر اساس واحد پول ثبت‌شده در سیستم هستند. «هزینه ثبت‌شده» بر مبنای تاریخ ثبت هزینه و «پرداخت» بر مبنای تاریخ واقعی پرداخت محاسبه می‌شود. مانده، مجموع بدهی هزینه‌های ثبت‌شده تا پایان بازه پس از کسر پرداخت‌های انجام‌شده تا همان تاریخ است.
+</div>
+
+@section Scripts {
+<script src="~/plugins/chart.js/Chart.bundle.min.js"></script>
+<script>
+$(function () {
+    var monthlyChart = null, categoryChart = null, projectChart = null;
+    function digits(v) { return AgGridHelper.toPersianNumber(v); }
+    function money(v) { return digits(Math.round(Number(v || 0)).toLocaleString('en-US')); }
+    function chartEmpty(canvasId, emptyId, hasData) {
+        document.getElementById(canvasId).style.display = hasData ? '' : 'none';
+        document.getElementById(emptyId).style.display = hasData ? 'none' : 'block';
+    }
+    function destroyCharts() {
+        [monthlyChart, categoryChart, projectChart].forEach(c => { if (c) c.destroy(); });
+        monthlyChart = categoryChart = projectChart = null;
+    }
+    function render(r) {
+        $('#totalExpense').text(money(r.totalExpense));
+        $('#totalPaid').text(money(r.totalPaid));
+        $('#outstanding').text(money(r.outstanding));
+        $('#monthlyAverage').text(money(r.monthlyAverage));
+        destroyCharts();
+
+        var hasMonthly = r.monthlyLabels.length > 0 && (r.monthlyExpense.some(v => v > 0) || r.monthlyPaid.some(v => v > 0));
+        chartEmpty('monthlyChart', 'monthlyEmpty', hasMonthly);
+        if (hasMonthly) {
+            monthlyChart = new Chart(document.getElementById('monthlyChart').getContext('2d'), {
+                type:'line',
+                data:{labels:r.monthlyLabels,datasets:[
+                    {label:'هزینه ثبت‌شده',data:r.monthlyExpense,borderColor:'#3c8dbc',backgroundColor:'rgba(60,141,188,.12)',fill:true,lineTension:.25},
+                    {label:'پرداخت انجام‌شده',data:r.monthlyPaid,borderColor:'#00a65a',backgroundColor:'rgba(0,166,90,.08)',fill:false,lineTension:.25}
+                ]},
+                options:{responsive:true,maintainAspectRatio:false,legend:{position:'bottom',labels:{fontFamily:'Tahoma',usePointStyle:true}},
+                    tooltips:{rtl:true,callbacks:{label:function(t,d){return d.datasets[t.datasetIndex].label+': '+money(t.yLabel);}}},
+                    scales:{yAxes:[{ticks:{beginAtZero:true,callback:function(v){return money(v);}}}],xAxes:[{ticks:{fontFamily:'Tahoma'}}]}}
+            });
+        }
+
+        var hasCategories = r.categoryLabels.length > 0;
+        chartEmpty('categoryChart','categoryEmpty',hasCategories);
+        if (hasCategories) {
+            categoryChart = new Chart(document.getElementById('categoryChart').getContext('2d'), {
+                type:'doughnut',data:{labels:r.categoryLabels,datasets:[{data:r.categoryValues,backgroundColor:['#3c8dbc','#00a65a','#f39c12','#dd4b39','#605ca8','#39cccc','#d81b60','#777']} ]},
+                options:{responsive:true,maintainAspectRatio:false,legend:{position:'bottom',labels:{fontFamily:'Tahoma',usePointStyle:true}},
+                    tooltips:{rtl:true,callbacks:{label:function(t,d){return d.labels[t.index]+': '+money(d.datasets[0].data[t.index]);}}}}
+            });
+        }
+
+        var hasProjects = r.projectLabels.length > 0;
+        chartEmpty('projectChart','projectEmpty',hasProjects);
+        if (hasProjects) {
+            projectChart = new Chart(document.getElementById('projectChart').getContext('2d'), {
+                type:'horizontalBar',data:{labels:r.projectLabels,datasets:[{label:'مجموع هزینه',data:r.projectValues,backgroundColor:'#3c8dbc'}]},
+                options:{responsive:true,maintainAspectRatio:false,legend:{display:false},
+                    tooltips:{rtl:true,callbacks:{label:function(t){return money(t.xLabel);}}},
+                    scales:{xAxes:[{ticks:{beginAtZero:true,callback:function(v){return money(v);}}}],yAxes:[{ticks:{fontFamily:'Tahoma'}}]}}
+            });
+        }
+    }
+    function loadReport() {
+        $('#reportError').addClass('d-none');
+        $('#reportLoading').removeClass('d-none').text('در حال دریافت اطلاعات گزارش...');
+        $.get('@Url.Action("ReportData", "Expenses", new { area = "Accounting" })', {
+            fromDate:$('#fromDate').val(), toDate:$('#toDate').val(), projectId:$('#projectId').val() || null
+        }).done(function(r) {
+            if (!r || r.success !== true) { $('#reportError').removeClass('d-none').text(r && r.message ? r.message : 'پاسخ گزارش معتبر نیست.'); return; }
+            render(r);
+        }).fail(function(xhr) {
+            var message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'دریافت گزارش ناموفق بود. تاریخ‌ها و شرکت فعال را بررسی کنید.';
+            $('#reportError').removeClass('d-none').text(message);
+        }).always(function(){ $('#reportLoading').addClass('d-none'); });
+    }
+    $('#expenseReportFilter').on('submit',function(e){e.preventDefault();loadReport();});
+    $('#resetFilter').on('click',function(){window.location.href='@Url.Action("Report", "Expenses", new { area = "Accounting" })';});
+    loadReport();
+});
+</script>
+}

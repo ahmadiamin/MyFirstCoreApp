@@ -7,12 +7,17 @@ public class InvoiceItemViewModel
 {
     public int Id { get; set; }
 
+    public int OriginalInvoiceItemId { get; set; }
+
     [Required(ErrorMessage = "کالا الزامی است")]
     [Display(Name = "کالا")]
     public int ProductId { get; set; }
 
     [Display(Name = "انبار")]
     public int? WarehouseId { get; set; }
+
+    [Display(Name = "پروژه ردیف")]
+    public int? ProjectId { get; set; }
 
     /// <summary>null means a product has not been selected yet.</summary>
     public bool? TrackInventory { get; set; }
