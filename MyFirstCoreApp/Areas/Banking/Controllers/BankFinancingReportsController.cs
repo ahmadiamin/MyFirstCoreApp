@@ -90,8 +90,6 @@ public sealed class BankFinancingReportsController : Controller
             var principalRepaid = settledAllocations.Sum(x => x.PrincipalAmount);
             var settledPayments = financingPayments
                 .Where(x => x.Status == BankFinancingPaymentStatus.Settled).Sum(x => x.Amount);
-            var pendingPayments = financingPayments
-                .Where(x => x.Status == BankFinancingPaymentStatus.Pending).Sum(x => x.Amount);
 
             var overdue = financing.Installments
                 .Where(x => x.DueDate < today)
@@ -99,13 +97,11 @@ public sealed class BankFinancingReportsController : Controller
                 {
                     var allocations = x.PaymentAllocations;
                     var settled = allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled).Sum(a => a.Amount);
-                    var pending = allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending).Sum(a => a.Amount);
                     var remaining = Math.Max(0, x.Amount + x.LateFeeAmount - settled);
                     return new
                     {
                         Installment = x,
                         Settled = settled,
-                        Pending = pending,
                         Remaining = remaining
                     };
                 })
@@ -123,7 +119,6 @@ public sealed class BankFinancingReportsController : Controller
                 PrincipalRepaid = principalRepaid,
                 OutstandingPrincipal = Math.Max(0, financing.OriginalPrincipalAmount - principalRepaid),
                 SettledPayments = settledPayments,
-                PendingPayments = pendingPayments,
                 InstallmentCount = financing.Installments.Count,
                 OverdueInstallmentCount = overdue.Count,
                 OverdueAmount = overdue.Sum(x => x.Remaining),
@@ -141,7 +136,6 @@ public sealed class BankFinancingReportsController : Controller
                     DueDate = item.Installment.DueDate,
                     Amount = item.Installment.Amount + item.Installment.LateFeeAmount,
                     SettledAmount = item.Settled,
-                    PendingAmount = item.Pending,
                     RemainingAmount = item.Remaining,
                     DelayDays = today.DayNumber - item.Installment.DueDate.DayNumber
                 });
@@ -152,7 +146,6 @@ public sealed class BankFinancingReportsController : Controller
         model.TotalPrincipalRepaid = model.Financings.Sum(x => x.PrincipalRepaid);
         model.TotalOutstandingPrincipal = model.Financings.Sum(x => x.OutstandingPrincipal);
         model.TotalSettledPayments = model.Financings.Sum(x => x.SettledPayments);
-        model.TotalPendingPayments = model.Financings.Sum(x => x.PendingPayments);
         model.ActiveFinancingCount = model.Financings.Count(x => !x.IsClosed);
         model.OverdueInstallmentCount = model.OverdueInstallments.Count;
         model.TotalOverdueAmount = model.OverdueInstallments.Sum(x => x.RemainingAmount);
