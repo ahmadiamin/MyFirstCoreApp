@@ -236,3 +236,7 @@ body .custom-select:focus {
 body .nav-sidebar .nav-link.active {
     background-color: var(--vira-accent);
 }
+
+body .main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
+    background-color: var(--vira-accent);
+}
