@@ -20,6 +20,10 @@
         {
             <a asp-area="Projects" asp-controller="Projects" asp-action="Details" asp-route-id="@projectId" class="btn btn-secondary btn-sm"><i class="fa fa-arrow-right"></i> بازگشت به جزئیات پروژه</a>
         }
+        @if (!isProjectView)
+        {
+            <a asp-action="Report" class="btn btn-outline-info btn-sm"><i class="fa fa-chart-pie"></i> گزارش نموداری</a>
+        }
         <a asp-action="Create" asp-route-projectId="@projectId" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> ثبت هزینه</a>
     </div>
     <div class="card-body">

@@ -38,6 +38,110 @@ public class ExpensesController : Controller
         return View();
     }
 
+    [Authorize(Policy = "ProjectExpense.View")]
+    public async Task<IActionResult> Report(int? projectId)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        var today = _timeProvider.Today();
+        ViewBag.FromDate = PersianDate.Format(PersianDate.AddMonths(PersianDate.StartOfMonth(today), -11));
+        ViewBag.ToDate = PersianDate.Format(today);
+        ViewBag.ProjectId = projectId;
+        ViewBag.Projects = await _db.Projects.AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value)
+            .OrderBy(x => x.Title)
+            .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Title })
+            .ToListAsync();
+
+        return View();
+    }
+
+    [HttpGet, Authorize(Policy = "ProjectExpense.View")]
+    public async Task<IActionResult> ReportData(string? fromDate, string? toDate, int? projectId)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        if (!PersianDate.TryParse(fromDate, out var from) ||
+            !PersianDate.TryParse(toDate, out var to) || from > to)
+            return BadRequest(new { success = false, message = "بازه تاریخ معتبر نیست. تاریخ‌ها را به شکل ۱۴۰۵/۰۱/۱۰ وارد کنید." });
+
+        if (projectId.HasValue &&
+            !await _db.Projects.AnyAsync(x => x.Id == projectId.Value && x.TenantId == tenantId.Value))
+            return BadRequest(new { success = false, message = "پروژه انتخاب‌شده معتبر نیست." });
+
+        var expenseQuery = _db.ProjectExpenses.AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && x.IsPosted &&
+                        x.Date >= from && x.Date <= to);
+        if (projectId.HasValue) expenseQuery = expenseQuery.Where(x => x.ProjectId == projectId.Value);
+
+        var expenses = await expenseQuery.Select(x => new
+        {
+            x.Date,
+            x.Amount,
+            Category = x.ExpenseAccount.Name,
+            Project = x.Project == null ? "هزینه عمومی / بدون پروژه" : x.Project.Title
+        }).ToListAsync();
+
+        var paymentQuery = _db.ProjectExpensePayments.AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && x.Date >= from && x.Date <= to && x.ProjectExpense.IsPosted);
+        if (projectId.HasValue) paymentQuery = paymentQuery.Where(x => x.ProjectExpense.ProjectId == projectId.Value);
+
+        var payments = await paymentQuery.Select(x => new { x.Date, x.Amount }).ToListAsync();
+
+        var outstandingQuery = _db.ProjectExpenses.AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && x.IsPosted && x.Date <= to);
+        if (projectId.HasValue) outstandingQuery = outstandingQuery.Where(x => x.ProjectId == projectId.Value);
+
+        var outstanding = await outstandingQuery
+            .Select(x => x.Amount - (x.Payments.Where(p => p.Date <= to).Sum(p => (decimal?)p.Amount) ?? 0m))
+            .SumAsync();
+
+        var monthStarts = new List<DateOnly>();
+        for (var month = PersianDate.StartOfMonth(from); month <= to; month = PersianDate.AddMonths(month, 1))
+            monthStarts.Add(month);
+
+        var monthlyLabels = new List<string>();
+        var monthlyExpense = new List<decimal>();
+        var monthlyPaid = new List<decimal>();
+        foreach (var month in monthStarts)
+        {
+            var nextMonth = PersianDate.AddMonths(month, 1);
+            monthlyLabels.Add(PersianDate.Format(month)[..7]);
+            monthlyExpense.Add(expenses.Where(x => x.Date >= month && x.Date < nextMonth).Sum(x => x.Amount));
+            monthlyPaid.Add(payments.Where(x => x.Date >= month && x.Date < nextMonth).Sum(x => x.Amount));
+        }
+
+        var categories = expenses.GroupBy(x => x.Category)
+            .Select(g => new { Name = g.Key, Amount = g.Sum(x => x.Amount) })
+            .OrderByDescending(x => x.Amount).Take(8).ToList();
+
+        var projects = expenses.GroupBy(x => x.Project)
+            .Select(g => new { Name = g.Key, Amount = g.Sum(x => x.Amount) })
+            .OrderByDescending(x => x.Amount).Take(12).ToList();
+
+        var totalExpense = expenses.Sum(x => x.Amount);
+        var totalPaid = payments.Sum(x => x.Amount);
+
+        return Json(new
+        {
+            success = true,
+            totalExpense,
+            totalPaid,
+            outstanding,
+            expenseCount = expenses.Count,
+            monthlyAverage = monthStarts.Count == 0 ? 0 : totalExpense / monthStarts.Count,
+            monthlyLabels,
+            monthlyExpense,
+            monthlyPaid,
+            categoryLabels = categories.Select(x => x.Name),
+            categoryValues = categories.Select(x => x.Amount),
+            projectLabels = projects.Select(x => x.Name),
+            projectValues = projects.Select(x => x.Amount)
+        });
+    }
+
     [HttpPost, ValidateAntiForgeryToken, Authorize(Policy = "ProjectExpense.View")]
     public async Task<IActionResult> GetData([FromBody] AgGridRequest request, int? projectId)
     {
