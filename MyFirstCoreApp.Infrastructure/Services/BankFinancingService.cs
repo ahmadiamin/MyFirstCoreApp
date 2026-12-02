@@ -74,6 +74,20 @@ public sealed class BankFinancingService : IBankFinancingService
             return financing;
         });
 
+    public Task UpdateExpenseAccountsAsync(
+        int financingId, UpdateBankFinancingExpenseAccountsRequest request, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            var financing = await GetFinancingAsync(financingId, tenantId);
+            if (request.InterestExpenseAccountId.HasValue)
+                await RequireAccountAsync(request.InterestExpenseAccountId.Value, tenantId, AccountType.Expense);
+            if (request.LateFeeExpenseAccountId.HasValue)
+                await RequireAccountAsync(request.LateFeeExpenseAccountId.Value, tenantId, AccountType.Expense);
+            financing.InterestExpenseAccountId = request.InterestExpenseAccountId;
+            financing.LateFeeExpenseAccountId = request.LateFeeExpenseAccountId;
+            await _context.SaveChangesAsync();
+        });
+
     public Task<BankFinancingInstallment> AddInstallmentAsync(
         int financingId, AddBankFinancingInstallmentRequest request, int tenantId)
         => _context.ExecuteInTransactionAsync(async () =>
