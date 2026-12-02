@@ -345,6 +345,24 @@ public sealed class BankFinancingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> DeleteAllInstallments(int financingId)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        try
+        {
+            var deletedCount = await _service.DeleteAllInstallmentsAsync(financingId, tenantId.Value);
+            TempData["Success"] = deletedCount > 0
+                ? $"{deletedCount} قسط با موفقیت حذف شد."
+                : "قسطی برای حذف وجود نداشت.";
+        }
+        catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToAction(nameof(Details), new { id = financingId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
     public async Task<IActionResult> DeleteFinancing(int id)
     {
         var tenantId = _tenant.TenantId;
