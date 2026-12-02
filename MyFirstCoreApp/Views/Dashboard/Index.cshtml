@@ -603,8 +603,9 @@
     
     </div>
     }
+}
 
-    @if (WidgetEnabled("monthly-flow"))
+@if (summary != null && Model.ShowFinance && WidgetEnabled("monthly-flow"))
 {
 <!-- جریان ماهانه (بدون وابستگی به کتابخانه‌ی نمودار) -->
     <div class="row dashboard-widget" style="order:@WidgetOrder("monthly-flow");grid-column:span @WidgetSpan("monthly-flow")">
@@ -660,7 +661,6 @@
             </div>
         </div>
     </div>
-}
 }
 
 @if (Model.MonthlyObligations.Any() && (Model.ShowBankFinancingSummary || Model.ShowCheques) && WidgetEnabled("monthly-obligations"))
