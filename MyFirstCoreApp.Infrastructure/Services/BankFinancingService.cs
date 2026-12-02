@@ -245,8 +245,15 @@ public sealed class BankFinancingService : IBankFinancingService
                     .ExecuteDeleteAsync();
             }
 
-            _context.BankFinancingInstallments.Remove(installment);
-            await _context.SaveChangesAsync();
+            // شماره قسط در ایندکس یکتا نگهداری می‌شود؛ حذف منطقی باعث می‌شود
+            // شماره حذف‌شده همچنان قابل استفاده نباشد. حذف فیزیکی فقط برای همین قسط
+            // و با محدودیت صریح Tenant انجام می‌شود.
+            await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
+                .Where(x => x.Id == installmentId &&
+                    x.TenantId == tenantId &&
+                    x.BankFinancingId == financingId)
+                .ExecuteDeleteAsync();
         });
 
     public Task<int> DeleteAllInstallmentsAsync(int financingId, int tenantId)
