@@ -5197,6 +5197,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
                     b.HasKey("Id");
                     b.HasIndex("TenantId", "WidgetDefinitionId").IsUnique();
+                    b.HasIndex("WidgetDefinitionId");
                     b.HasIndex("TenantId", "SortOrder");
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", "WidgetDefinition")
                         .WithMany("TenantWidgets").HasForeignKey("WidgetDefinitionId")

@@ -40,6 +40,8 @@ BEGIN
   ON dbo.TenantDashboardWidgets(TenantId,WidgetDefinitionId);
  CREATE INDEX IX_TenantDashboardWidgets_TenantId_SortOrder
   ON dbo.TenantDashboardWidgets(TenantId,SortOrder);
+ CREATE INDEX IX_TenantDashboardWidgets_WidgetDefinitionId
+  ON dbo.TenantDashboardWidgets(WidgetDefinitionId);
 END;
 
 DECLARE @W TABLE([Key] nvarchar(100),Title nvarchar(200),Icon nvarchar(100),OutputType nvarchar(30),DefaultSize nvarchar(10),RequiredPermission nvarchar(100),SortOrder int);
