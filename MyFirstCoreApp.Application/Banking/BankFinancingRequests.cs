@@ -48,3 +48,9 @@ public sealed class BankFinancingPaymentAllocationRequest
     public decimal InterestAmount { get; set; }
     public decimal LateFeeAmount { get; set; }
 }
+
+public sealed class UpdateBankFinancingExpenseAccountsRequest
+{
+    public int? InterestExpenseAccountId { get; set; }
+    public int? LateFeeExpenseAccountId { get; set; }
+}
