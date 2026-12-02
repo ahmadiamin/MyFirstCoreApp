@@ -346,6 +346,14 @@ public class TenantController : Controller
             !System.Text.RegularExpressions.Regex.IsMatch(NormalizeMobileDigits(model.SmsChequeReminderMobile),"^09[0-9]{9}$"))
             ModelState.AddModelError(nameof(model.SmsChequeReminderMobile), "شماره موبایل شرکت باید ۱۱ رقم و با 09 شروع شود.");
 
+        var validInstallmentReminderTime = TimeOnly.TryParse(model.SmsInstallmentReminderTime, out var installmentReminderTime);
+        if (!validInstallmentReminderTime)
+            ModelState.AddModelError(nameof(model.SmsInstallmentReminderTime), "ساعت ارسال یادآوری اقساط معتبر نیست.");
+        if (model.SmsInstallmentReminderEnabled && !model.SmsInstallmentReminderDayBeforeEnabled && !model.SmsInstallmentReminderDueDayEnabled)
+            ModelState.AddModelError(nameof(model.SmsInstallmentReminderEnabled), "حداقل یکی از زمان‌های یادآوری اقساط را انتخاب کنید.");
+        if (model.SmsInstallmentReminderEnabled && !System.Text.RegularExpressions.Regex.IsMatch(NormalizeMobileDigits(model.SmsInstallmentReminderMobile), "^09[0-9]{9}$"))
+            ModelState.AddModelError(nameof(model.SmsInstallmentReminderMobile), "شماره موبایل یادآوری اقساط باید ۱۱ رقم و با 09 شروع شود.");
+
         if (!ModelState.IsValid)
         {
             ViewBag.TenantId = id;
@@ -388,14 +396,23 @@ public class TenantController : Controller
             model.SmsChequeReminderDueDayEnabled != currentSmsSettings.ChequeReminderDueDayEnabled ||
             chequeReminderTime != currentSmsSettings.ChequeReminderTime ||
             !string.Equals(NormalizeMobileDigits(model.SmsChequeReminderMobile), currentSmsSettings.ChequeReminderMobile, StringComparison.Ordinal) ||
-            !string.Equals(model.SmsChequeReminderPatternCode?.Trim(), currentSmsSettings.ChequeReminderPatternCode, StringComparison.Ordinal);
+            !string.Equals(model.SmsChequeReminderPatternCode?.Trim(), currentSmsSettings.ChequeReminderPatternCode, StringComparison.Ordinal) ||
+            model.SmsInstallmentReminderEnabled != currentSmsSettings.InstallmentReminderEnabled ||
+            model.SmsInstallmentReminderDayBeforeEnabled != currentSmsSettings.InstallmentReminderDayBeforeEnabled ||
+            model.SmsInstallmentReminderDueDayEnabled != currentSmsSettings.InstallmentReminderDueDayEnabled ||
+            installmentReminderTime != currentSmsSettings.InstallmentReminderTime ||
+            !string.Equals(NormalizeMobileDigits(model.SmsInstallmentReminderMobile), currentSmsSettings.InstallmentReminderMobile, StringComparison.Ordinal) ||
+            !string.Equals(model.SmsInstallmentReminderPatternCode?.Trim(), currentSmsSettings.InstallmentReminderPatternCode, StringComparison.Ordinal);
         if (smsSettingsChanged)
         {
             await _smsSettings.SaveAsync(id, model.SmsApiKeyInput, model.ClearSmsApiKey,
                 smsLineNumber, model.PortalLinkPatternCode, userId,
                 model.SmsChequeReminderEnabled, model.SmsChequeReminderDayBeforeEnabled,
                 model.SmsChequeReminderDueDayEnabled, chequeReminderTime,
-                model.SmsChequeReminderMobile, model.SmsChequeReminderPatternCode);
+                model.SmsChequeReminderMobile, model.SmsChequeReminderPatternCode,
+                model.SmsInstallmentReminderEnabled, model.SmsInstallmentReminderDayBeforeEnabled,
+                model.SmsInstallmentReminderDueDayEnabled, installmentReminderTime,
+                model.SmsInstallmentReminderMobile, model.SmsInstallmentReminderPatternCode);
         }
 
         await _tenantService.UpdateAsync(entity);
@@ -578,6 +595,12 @@ public class TenantController : Controller
             model.SmsChequeReminderTime = settings.ChequeReminderTime.ToString("HH:mm");
             model.SmsChequeReminderMobile = settings.ChequeReminderMobile;
             model.SmsChequeReminderPatternCode = settings.ChequeReminderPatternCode;
+            model.SmsInstallmentReminderEnabled = settings.InstallmentReminderEnabled;
+            model.SmsInstallmentReminderDayBeforeEnabled = settings.InstallmentReminderDayBeforeEnabled;
+            model.SmsInstallmentReminderDueDayEnabled = settings.InstallmentReminderDueDayEnabled;
+            model.SmsInstallmentReminderTime = settings.InstallmentReminderTime.ToString("HH:mm");
+            model.SmsInstallmentReminderMobile = settings.InstallmentReminderMobile;
+            model.SmsInstallmentReminderPatternCode = settings.InstallmentReminderPatternCode;
         }
     }
 
