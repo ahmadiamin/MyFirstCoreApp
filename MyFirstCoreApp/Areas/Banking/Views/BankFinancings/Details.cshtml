@@ -460,8 +460,16 @@
                 if (!row) return;
                 $('#EditInstallmentId').val(row.id);
                 $('#EditInstallmentNumber').val(row.number);
-                // تاریخ همان قسط را مستقیماً در ورودی قرار می‌دهیم؛ setDate در این افزونه مقدار را جابه‌جا می‌کند.
-                $('#EditDueDate').val(row.dueDate || '');
+                // setDate در این افزونه timestamp میلادی (میلی‌ثانیه) می‌گیرد؛ آرایه یا رشته جلالی را مستقیم به آن ندهید.
+                var dueDateParts = String(row.dueDate || '').replace(/[۰-۹]/g, function (digit) {
+                    return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
+                }).split(/[\\/\\-]/).map(Number);
+                if (dueDateParts.length === 3 && dueDateParts.every(Number.isFinite)) {
+                    var dueDateTimestamp = new persianDate([dueDateParts[0], dueDateParts[1], dueDateParts[2]]).valueOf();
+                    $('#EditDueDate').persianDatepicker('setDate', dueDateTimestamp);
+                } else {
+                    $('#EditDueDate').val(row.dueDate || '');
+                }
                 $('#EditNotes').val(row.notes || '');
                 function setMoney(displayId, hiddenId, value) {
                     var raw = value == null ? '' : String(value);
