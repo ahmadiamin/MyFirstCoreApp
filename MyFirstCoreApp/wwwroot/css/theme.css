@@ -226,6 +226,149 @@ html[data-vira-theme="dark"] .main-sidebar {
     box-shadow: 0 0 18px rgba(0,0,0,.25);
 }
 
+/* AG Grid appearance: keep Alpine grids in sync with Vira light/dark mode
+   and the user's selected accent color. Compatible with the bundled Alpine theme. */
+html[data-vira-theme="light"] .ag-theme-alpine,
+html[data-vira-theme="light"] .ag-theme-alpine-dark {
+    --ag-foreground-color: #343a40;
+    --ag-background-color: #ffffff;
+    --ag-header-foreground-color: #343a40;
+    --ag-header-background-color: #f4f6f9;
+    --ag-odd-row-background-color: #fafbfc;
+    --ag-row-hover-color: rgba(var(--vira-accent-rgb), .08);
+    --ag-selected-row-background-color: rgba(var(--vira-accent-rgb), .16);
+    --ag-range-selection-background-color: rgba(var(--vira-accent-rgb), .18);
+    --ag-range-selection-background-color-2: rgba(var(--vira-accent-rgb), .ಾಗ26);
+    --ag-border-color: #dee2e6;
+    --ag-secondary-border-color: #e9ecef;
+    --ag-input-focus-border-color: var(--vira-accent);
+    --ag-checkbox-checked-color: var(--vira-accent);
+    --ag-alpine-active-color: var(--vira-accent);
+    color-scheme: light;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark {
+    --ag-foreground-color: #e5e7eb;
+    --ag-background-color: #18212b;
+    --ag-header-foreground-color: #f1f5f9;
+    --ag-header-background-color: #202c39;
+    --ag-odd-row-background-color: #1c2733;
+    --ag-row-hover-color: rgba(var(--vira-accent-rgb), .15);
+    --ag-selected-row-background-color: rgba(var(--vira-accent-rgb), .25);
+    --ag-range-selection-background-color: rgba(var(--vira-accent-rgb), .28);
+    --ag-range-selection-background-color-2: rgba(var(--vira-accent-rgb), .36);
+    --ag-border-color: #344252;
+    --ag-secondary-border-color: #2b3948;
+    --ag-input-focus-border-color: var(--vira-accent);
+    --ag-checkbox-checked-color: var(--vira-accent);
+    --ag-alpine-active-color: var(--vira-accent);
+    color-scheme: dark;
+}
+
+/* Explicit surface colors cover Alpine builds that predate some CSS variables. */
+.ag-theme-alpine,
+.ag-theme-alpine-dark {
+    border: 1px solid var(--ag-border-color, #dee2e6);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+html[data-vira-theme="light"] .ag-theme-alpine .ag-root-wrapper,
+html[data-vira-theme="light"] .ag-theme-alpine-dark .ag-root-wrapper {
+    color: #343a40;
+    background: #fff;
+    border-color: #dee2e6;
+}
+
+html[data-vira-theme="light"] .ag-theme-alpine .ag-header,
+html[data-vira-theme="light"] .ag-theme-alpine-dark .ag-header {
+    color: #343a40;
+    background: #f4f6f9;
+    border-bottom-color: #dee2e6;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-root-wrapper,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-root-wrapper,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-root,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-root,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-body,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-body,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-body-viewport,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-body-viewport,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-center-cols-viewport,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-center-cols-viewport {
+    color: #e5e7eb;
+    background: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-header,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-header,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-header-row,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-header-row {
+    color: #f1f5f9;
+    background: #202c39;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-row,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-row {
+    color: #dce5ee;
+    background-color: #18212b;
+    border-color: #2b3948;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-row-odd,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-row-odd {
+    background-color: #1c2733;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-row-hover,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-row-hover {
+    background-color: rgba(var(--vira-accent-rgb), .15);
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-row-selected,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-row-selected {
+    background-color: rgba(var(--vira-accent-rgb), .25);
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-cell,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-cell,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-header-cell,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-header-cell {
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine input,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark input,
+html[data-vira-theme="dark"] .ag-theme-alpine select,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark select {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+.ag-theme-alpine .ag-checkbox-input-wrapper.ag-checked,
+.ag-theme-alpine-dark .ag-checkbox-input-wrapper.ag-checked {
+    color: var(--vira-accent);
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-paging-panel,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-paging-panel {
+    color: #cbd5e1;
+    background-color: #202c39;
+    border-top-color: #344252;
+}
+
+@media (max-width: 575.98px) {
+    .ag-theme-alpine,
+    .ag-theme-alpine-dark {
+        border-radius: 4px;
+    }
+}
+
 /* Accent color is shared by links, focus rings and active navigation. */
 body .form-control:focus,
 body .custom-select:focus {
