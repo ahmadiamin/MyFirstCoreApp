@@ -323,6 +323,9 @@ body.sidebar-collapsed .app-content {
     body.sidebar-open .main-header {
         position: relative !important;
         z-index: 2000 !important;
+        /* Keep the search field interactive, but let sidebar clicks pass
+           through the header stacking layer to the actual menu links. */
+        pointer-events: none !important;
     }
 
     body.sidebar-open .main-sidebar {
@@ -330,6 +333,7 @@ body.sidebar-collapsed .app-content {
     }
 
     body.sidebar-open .main-header .navbar-menu-search {
+        pointer-events: auto !important;
         position: fixed !important;
         top: 8px;
         right: 58px;
