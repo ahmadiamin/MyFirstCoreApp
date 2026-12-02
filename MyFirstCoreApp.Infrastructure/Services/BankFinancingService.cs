@@ -503,8 +503,9 @@ public sealed class BankFinancingService : IBankFinancingService
             }
             if (fee > 0)
             {
-                var accountId = financing.LateFeeExpenseAccountId
-                    ?? throw new InvalidOperationException("حساب هزینه جریمه تسهیلات تعیین نشده است.");
+                // در صورت تعریف‌نشدن حساب مستقل جریمه، جریمه نیز در حساب هزینه سود ثبت می‌شود.
+                var accountId = financing.LateFeeExpenseAccountId ?? financing.InterestExpenseAccountId
+                    ?? throw new InvalidOperationException("برای ثبت هزینه سود یا جریمه تسهیلات، حداقل حساب هزینه سود را تعیین کنید.");
                 lines.Add(new TransactionLine { AccountId = accountId, Debit = fee });
             }
         }
