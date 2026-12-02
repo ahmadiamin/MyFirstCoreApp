@@ -76,4 +76,15 @@ public class CreateTenantViewModel
     [MaxLength(100)]
     [Display(Name = "کد الگوی پیامک یادآوری چک")]
     public string? SmsChequeReminderPatternCode { get; set; }
+
+    [Display(Name = "فعال‌سازی یادآوری سررسید اقساط")]
+    public bool SmsInstallmentReminderEnabled { get; set; }
+    public bool SmsInstallmentReminderDayBeforeEnabled { get; set; }
+    public bool SmsInstallmentReminderDueDayEnabled { get; set; }
+    public string SmsInstallmentReminderTime { get; set; } = "09:00";
+    [MaxLength(30)]
+    public string? SmsInstallmentReminderMobile { get; set; }
+    [MaxLength(100)]
+    [Display(Name = "کد الگوی پیامک یادآوری قسط")]
+    public string? SmsInstallmentReminderPatternCode { get; set; }
 }
