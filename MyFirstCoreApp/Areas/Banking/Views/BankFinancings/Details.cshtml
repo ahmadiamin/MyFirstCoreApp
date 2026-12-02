@@ -412,6 +412,7 @@
 @section Scripts {
     <script>
         $(function () {
+            var financingIsClosed = @Html.Raw(JsonSerializer.Serialize(financing.IsClosed));
             var installmentRows = @Html.Raw(installmentGridJson);
             var paymentRows = @Html.Raw(paymentGridJson);
             var gridOptionsBase = {
@@ -432,7 +433,7 @@
                     '<div class="bf-mobile-meta">جریمه: ' + money(r.lateFeeAmount) + ' · تسویه‌شده: ' + money(r.settledAmount) + '</div>' +
                     '<div class="bf-mobile-meta">در انتظار: ' + money(r.pendingAmount) + ' · مانده: <strong>' + money(r.remainingAmount) + '</strong></div>' +
                     (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') +
-                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;">' + (!@financing.IsClosed.ToString().ToLower() ? generateInstallmentsButton(r.id) : '') + (r.canModify ? '<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) : '') + '</div>' + '</div>';
+                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;">' + (!financingIsClosed ? generateInstallmentsButton(r.id) : '') + (r.canModify ? '<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) : '') + '</div>' + '</div>';
                 }).join(''));
             }
             function generateInstallmentsButton(id) {
@@ -494,7 +495,7 @@
                     {field:'settledAmount',headerName:'تسویه‌شده',width:140,valueFormatter:p=>money(p.value)},
                     {field:'pendingAmount',headerName:'در انتظار',width:130,valueFormatter:p=>money(p.value)},
                     {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}},
-                    {headerName:'عملیات',width:250,sortable:false,filter:false,cellRenderer:p=>(!@financing.IsClosed.ToString().ToLower() ? generateInstallmentsButton(p.data.id) + ' ' : '') + (p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'')}
+                    {headerName:'عملیات',width:250,sortable:false,filter:false,cellRenderer:p=>(!financingIsClosed ? generateInstallmentsButton(p.data.id) + ' ' : '') + (p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'')}
                 ];
                 var paymentColumns = [
                     {field:'date',headerName:'تاریخ',width:125},
