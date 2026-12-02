@@ -251,6 +251,25 @@
                 </div>
         </div>
 
+            <hr />
+            <h5><i class="fa fa-calendar-check"></i> یادآوری پیامکی اقساط تسهیلات</h5>
+            <p class="text-muted">یادآوری‌ها به موبایل شرکت ارسال می‌شوند، نه شماره بانک یا وام‌گیرنده. فقط اقساط دارای مانده پرداخت‌نشده یادآوری می‌شوند. ساعت بر اساس ساعت ایران است.</p>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="custom-control custom-checkbox mb-3"><input asp-for="SmsInstallmentReminderEnabled" class="custom-control-input" /><label asp-for="SmsInstallmentReminderEnabled" class="custom-control-label">فعال‌سازی یادآوری اقساط</label></div>
+                    <div class="custom-control custom-checkbox mb-2"><input asp-for="SmsInstallmentReminderDayBeforeEnabled" class="custom-control-input" /><label asp-for="SmsInstallmentReminderDayBeforeEnabled" class="custom-control-label">یک روز قبل از سررسید</label></div>
+                    <div class="custom-control custom-checkbox mb-2"><input asp-for="SmsInstallmentReminderDueDayEnabled" class="custom-control-input" /><label asp-for="SmsInstallmentReminderDueDayEnabled" class="custom-control-label">روز سررسید</label></div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group"><label asp-for="SmsInstallmentReminderTime">ساعت ارسال (به وقت ایران)</label><input asp-for="SmsInstallmentReminderTime" type="time" class="form-control ltr" dir="ltr" /><span asp-validation-for="SmsInstallmentReminderTime" class="text-danger"></span></div>
+                    <div class="form-group"><label asp-for="SmsInstallmentReminderMobile">موبایل شرکت برای دریافت یادآوری</label><input asp-for="SmsInstallmentReminderMobile" class="form-control ltr" dir="ltr" inputmode="tel" placeholder="09120000000" /><span asp-validation-for="SmsInstallmentReminderMobile" class="text-danger"></span></div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group"><label asp-for="SmsInstallmentReminderPatternCode">کد الگوی پیامک یادآوری قسط در FarazSMS</label><input asp-for="SmsInstallmentReminderPatternCode" class="form-control ltr" dir="ltr" /><span asp-validation-for="SmsInstallmentReminderPatternCode" class="text-danger"></span><small class="form-text text-muted">الگو را با متغیرهای var1 تا var5 بسازید: عنوان تسهیلات، شماره قسط، مانده قسط، تاریخ سررسید و نوع یادآوری.</small></div>
+                </div>
+            </div>
+        </div>
+
         <div class="card-footer">
             <button type="submit" class="btn btn-primary">
                 <i class="fa fa-save"></i> ذخیره تغییرات
