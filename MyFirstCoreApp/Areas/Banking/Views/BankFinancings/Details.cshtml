@@ -460,16 +460,21 @@
                 if (!row) return;
                 $('#EditInstallmentId').val(row.id);
                 $('#EditInstallmentNumber').val(row.number);
-                // setDate در این افزونه timestamp میلادی (میلی‌ثانیه) می‌گیرد؛ آرایه یا رشته جلالی را مستقیم به آن ندهید.
-                var dueDateParts = String(row.dueDate || '').replace(/[۰-۹]/g, function (digit) {
-                    return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
-                }).replace(/-/g, '/').split('/').map(Number);
-                if (dueDateParts.length === 3 && dueDateParts.every(Number.isFinite)) {
-                    var dueDateTimestamp = new persianDate([dueDateParts[0], dueDateParts[1], dueDateParts[2]]).toCalendar('persian').toLeapYearMode('algorithmic').valueOf();
-                    $('#EditDueDate').persianDatepicker('setDate', dueDateTimestamp);
-                } else {
-                    $('#EditDueDate').val(row.dueDate || '');
-                }
+                // دقیقاً مشابه فرم ویرایش فاکتور: مقدار شمسی را پیش از ساخت DatePicker در ورودی قرار می‌دهیم.
+                var $editDueDate = $('#EditDueDate');
+                $editDueDate.persianDatepicker('destroy');
+                $editDueDate.val(row.dueDate || '');
+                $editDueDate.persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValueType: 'persian',
+                    initialValue: true,
+                    autoClose: true,
+                    observer: true,
+                    calendar: {
+                        persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' }
+                    },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
                 $('#EditNotes').val(row.notes || '');
                 function setMoney(displayId, hiddenId, value) {
                     var raw = value == null ? '' : String(value);
@@ -533,18 +538,16 @@
                 dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
             });
 
-            $('.datepicker').each(function () {
-                var $input = $(this);
-                var value = $input.val();
-                $input.persianDatepicker({
+            $('.datepicker').not('#EditDueDate').each(function () {
+                $(this).persianDatepicker({
                     format: 'YYYY/MM/DD',
-                    initialValue: false,
+                    initialValueType: 'persian',
+                    initialValue: true,
                     autoClose: true,
                     observer: true,
                     calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
                     toolbox: { calendarSwitch: { enabled: false } }
                 });
-                if (value) $input.persianDatepicker('setDate', value);
             });
 
             $('.money-display').on('input', function () {
