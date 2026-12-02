@@ -463,7 +463,7 @@
                 // setDate در این افزونه timestamp میلادی (میلی‌ثانیه) می‌گیرد؛ آرایه یا رشته جلالی را مستقیم به آن ندهید.
                 var dueDateParts = String(row.dueDate || '').replace(/[۰-۹]/g, function (digit) {
                     return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
-                }).split(/[\\/\\-]/).map(Number);
+                }).replace(/-/g, '/').split('/').map(Number);
                 if (dueDateParts.length === 3 && dueDateParts.every(Number.isFinite)) {
                     var dueDateTimestamp = new persianDate([dueDateParts[0], dueDateParts[1], dueDateParts[2]]).valueOf();
                     $('#EditDueDate').persianDatepicker('setDate', dueDateTimestamp);
