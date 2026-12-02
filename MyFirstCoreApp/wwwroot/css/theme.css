@@ -534,3 +534,141 @@ html[data-vira-theme="dark"] .table-responsive [style*="background:#fff"] {
         border-color: #3a4a5b !important;
     }
 }
+
+
+/* ==========================================================
+   Global dark theme surfaces and form controls
+   Keep this file loaded LAST in _Layout so these rules win
+   over Bootstrap, AdminLTE, plugins and page-level styles.
+   ========================================================== */
+html[data-vira-theme="dark"] body {
+    color-scheme: dark;
+}
+
+html[data-vira-theme="dark"] body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+html[data-vira-theme="dark"] body select,
+html[data-vira-theme="dark"] body textarea,
+html[data-vira-theme="dark"] body .form-control,
+html[data-vira-theme="dark"] body .custom-select {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+html[data-vira-theme="dark"] body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"])::placeholder,
+html[data-vira-theme="dark"] body textarea::placeholder,
+html[data-vira-theme="dark"] body .form-control::placeholder {
+    color: #8998a8;
+    opacity: 1;
+}
+
+html[data-vira-theme="dark"] body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):focus,
+html[data-vira-theme="dark"] body select:focus,
+html[data-vira-theme="dark"] body textarea:focus,
+html[data-vira-theme="dark"] body .form-control:focus,
+html[data-vira-theme="dark"] body .custom-select:focus {
+    color: #f8fafc;
+    background-color: #111a24;
+    border-color: var(--vira-accent);
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(var(--vira-accent-rgb), .18);
+}
+
+html[data-vira-theme="dark"] body input:disabled,
+html[data-vira-theme="dark"] body select:disabled,
+html[data-vira-theme="dark"] body textarea:disabled,
+html[data-vira-theme="dark"] body .form-control:disabled,
+html[data-vira-theme="dark"] body .form-control[readonly] {
+    color: #9aa8b7;
+    background-color: #202b37;
+    border-color: #344252;
+    opacity: 1;
+}
+
+html[data-vira-theme="dark"] body .input-group-text,
+html[data-vira-theme="dark"] body .custom-file-label,
+html[data-vira-theme="dark"] body .custom-file-label::after {
+    color: #dce5ee;
+    background-color: #202b37;
+    border-color: #3a4a5b;
+}
+
+html[data-vira-theme="dark"] body .custom-control-label::before {
+    background-color: #263545;
+    border-color: #526273;
+}
+
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection--single,
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection--multiple,
+html[data-vira-theme="dark"] body .select2-dropdown,
+html[data-vira-theme="dark"] body .select2-container--default .select2-search--dropdown .select2-search__field {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection__rendered,
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection__placeholder,
+html[data-vira-theme="dark"] body .select2-results__option {
+    color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] body .select2-container--default .select2-results__option[aria-selected="true"] {
+    color: #fff;
+    background-color: #263545;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest,
+html[data-vira-theme="dark"] body .magicsuggest .ms-ctn,
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-ctn,
+html[data-vira-theme="dark"] body .magicsuggest .ms-trigger {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest input,
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-item {
+    color: #e5e7eb;
+    background-color: transparent;
+}
+
+html[data-vira-theme="dark"] body .datepicker-plot-area,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-day-view,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-month-view,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-year-view,
+html[data-vira-theme="dark"] body .datepicker-container {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-day-view .table-days td span,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-navigator,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-year-view .year-item,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-month-view .month-item {
+    color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-day-view .table-days td span:hover,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-navigator:hover,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-year-view .year-item:hover,
+html[data-vira-theme="dark"] body .datepicker-plot-area .datepicker-month-view .month-item:hover {
+    color: #fff;
+    background-color: #2b3a4b;
+}
+
+/* Common form surfaces: cards, modal forms and inline field groups. */
+html[data-vira-theme="dark"] body .form-group,
+html[data-vira-theme="dark"] body .form-row,
+html[data-vira-theme="dark"] body .field,
+html[data-vira-theme="dark"] body .form-check {
+    color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] body .card,
+html[data-vira-theme="dark"] body .modal-content,
+html[data-vira-theme="dark"] body .modal-body,
+html[data-vira-theme="dark"] body .card-body {
+    color: #e5e7eb;
+}
