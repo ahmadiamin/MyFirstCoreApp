@@ -68,6 +68,19 @@ FROM dbo.Tenants t CROSS JOIN dbo.DashboardWidgetDefinitions d
 WHERE t.IsActive=1 AND d.IsActive=1
 AND NOT EXISTS(SELECT 1 FROM dbo.TenantDashboardWidgets x WHERE x.TenantId=t.Id AND x.WidgetDefinitionId=d.Id);
 
+IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.__EFMigrationsHistory
+    (
+        MigrationId nvarchar(150) NOT NULL CONSTRAINT PK___EFMigrationsHistory PRIMARY KEY,
+        ProductVersion nvarchar(32) NOT NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261202150000_AddDynamicDashboardWidgets')
+    INSERT INTO dbo.__EFMigrationsHistory(MigrationId, ProductVersion)
+    VALUES (N'20261202150000_AddDynamicDashboardWidgets', N'9.0.0');
+
 COMMIT TRANSACTION;
 
 SELECT d.[Key],d.Title,d.OutputType,d.DefaultSize,COUNT(tw.Id) AS TenantConfigurations
