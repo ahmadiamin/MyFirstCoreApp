@@ -104,11 +104,33 @@ public sealed class BankFinancingService : IBankFinancingService
             if (request.PrincipalAmount.HasValue && request.InterestAmount.HasValue &&
                 request.PrincipalAmount.Value + request.InterestAmount.Value > request.Amount)
                 throw new InvalidOperationException("جمع اصل و سود نمی‌تواند بیشتر از مبلغ کل قسط باشد.");
-            if (await _context.BankFinancingInstallments.IgnoreQueryFilters().AnyAsync(x =>
+            // ممکن است رکوردی با همین شماره از قبل به‌صورت Soft Delete باقی مانده باشد.
+            // ابتدا فقط رکورد همان مستأجر/تسهیلات/شماره را بررسی و در صورت نداشتن سابقه
+            // تخصیص پرداخت، فیزیکی پاک می‌کنیم تا ایندکس یکتا مانع ثبت مجدد نشود.
+            var previousInstallment = await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(x =>
                     x.TenantId == tenantId &&
                     x.BankFinancingId == financingId &&
-                    x.InstallmentNumber == request.InstallmentNumber))
-                throw new InvalidOperationException("این شماره قسط قبلاً ثبت شده است.");
+                    x.InstallmentNumber == request.InstallmentNumber);
+
+            if (previousInstallment != null)
+            {
+                var hasPaymentHistory = await _context.BankFinancingPaymentAllocations
+                    .IgnoreQueryFilters()
+                    .AnyAsync(a => a.TenantId == tenantId &&
+                        a.BankFinancingInstallmentId == previousInstallment.Id);
+
+                if (hasPaymentHistory)
+                    throw new InvalidOperationException("برای این شماره قسط رکورد قبلی دارای سابقه پرداخت است؛ ابتدا سوابق پرداخت آن را تعیین تکلیف کنید.");
+
+                await _context.BankFinancingInstallments
+                    .IgnoreQueryFilters()
+                    .Where(x => x.Id == previousInstallment.Id &&
+                        x.TenantId == tenantId &&
+                        x.BankFinancingId == financingId)
+                    .ExecuteDeleteAsync();
+            }
 
             var installment = new BankFinancingInstallment
             {
