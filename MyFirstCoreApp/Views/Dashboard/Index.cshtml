@@ -691,7 +691,7 @@
                         if (showInstallments) {
                             const row = document.createElement('div');
                             row.className = 'd-flex justify-content-between py-1';
-                            row.innerHTML = '<span class="text-muted small">اقساط (' + money(month.installmentCount) + ')</span>';
+                            row.innerHTML = '<span class="text-muted small">مانده اقساط (' + money(month.installmentCount) + ')</span>';
                             const value = document.createElement('strong');
                             value.textContent = money(month.installmentAmount);
                             row.appendChild(value);
