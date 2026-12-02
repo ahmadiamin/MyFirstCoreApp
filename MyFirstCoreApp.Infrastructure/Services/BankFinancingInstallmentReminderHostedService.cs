@@ -48,18 +48,18 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
         var settings = await context.TenantSmsSettings.IgnoreQueryFilters().AsNoTracking()
             .Where(x => !x.IsDeleted && x.InstallmentReminderEnabled &&
                 (x.InstallmentReminderDayBeforeEnabled || x.InstallmentReminderDueDayEnabled) &&
-                x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
+                x.ProtectedApiKey != null && x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
             .ToListAsync(cancellationToken);
 
         foreach (var setting in settings)
         {
             var installments = await context.BankFinancingInstallments.IgnoreQueryFilters().AsNoTracking()
                 .Where(x => x.TenantId == setting.TenantId && !x.IsDeleted &&
-                    x.BankFinancing.TenantId == setting.TenantId && !x.BankFinancing.IsDeleted &&
+                    x.BankFinancing.TenantId == setting.TenantId && !x.BankFinancing.IsDeleted && !x.BankFinancing.IsClosed &&
                     ((setting.InstallmentReminderDayBeforeEnabled && x.DueDate == today.AddDays(1)) ||
                      (setting.InstallmentReminderDueDayEnabled && x.DueDate == today)))
                 .Select(x => new ReminderInstallment(
-                    x.Id, x.TenantId, x.BankFinancing.Title, x.InstallmentNumber, x.DueDate, x.Amount,
+                    x.Id, x.TenantId, x.BankFinancing.Title, x.InstallmentNumber, x.DueDate, x.Amount + x.LateFeeAmount,
                     x.PaymentAllocations.Where(a => a.TenantId == setting.TenantId && !a.IsDeleted &&
                         !a.BankFinancingPayment.IsDeleted && a.BankFinancingPayment.TenantId == setting.TenantId &&
                         a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
