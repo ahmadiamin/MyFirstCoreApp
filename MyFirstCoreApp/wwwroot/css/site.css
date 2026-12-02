@@ -280,3 +280,38 @@ body.sidebar-collapsed .app-content {
         padding: 15px;
     }
 }
+
+
+/* Keep the menu search field above the mobile sidebar overlay so it remains
+   visible and editable while matching menu items are shown underneath. */
+@media (max-width: 991.98px) {
+    .main-header {
+        position: relative;
+        z-index: 1050 !important;
+    }
+
+    .main-header .navbar-menu-search {
+        position: relative;
+        z-index: 1051;
+        min-width: 0;
+    }
+
+    .main-header .navbar-menu-search input {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        color: #343a40;
+        background-color: #fff;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    html[data-vira-theme="dark"] .main-header .navbar-menu-search input {
+        color: #f1f5f9;
+        background-color: #111a24;
+    }
+
+    .main-sidebar {
+        z-index: 1040;
+    }
+}
