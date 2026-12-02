@@ -460,8 +460,18 @@
                 if (!row) return;
                 $('#EditInstallmentId').val(row.id);
                 $('#EditInstallmentNumber').val(row.number);
-                $('#EditDueDate').val(row.dueDate);
-                $('#EditDueDate').persianDatepicker('setDate', row.dueDate);
+                // مقدار ورودی با فرمت شمسی تنظیم می‌شود؛ setDate باید آرایه [سال، ماه، روز] دریافت کند، نه رشته.
+                var dueDateParts = String(row.dueDate || '').replace(/[۰-۹]/g, function (d) {
+                    return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d);
+                }).replace(/[٠-٩]/g, function (d) {
+                    return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);
+                }).split(/[\/\-]/).map(Number);
+                $('#EditDueDate').val(row.dueDate || '');
+                if (dueDateParts.length === 3 && dueDateParts.every(Number.isFinite) &&
+                    dueDateParts[0] > 0 && dueDateParts[1] >= 1 && dueDateParts[1] <= 12 &&
+                    dueDateParts[2] >= 1 && dueDateParts[2] <= 31) {
+                    $('#EditDueDate').persianDatepicker('setDate', dueDateParts);
+                }
                 $('#EditNotes').val(row.notes || '');
                 function setMoney(displayId, hiddenId, value) {
                     var raw = value == null ? '' : String(value);
