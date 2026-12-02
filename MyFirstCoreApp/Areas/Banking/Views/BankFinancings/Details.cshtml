@@ -397,7 +397,6 @@
                                         <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
                                         <option value="@((int)PaymentMethod.Cash)">نقد</option>
                                         <option value="@((int)PaymentMethod.Card)">کارت به کارت</option>
-                                        <option value="@((int)PaymentMethod.Cheque)">چک پرداختنی</option>
                                         <option value="@((int)PaymentMethod.Pos)">کارتخوان</option>
                                         <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
                                         <option value="@((int)PaymentMethod.Other)">سایر</option>
@@ -414,20 +413,6 @@
                                         @foreach (var account in Model.BankAccountOptions)
                                         {
                                             <option value="@account.Value">@account.Text</option>
-                                        }
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row" id="chequeRow" style="display:none">
-                            <div class="col-12">
-                                <div class="form-group">
-                                    <label for="ChequeId">چک پرداختنی</label>
-                                    <select id="ChequeId" name="ChequeId" class="form-control select2">
-                                        <option value="">-- انتخاب چک --</option>
-                                        @foreach (var cheque in Model.ChequeOptions)
-                                        {
-                                            <option value="@cheque.Value">@cheque.Text</option>
                                         }
                                     </select>
                                 </div>
@@ -649,13 +634,8 @@
             });
 
             function togglePaymentMethod() {
-                var isCheque = $('#PaymentMethod').val() === '@((int)PaymentMethod.Cheque)';
-                $('#chequeRow').toggle(isCheque);
-                $('#bankAccountRow').toggle(!isCheque);
-                $('#BankAccountId').prop('required', !isCheque);
-                $('#ChequeId').prop('required', isCheque);
-                if (isCheque) $('#BankAccountId').val('').trigger('change');
-                else $('#ChequeId').val('').trigger('change');
+                $('#bankAccountRow').show();
+                $('#BankAccountId').prop('required', true);
             }
 
             function setAllocationValue($row, selector, value) {
