@@ -39,8 +39,6 @@ namespace MyFirstCoreApp.Models.ViewModels
         public decimal BankFinancingOutstandingPrincipal { get; set; }
         public int OverdueBankFinancingInstallmentCount { get; set; }
         public decimal OverdueBankFinancingAmount { get; set; }
-        public int PendingBankFinancingPaymentCount { get; set; }
-        public decimal PendingBankFinancingPaymentAmount { get; set; }
         public int ActiveProjectCount { get; set; }
         public int OnHoldProjectCount { get; set; }
         public int CompletedProjectCount { get; set; }
