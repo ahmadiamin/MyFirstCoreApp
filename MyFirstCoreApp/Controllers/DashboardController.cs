@@ -116,12 +116,6 @@ namespace MyFirstCoreApp.Controllers
                     Math.Max(0, x.OriginalPrincipalAmount -
                         (repaidLookup.TryGetValue(x.Id, out var repaid) ? repaid : 0m)));
 
-                model.PendingBankFinancingPaymentCount = await _context.BankFinancingPayments.CountAsync(x =>
-                    x.TenantId == tenantId && x.Status == BankFinancingPaymentStatus.Pending);
-                model.PendingBankFinancingPaymentAmount = await _context.BankFinancingPayments
-                    .Where(x => x.TenantId == tenantId && x.Status == BankFinancingPaymentStatus.Pending)
-                    .SumAsync(x => (decimal?)x.Amount) ?? 0m;
-
                 var overdueInstallments = await _context.BankFinancingInstallments.AsNoTracking()
                     .Where(x => x.TenantId == tenantId && x.BankFinancing.TenantId == tenantId &&
                         !x.BankFinancing.IsClosed && x.DueDate < today)
