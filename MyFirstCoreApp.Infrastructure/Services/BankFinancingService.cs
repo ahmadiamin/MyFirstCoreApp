@@ -370,32 +370,50 @@ public sealed class BankFinancingService : IBankFinancingService
         {
             _ = await GetFinancingAsync(financingId, tenantId);
 
-            var hasActivePayments = await _context.BankFinancingPaymentAllocations.AnyAsync(a =>
-                a.TenantId == tenantId &&
-                a.Installment.BankFinancingId == financingId &&
-                a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled);
+            // پرداخت فعال حتی اگر تخصیص آن Soft Delete شده باشد، سابقه مالی محسوب می‌شود
+            // و نباید با حذف گروهی اقساط از بین برود.
+            var hasActivePayments = await _context.BankFinancingPaymentAllocations
+                .IgnoreQueryFilters()
+                .AnyAsync(a => a.TenantId == tenantId &&
+                    a.Installment.TenantId == tenantId &&
+                    a.Installment.BankFinancingId == financingId &&
+                    !a.BankFinancingPayment.IsDeleted &&
+                    a.BankFinancingPayment.TenantId == tenantId &&
+                    a.BankFinancingPayment.BankFinancingId == financingId &&
+                    a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled);
             if (hasActivePayments)
                 throw new InvalidOperationException("حداقل یکی از اقساط سابقه پرداخت فعال دارد؛ برای جلوگیری از حذف اطلاعات مالی، حذف گروهی اقساط امکان‌پذیر نیست.");
 
-            var cancelledPaymentIds = await _context.BankFinancingPayments.AsNoTracking()
+            // پرداخت‌های لغوشده یا Soft Delete شده را با عبور از Query Filter پیدا می‌کنیم؛
+            // چون تخصیص‌های آن‌ها همچنان FK اقساط را اشغال کرده‌اند.
+            var inactivePaymentIds = await _context.BankFinancingPayments
+                .IgnoreQueryFilters()
+                .AsNoTracking()
                 .Where(p => p.TenantId == tenantId &&
                     p.BankFinancingId == financingId &&
-                    p.Status == BankFinancingPaymentStatus.Cancelled)
+                    (p.IsDeleted || p.Status == BankFinancingPaymentStatus.Cancelled))
                 .Select(p => p.Id)
                 .ToListAsync();
-            if (cancelledPaymentIds.Count > 0)
+
+            if (inactivePaymentIds.Count > 0)
             {
+                // ابتدا تمام تخصیص‌ها (حتی Soft Delete شده) و سپس خود پرداخت‌های
+                // غیر‌فعال را فقط در محدوده همین مستأجر/تسهیلات حذف می‌کنیم.
                 await _context.BankFinancingPaymentAllocations
-                    .Where(a => a.TenantId == tenantId && cancelledPaymentIds.Contains(a.BankFinancingPaymentId))
+                    .IgnoreQueryFilters()
+                    .Where(a => a.TenantId == tenantId &&
+                        inactivePaymentIds.Contains(a.BankFinancingPaymentId))
                     .ExecuteDeleteAsync();
+
                 await _context.BankFinancingPayments
-                    .Where(p => p.TenantId == tenantId && cancelledPaymentIds.Contains(p.Id))
+                    .IgnoreQueryFilters()
+                    .Where(p => p.TenantId == tenantId &&
+                        p.BankFinancingId == financingId &&
+                        inactivePaymentIds.Contains(p.Id))
                     .ExecuteDeleteAsync();
             }
 
-            // اقساط در سایر بخش‌های سیستم soft-delete می‌شوند؛ برای آزاد شدن
-            // ایندکس یکتا باید رکوردهای حذف‌شده قبلی نیز به‌صورت فیزیکی پاک شوند.
-            // IgnoreQueryFilters فقط برای همین حذف محدود است و شرط TenantId حفظ می‌شود.
+            // پس از حذف وابستگی‌های پرداخت‌های غیر‌فعال، اقساط قابل حذف هستند.
             return await _context.BankFinancingInstallments
                 .IgnoreQueryFilters()
                 .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
