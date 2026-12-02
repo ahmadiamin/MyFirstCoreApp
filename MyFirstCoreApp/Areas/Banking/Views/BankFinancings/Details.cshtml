@@ -7,6 +7,8 @@
         id = x.Id, number = x.Number, dueDate = PersianDate.Format(x.DueDate), amount = x.Amount,
         principalAmount = x.PrincipalAmount, interestAmount = x.InterestAmount, lateFeeAmount = x.LateFeeAmount,
         settledAmount = x.SettledAmount, pendingAmount = x.PendingAmount, remainingAmount = x.RemainingAmount,
+        remainingPrincipalAmount = x.RemainingPrincipalAmount, remainingInterestAmount = x.RemainingInterestAmount,
+        remainingLateFeeAmount = x.RemainingLateFeeAmount,
         overdue = x.DueDate < Model.Today && x.RemainingAmount > 0, notes = x.Notes, canModify = x.CanModify
     }).ToList();
     var installmentGridJson = JsonSerializer.Serialize(installmentGridRows);
@@ -279,32 +281,82 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="FinancingId" value="@financing.Id" />
                     <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6">
+                        <div class="alert alert-light border small">
+                            می‌توانی یک قسط را در چند نوبت پرداخت کنی یا در یک پرداخت، چند قسط را با هم تسویه کنی.
+                            مبلغ اضافه بر مانده قسط به‌صورت پیش‌فرض جریمه در نظر گرفته می‌شود و قابل ویرایش است.
+                        </div>
+                        <div id="paymentAllocations">
+                            <div class="payment-allocation-row border rounded p-2 mb-2">
                                 <div class="form-group">
-                                    <label for="InstallmentId">قسط موردنظر</label>
-                                    <select id="InstallmentId" name="InstallmentId" class="form-control select2" required>
+                                    <label>قسط</label>
+                                    <select name="Allocations[0].InstallmentId" class="form-control select2 allocation-installment" required>
                                         <option value="">-- انتخاب قسط --</option>
                                         @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
                                         {
-                                            <option value="@item.Id" data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")</option>
+                                            <option value="@item.Id"
+                                                data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-principal="@item.RemainingPrincipalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-interest="@item.RemainingInterestAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-latefee="@item.RemainingLateFeeAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                                قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")
+                                            </option>
                                         }
                                     </select>
                                 </div>
-                            </div>
-                            <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="PaymentDate">تاریخ پرداخت</label>
-                                    <input id="PaymentDate" name="Date" type="text" value="@PersianDate.Format(Model.Today, persianDigits: true)" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                                    <label>مبلغ تخصیص به این قسط</label>
+                                    <input type="text" class="form-control money-display allocation-amount-display" data-target="allocation-amount-0" inputmode="numeric" dir="ltr" required />
+                                    <input type="hidden" name="Allocations[0].Amount" id="allocation-amount-0" class="allocation-amount" />
                                 </div>
+                                <div class="row">
+                                    <div class="col-4"><label>اصل</label><input type="text" class="form-control money-display allocation-principal-display" data-target="allocation-principal-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].PrincipalAmount" id="allocation-principal-0" class="allocation-principal" value="0" /></div>
+                                    <div class="col-4"><label>سود</label><input type="text" class="form-control money-display allocation-interest-display" data-target="allocation-interest-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].InterestAmount" id="allocation-interest-0" class="allocation-interest" value="0" /></div>
+                                    <div class="col-4"><label>جریمه</label><input type="text" class="form-control money-display allocation-latefee-display" data-target="allocation-latefee-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].LateFeeAmount" id="allocation-latefee-0" class="allocation-latefee" value="0" /></div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2 remove-allocation" style="display:none">حذف این قسط از پرداخت</button>
                             </div>
+                        </div>
+                        <template id="paymentAllocationTemplate">
+                            <div class="payment-allocation-row border rounded p-2 mb-2">
+                                <div class="form-group">
+                                    <label>قسط</label>
+                                    <select class="form-control allocation-installment" required>
+                                        <option value="">-- انتخاب قسط --</option>
+                                        @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
+                                        {
+                                            <option value="@item.Id"
+                                                data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-principal="@item.RemainingPrincipalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-interest="@item.RemainingInterestAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-latefee="@item.RemainingLateFeeAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                                قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>مبلغ تخصیص به این قسط</label>
+                                    <input type="text" class="form-control money-display allocation-amount-display" inputmode="numeric" dir="ltr" required />
+                                    <input type="hidden" class="allocation-amount" />
+                                </div>
+                                <div class="row">
+                                    <div class="col-4"><label>اصل</label><input type="text" class="form-control money-display allocation-principal-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-principal" value="0" /></div>
+                                    <div class="col-4"><label>سود</label><input type="text" class="form-control money-display allocation-interest-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-interest" value="0" /></div>
+                                    <div class="col-4"><label>جریمه</label><input type="text" class="form-control money-display allocation-latefee-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-latefee" value="0" /></div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2 remove-allocation">حذف این قسط از پرداخت</button>
+                            </div>
+                        </template>
+                        <div class="d-flex flex-wrap align-items-center mb-3" style="gap:8px;">
+                            <button type="button" id="addPaymentAllocation" class="btn btn-sm btn-outline-primary"><i class="fa fa-plus"></i> افزودن قسط دیگر</button>
+                            <strong>جمع کل پرداخت: <span id="paymentTotalDisplay">۰</span></strong>
+                            <input id="PaymentAmount" name="Amount" type="hidden" value="0" />
                         </div>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="PaymentAmount_Display">مبلغ پرداخت</label>
-                                    <input id="PaymentAmount_Display" type="text" class="form-control money-display" data-target="PaymentAmount" inputmode="numeric" dir="ltr" required />
-                                    <input id="PaymentAmount" name="Amount" type="hidden" />
+                                    <label for="PaymentDate">تاریخ پرداخت</label>
+                                    <input id="PaymentDate" name="Date" type="text" value="@PersianDate.Format(Model.Today, persianDigits: true)" class="form-control datepicker" autocomplete="off" dir="ltr" required />
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -351,29 +403,6 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="PaymentPrincipal_Display">اصل</label>
-                                    <input id="PaymentPrincipal_Display" type="text" class="form-control money-display" data-target="PaymentPrincipal" value="0" inputmode="numeric" dir="ltr" />
-                                    <input id="PaymentPrincipal" name="PrincipalAmount" type="hidden" value="0" />
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="PaymentInterest_Display">سود</label>
-                                    <input id="PaymentInterest_Display" type="text" class="form-control money-display" data-target="PaymentInterest" value="0" inputmode="numeric" dir="ltr" />
-                                    <input id="PaymentInterest" name="InterestAmount" type="hidden" value="0" />
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="PaymentLateFee_Display">جریمه</label>
-                                    <input id="PaymentLateFee_Display" type="text" class="form-control money-display" data-target="PaymentLateFee" value="0" inputmode="numeric" dir="ltr" />
-                                    <input id="PaymentLateFee" name="LateFeeAmount" type="hidden" value="0" />
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="Reference">شماره مرجع</label>
@@ -388,7 +417,7 @@
                             </div>
                         </div>
                         <div class="alert alert-warning small mb-0">
-                            اگر تفکیک اصل و سود را وارد نکنید، باقیمانده مبلغ پرداخت به‌عنوان کاهش اصل بدهی ثبت می‌شود.
+                            مبلغ اضافه بر مانده قسط به‌صورت پیش‌فرض جریمه است. تفکیک اصل، سود و جریمه برای هر قسط مستقل انجام می‌شود.
                             پرداخت چکی تا زمان پاس‌شدن، قطعی و تسویه‌شده محسوب نمی‌شود.
                         </div>
                     </div>
@@ -573,6 +602,20 @@
 
             $('#installmentForm, #paymentForm, #editInstallmentForm, #generateInstallmentsForm').on('submit', function () {
                 $(this).find('.money-display').each(function () { normalizeMoney($(this)); });
+                if (this.id === 'paymentForm') {
+                    refreshPaymentTotal();
+                    if (Number($('#PaymentAmount').val() || 0) <= 0) {
+                        alert('مبلغ پرداخت را برای حداقل یک قسط وارد کنید.');
+                        return false;
+                    }
+                    var valid = true;
+                    $('#paymentAllocations .payment-allocation-row').each(function () {
+                        var $row=$(this), amount=Number($row.find('.allocation-amount').val()||0);
+                        var classified=Number($row.find('.allocation-principal').val()||0)+Number($row.find('.allocation-interest').val()||0)+Number($row.find('.allocation-latefee').val()||0);
+                        if (!$row.find('.allocation-installment').val() || amount<=0 || classified>amount) valid=false;
+                    });
+                    if(!valid){ alert('برای هر قسط، مبلغ و تفکیک اصل، سود و جریمه را بررسی کنید.'); return false; }
+                }
             });
 
             function togglePaymentMethod() {
@@ -585,13 +628,86 @@
                 else $('#ChequeId').val('').trigger('change');
             }
 
-            // با انتخاب قسط، مبلغ مانده به‌صورت پیش‌فرض در فرم پرداخت قرار می‌گیرد؛ کاربر همچنان می‌تواند آن را تغییر دهد.
-            $('#InstallmentId').on('change', function () {
-                var remaining = $(this).find('option:selected').attr('data-remaining');
-                var amount = remaining == null ? '' : String(remaining);
-                $('#PaymentAmount').val(amount);
-                $('#PaymentAmount_Display').val(amount ? formatNumberWithComma(amount) : '');
+            function setAllocationValue($row, selector, value) {
+                var raw = String(Math.max(0, Math.trunc(Number(value) || 0)));
+                $row.find(selector).val(raw);
+                var displaySelector = selector.replace('allocation-', 'allocation-') + '-display';
+                var className = selector.replace('.', '');
+                var displayClass = '.' + className + '-display';
+                $row.find(displayClass).val(raw === '0' ? '' : formatNumberWithComma(raw));
+            }
+            function refreshPaymentTotal() {
+                var total = 0;
+                $('#paymentAllocations .payment-allocation-row').each(function () {
+                    total += Number($(this).find('.allocation-amount').val() || 0);
+                });
+                $('#PaymentAmount').val(String(total));
+                $('#paymentTotalDisplay').text(formatNumberWithComma(String(total)));
+            }
+            function initializeAllocationRow($row, index) {
+                $row.find('select.allocation-installment').attr('name', 'Allocations[' + index + '].InstallmentId');
+                [['amount','Amount'],['principal','PrincipalAmount'],['interest','InterestAmount'],['latefee','LateFeeAmount']].forEach(function (item) {
+                    var key = item[0], property = item[1];
+                    var $hidden = $row.find('.allocation-' + key);
+                    var id = 'allocation-' + key + '-' + index;
+                    $hidden.attr('id', id).attr('name', 'Allocations[' + index + '].' + property);
+                    $row.find('.allocation-' + key + '-display').attr('data-target', id);
+                });
+                $row.find('select.allocation-installment').select2({dir:'rtl',width:'100%',language:'fa',placeholder:'-- انتخاب قسط --'});
+            }
+            function applyAllocationDefaults($row) {
+                var $option = $row.find('.allocation-installment option:selected');
+                if (!$option.val()) return;
+                var remaining = Number($option.attr('data-remaining') || 0);
+                var principal = Number($option.attr('data-principal') || 0);
+                var interest = Number($option.attr('data-interest') || 0);
+                var lateFee = Number($option.attr('data-latefee') || 0);
+                var amount = remaining;
+                var principalPart = Math.min(amount, principal);
+                var interestPart = Math.min(Math.max(0, amount - principalPart), interest);
+                var feePart = Math.min(Math.max(0, amount - principalPart - interestPart), lateFee);
+                setAllocationValue($row, '.allocation-amount', amount);
+                setAllocationValue($row, '.allocation-principal', principalPart);
+                setAllocationValue($row, '.allocation-interest', interestPart);
+                setAllocationValue($row, '.allocation-latefee', feePart);
+                refreshPaymentTotal();
+            }
+            $('#paymentAllocations .payment-allocation-row').each(function(index){ initializeAllocationRow($(this),index); });
+            $('#addPaymentAllocation').on('click', function () {
+                var index = $('#paymentAllocations .payment-allocation-row').length;
+                var $row = $($('#paymentAllocationTemplate').html());
+                $('#paymentAllocations').append($row);
+                initializeAllocationRow($row,index);
+                $row.find('.remove-allocation').show();
             });
+            $(document).on('click','.remove-allocation',function(){
+                $(this).closest('.payment-allocation-row').remove();
+                $('#paymentAllocations .payment-allocation-row').each(function(index){ initializeAllocationRow($(this),index); });
+                refreshPaymentTotal();
+            });
+            $(document).on('change','.allocation-installment',function(){
+                applyAllocationDefaults($(this).closest('.payment-allocation-row'));
+            });
+            $(document).on('input','.allocation-amount-display',function(){
+                var $row=$(this).closest('.payment-allocation-row');
+                var amount=Number($row.find('.allocation-amount').val()||0);
+                var option=$row.find('.allocation-installment option:selected');
+                if(option.val()){
+                    var remaining=Number(option.attr('data-remaining')||0);
+                    var principal=Number(option.attr('data-principal')||0);
+                    var interest=Number(option.attr('data-interest')||0);
+                    var lateFee=Number(option.attr('data-latefee')||0);
+                    var principalPart=Math.min(amount,principal);
+                    var interestPart=Math.min(Math.max(0,amount-principalPart),interest);
+                    var scheduledFee=Math.min(Math.max(0,amount-principalPart-interestPart),lateFee);
+                    var extra=Math.max(0,amount-remaining);
+                    setAllocationValue($row,'.allocation-principal',principalPart);
+                    setAllocationValue($row,'.allocation-interest',interestPart);
+                    setAllocationValue($row,'.allocation-latefee',Math.max(scheduledFee,extra));
+                }
+                refreshPaymentTotal();
+            });
+            $(document).on('input','.allocation-principal-display,.allocation-interest-display,.allocation-latefee-display',refreshPaymentTotal);
 
             $('#PaymentMethod').on('change', togglePaymentMethod);
             togglePaymentMethod();
