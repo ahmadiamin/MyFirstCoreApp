@@ -336,15 +336,19 @@ public sealed class BankFinancingService : IBankFinancingService
             if (installments.Count != installmentIds.Count)
                 throw new InvalidOperationException("یکی از اقساط انتخاب‌شده معتبر نیست.");
 
-            foreach (var allocation in request.Allocations)
+            // چند ردیف تخصیص به یک قسط نیز به‌صورت تجمیعی کنترل می‌شود.
+            // مبلغ جریمه‌ی جدید می‌تواند باعث شود مبلغ پرداخت از مانده اسمی قسط بیشتر شود؛
+            // اما بخش غیرجریمه‌ای پرداخت نباید از مانده قسط عبور کند.
+            foreach (var group in request.Allocations.GroupBy(a => a.InstallmentId))
             {
-                var installment = installments.Single(i => i.Id == allocation.InstallmentId);
+                var installment = installments.Single(i => i.Id == group.Key);
                 var paid = installment.PaymentAllocations
                     .Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
                         a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending)
                     .Sum(a => a.Amount);
-                if (allocation.Amount > installment.Amount + installment.LateFeeAmount - paid)
-                    throw new InvalidOperationException($"مبلغ تخصیص به قسط {installment.InstallmentNumber} بیشتر از مانده آن است.");
+                var allocatedWithoutNewPenalty = group.Sum(a => a.Amount - a.LateFeeAmount);
+                if (allocatedWithoutNewPenalty > installment.Amount + installment.LateFeeAmount - paid)
+                    throw new InvalidOperationException($"مبلغ تخصیص‌یافته به قسط {installment.InstallmentNumber}، بدون احتساب جریمه، بیشتر از مانده آن است.");
             }
 
             var payment = new BankFinancingPayment
