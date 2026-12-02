@@ -198,7 +198,8 @@ public sealed class BankFinancingsController : Controller
                            : p.Status == BankFinancingPaymentStatus.Settled ? "تسویه‌شده" : "لغوشده",
                     ChequeNumber = p.Cheque != null ? p.Cheque.ChequeNumber : null,
                     InstallmentNumber = p.Allocations.Select(a => a.Installment.InstallmentNumber).FirstOrDefault(),
-                    CanCancel = p.Status == BankFinancingPaymentStatus.Pending
+                    CanDelete = p.Status == BankFinancingPaymentStatus.Pending ||
+                        (p.Status == BankFinancingPaymentStatus.Settled && !p.ChequeId.HasValue)
                 }).ToList()
         };
         return View(model);
@@ -346,14 +347,14 @@ public sealed class BankFinancingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = "BankFinancing.Pay")]
-    public async Task<IActionResult> CancelPayment(int id, int financingId)
+    public async Task<IActionResult> DeletePayment(int id, int financingId)
     {
         var tenantId = _tenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
         try
         {
-            await _service.CancelPendingPaymentAsync(id, tenantId.Value);
-            TempData["Success"] = "پرداخت چکیِ در انتظار لغو شد.";
+            await _service.DeletePaymentAsync(financingId, id, tenantId.Value);
+            TempData["Success"] = "پرداخت حذف شد و اثر آن از مانده قسط و حسابداری برگشت داده شد.";
         }
         catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
         return RedirectToAction(nameof(Details), new { id = financingId });
