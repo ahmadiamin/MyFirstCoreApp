@@ -168,7 +168,7 @@ public sealed class BankFinancingsController : Controller
                     PendingAmount = pending,
                     RemainingAmount = Math.Max(0, i.Amount + i.LateFeeAmount - settled - pending),
                     Notes = i.Notes,
-                    CanModify = allocations.Count == 0 && !entity.IsClosed
+                    CanModify = !allocations.Any(a => a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled) && !entity.IsClosed
                 };
             }).ToList(),
             BankAccountOptions = await GetBankAccountOptionsAsync(tenantId.Value),
