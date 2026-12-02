@@ -90,8 +90,59 @@ namespace MyFirstCoreApp.Controllers
                 ShowFinance = await HasAsync("Report.Ledger"),
                 ShowCheques = await HasAsync("Cheque.View"),
                 ShowInvoices = await HasAsync("Invoice.View"),
-                ShowProjectSummary = await HasAsync("Project.Report.View")
+                ShowProjectSummary = await HasAsync("Project.Report.View"),
+                ShowBankFinancingSummary = await HasAsync("BankFinancing.Report.View")
             };
+
+            if (model.ShowBankFinancingSummary)
+            {
+                var today = _timeProvider.Today();
+                var financings = await _context.BankFinancings.AsNoTracking()
+                    .Where(x => x.TenantId == tenantId)
+                    .Select(x => new { x.Id, x.OriginalPrincipalAmount, x.IsClosed })
+                    .ToListAsync();
+
+                var principalRepayments = await _context.BankFinancingPaymentAllocations.AsNoTracking()
+                    .Where(x => x.TenantId == tenantId &&
+                        x.BankFinancingPayment.TenantId == tenantId &&
+                        x.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                    .GroupBy(x => x.Installment.BankFinancingId)
+                    .Select(g => new { FinancingId = g.Key, Amount = g.Sum(x => x.PrincipalAmount) })
+                    .ToListAsync();
+
+                var repaidLookup = principalRepayments.ToDictionary(x => x.FinancingId, x => x.Amount);
+                model.BankFinancingCount = financings.Count(x => !x.IsClosed);
+                model.BankFinancingOutstandingPrincipal = financings.Sum(x =>
+                    Math.Max(0, x.OriginalPrincipalAmount -
+                        (repaidLookup.TryGetValue(x.Id, out var repaid) ? repaid : 0m)));
+
+                model.PendingBankFinancingPaymentCount = await _context.BankFinancingPayments.CountAsync(x =>
+                    x.TenantId == tenantId && x.Status == BankFinancingPaymentStatus.Pending);
+                model.PendingBankFinancingPaymentAmount = await _context.BankFinancingPayments
+                    .Where(x => x.TenantId == tenantId && x.Status == BankFinancingPaymentStatus.Pending)
+                    .SumAsync(x => (decimal?)x.Amount) ?? 0m;
+
+                var overdueInstallments = await _context.BankFinancingInstallments.AsNoTracking()
+                    .Where(x => x.TenantId == tenantId && x.BankFinancing.TenantId == tenantId &&
+                        !x.BankFinancing.IsClosed && x.DueDate < today)
+                    .Select(x => new
+                    {
+                        x.Amount,
+                        x.LateFeeAmount,
+                        Settled = x.PaymentAllocations
+                            .Where(a => a.TenantId == tenantId &&
+                                a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                            .Sum(a => (decimal?)a.Amount) ?? 0m
+                    })
+                    .ToListAsync();
+
+                var overdueRows = overdueInstallments
+                    .Select(x => new { Remaining = Math.Max(0, x.Amount + x.LateFeeAmount - x.Settled) })
+                    .Where(x => x.Remaining > 0)
+                    .ToList();
+                model.OverdueBankFinancingInstallmentCount = overdueRows.Count;
+                model.OverdueBankFinancingAmount = overdueRows.Sum(x => x.Remaining);
+            }
 
             if (model.ShowProjectSummary)
             {
