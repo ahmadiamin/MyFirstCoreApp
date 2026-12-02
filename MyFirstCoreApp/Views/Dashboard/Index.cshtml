@@ -718,6 +718,159 @@
     </div>
 }
 
+@if (WidgetEnabled("accounting-counters"))
+{
+<!-- شمارنده‌های حسابداری -->
+<div class="dashboard-widget" style="order:@WidgetOrder("accounting-counters");grid-column:span @WidgetSpan("accounting-counters")">
+    <h5><i class="@(WidgetIcon("accounting-counters", "fa fa-chart-column"))"></i> @WidgetTitle("accounting-counters", "شمارنده‌های حسابداری")</h5>
+    <div class="row">
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-primary">
+            <div class="inner">
+                <h3>@Model.ContactCount</h3>
+                <p>طرف حساب‌ها</p>
+            </div>
+            <div class="icon"><i class="fa fa-address-book"></i></div>
+            <a asp-area="Accounting" asp-controller="Contacts" asp-action="Index" class="small-box-footer">
+                مشاهده طرف حساب‌ها <i class="fa fa-arrow-circle-left"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-secondary">
+            <div class="inner">
+                <h3>@Model.ProductCount</h3>
+                <p>کالاها</p>
+            </div>
+            <div class="icon"><i class="fa fa-cube"></i></div>
+            <a asp-area="Inventory" asp-controller="Products" asp-action="Index" class="small-box-footer">
+                مشاهده کالاها <i class="fa fa-arrow-circle-left"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-orange">
+            <div class="inner">
+                <h3>@Model.InvoiceCount</h3>
+                <p>فاکتورها</p>
+            </div>
+            <div class="icon"><i class="fa fa-file-text"></i></div>
+            <a asp-area="Invoicing" asp-controller="Invoices" asp-action="Index" class="small-box-footer">
+                مشاهده فاکتورها <i class="fa fa-arrow-circle-left"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-teal">
+            <div class="inner">
+                <h3>@Model.ChequeCount</h3>
+                <p>چک‌های در انتظار وصول</p>
+            </div>
+            <div class="icon"><i class="fa fa-money"></i></div>
+            <a asp-area="Banking" asp-controller="Cheques" asp-action="Index" class="small-box-footer">
+                مشاهده چک‌ها <i class="fa fa-arrow-circle-left"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+    </div>
+}
+
+@if (Model.ShowSystemStats && WidgetEnabled("system-stats"))
+{
+    <!-- آمار کاربران و دسترسی‌ها (فقط برای دارندگان دسترسی «مشاهده کاربران») -->
+    <div class="dashboard-widget" style="order:@WidgetOrder("system-stats");grid-column:span @WidgetSpan("system-stats")">
+        <h5><i class="@(WidgetIcon("system-stats", "fa fa-users-gear"))"></i> @WidgetTitle("system-stats", "آمار سیستم")</h5>
+        <div class="row">
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-info">
+                <div class="inner">
+                    <h3>@Model.UserCount</h3>
+                    <p>کاربران</p>
+                </div>
+                <div class="icon"><i class="fa fa-users"></i></div>
+                <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="small-box-footer">
+                    مشاهده کاربران <i class="fa fa-arrow-circle-left"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-success">
+                <div class="inner">
+                    <h3>@Model.RoleCount</h3>
+                    <p>نقش‌ها</p>
+                </div>
+                <div class="icon"><i class="fa fa-user"></i></div>
+                <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="small-box-footer">
+                    مشاهده نقش‌ها <i class="fa fa-arrow-circle-left"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-warning">
+                <div class="inner">
+                    <h3>@Model.PermissionCount</h3>
+                    <p>دسترسی‌ها</p>
+                </div>
+                <div class="icon"><i class="fa fa-key"></i></div>
+                <a asp-area="Admin" asp-controller="Permissions" asp-action="Index" class="small-box-footer">
+                    مشاهده دسترسی‌ها <i class="fa fa-arrow-circle-left"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-danger">
+                <div class="inner">
+                    <h3>@Model.MenuCount</h3>
+                    <p>منوها</p>
+                </div>
+                <div class="icon"><i class="fa fa-bars"></i></div>
+                <a asp-area="Admin" asp-controller="Menus" asp-action="Index" class="small-box-footer">
+                    مشاهده منوها <i class="fa fa-arrow-circle-left"></i>
+                </a>
+            </div>
+        </div>
+        @if (Model.ShowSystemSmsBalance)
+        {
+            <div class="col-lg-3 col-6">
+                <div class="small-box bg-success-gradient">
+                    <div class="inner">
+                        @if (Model.SystemSmsBalance?.Success == true)
+                        {
+                            <h3 class="font-weight-bold">
+                                @Model.SystemSmsBalance.BalanceAmount?.ToString("N0")
+                            </h3>
+                            <p>تومان</p>
+                            <strong>
+                                @Model.SystemSmsBalance.BalanceCount?.ToString("N2") عدد
+                            </strong>
+                        }
+                        else
+                        {
+                            <p class="font-weight-bold text-danger">
+                                دریافت اطلاعات اعتبار امکان‌پذیر نیست.
+                            </p>
+                        }
+                    </div>
+                    <div class="icon"><i class="fa fa-comment-sms"></i></div>
+                    <a href="https://farazsms.com" class="small-box-footer" target="_blank">
+                        سامانه پیامک <i class="fa fa-sms"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}
+</div>
+
+
 @section Scripts {
     <script>
         (function () {
@@ -948,155 +1101,3 @@
             })();
     </script>
 }
-
-@if (WidgetEnabled("accounting-counters"))
-{
-<!-- شمارنده‌های حسابداری -->
-<div class="dashboard-widget" style="order:@WidgetOrder("accounting-counters");grid-column:span @WidgetSpan("accounting-counters")">
-    <h5><i class="@(WidgetIcon("accounting-counters", "fa fa-chart-column"))"></i> @WidgetTitle("accounting-counters", "شمارنده‌های حسابداری")</h5>
-    <div class="row">
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-primary">
-            <div class="inner">
-                <h3>@Model.ContactCount</h3>
-                <p>طرف حساب‌ها</p>
-            </div>
-            <div class="icon"><i class="fa fa-address-book"></i></div>
-            <a asp-area="Accounting" asp-controller="Contacts" asp-action="Index" class="small-box-footer">
-                مشاهده طرف حساب‌ها <i class="fa fa-arrow-circle-left"></i>
-            </a>
-        </div>
-    </div>
-
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-secondary">
-            <div class="inner">
-                <h3>@Model.ProductCount</h3>
-                <p>کالاها</p>
-            </div>
-            <div class="icon"><i class="fa fa-cube"></i></div>
-            <a asp-area="Inventory" asp-controller="Products" asp-action="Index" class="small-box-footer">
-                مشاهده کالاها <i class="fa fa-arrow-circle-left"></i>
-            </a>
-        </div>
-    </div>
-
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-orange">
-            <div class="inner">
-                <h3>@Model.InvoiceCount</h3>
-                <p>فاکتورها</p>
-            </div>
-            <div class="icon"><i class="fa fa-file-text"></i></div>
-            <a asp-area="Invoicing" asp-controller="Invoices" asp-action="Index" class="small-box-footer">
-                مشاهده فاکتورها <i class="fa fa-arrow-circle-left"></i>
-            </a>
-        </div>
-    </div>
-
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-teal">
-            <div class="inner">
-                <h3>@Model.ChequeCount</h3>
-                <p>چک‌های در انتظار وصول</p>
-            </div>
-            <div class="icon"><i class="fa fa-money"></i></div>
-            <a asp-area="Banking" asp-controller="Cheques" asp-action="Index" class="small-box-footer">
-                مشاهده چک‌ها <i class="fa fa-arrow-circle-left"></i>
-            </a>
-        </div>
-    </div>
-</div>
-
-    </div>
-}
-
-@if (Model.ShowSystemStats && WidgetEnabled("system-stats"))
-{
-    <!-- آمار کاربران و دسترسی‌ها (فقط برای دارندگان دسترسی «مشاهده کاربران») -->
-    <div class="dashboard-widget" style="order:@WidgetOrder("system-stats");grid-column:span @WidgetSpan("system-stats")">
-        <h5><i class="@(WidgetIcon("system-stats", "fa fa-users-gear"))"></i> @WidgetTitle("system-stats", "آمار سیستم")</h5>
-        <div class="row">
-        <div class="col-lg-3 col-6">
-            <div class="small-box bg-info">
-                <div class="inner">
-                    <h3>@Model.UserCount</h3>
-                    <p>کاربران</p>
-                </div>
-                <div class="icon"><i class="fa fa-users"></i></div>
-                <a asp-area="Admin" asp-controller="Users" asp-action="Index" class="small-box-footer">
-                    مشاهده کاربران <i class="fa fa-arrow-circle-left"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="col-lg-3 col-6">
-            <div class="small-box bg-success">
-                <div class="inner">
-                    <h3>@Model.RoleCount</h3>
-                    <p>نقش‌ها</p>
-                </div>
-                <div class="icon"><i class="fa fa-user"></i></div>
-                <a asp-area="Admin" asp-controller="Roles" asp-action="Index" class="small-box-footer">
-                    مشاهده نقش‌ها <i class="fa fa-arrow-circle-left"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="col-lg-3 col-6">
-            <div class="small-box bg-warning">
-                <div class="inner">
-                    <h3>@Model.PermissionCount</h3>
-                    <p>دسترسی‌ها</p>
-                </div>
-                <div class="icon"><i class="fa fa-key"></i></div>
-                <a asp-area="Admin" asp-controller="Permissions" asp-action="Index" class="small-box-footer">
-                    مشاهده دسترسی‌ها <i class="fa fa-arrow-circle-left"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="col-lg-3 col-6">
-            <div class="small-box bg-danger">
-                <div class="inner">
-                    <h3>@Model.MenuCount</h3>
-                    <p>منوها</p>
-                </div>
-                <div class="icon"><i class="fa fa-bars"></i></div>
-                <a asp-area="Admin" asp-controller="Menus" asp-action="Index" class="small-box-footer">
-                    مشاهده منوها <i class="fa fa-arrow-circle-left"></i>
-                </a>
-            </div>
-        </div>
-        @if (Model.ShowSystemSmsBalance)
-        {
-            <div class="col-lg-3 col-6">
-                <div class="small-box bg-success-gradient">
-                    <div class="inner">
-                        @if (Model.SystemSmsBalance?.Success == true)
-                        {
-                            <h3 class="font-weight-bold">
-                                @Model.SystemSmsBalance.BalanceAmount?.ToString("N0")
-                            </h3>
-                            <p>تومان</p>
-                            <strong>
-                                @Model.SystemSmsBalance.BalanceCount?.ToString("N2") عدد
-                            </strong>
-                        }
-                        else
-                        {
-                            <p class="font-weight-bold text-danger">
-                                دریافت اطلاعات اعتبار امکان‌پذیر نیست.
-                            </p>
-                        }
-                    </div>
-                    <div class="icon"><i class="fa fa-comment-sms"></i></div>
-                    <a href="https://farazsms.com" class="small-box-footer" target="_blank">
-                        سامانه پیامک <i class="fa fa-sms"></i>
-                    </a>
-                </div>
-            </div>
-        }
-    </div>
-}
-</div>
