@@ -167,6 +167,15 @@ public sealed class BankFinancingsController : Controller
                     SettledAmount = settled,
                     PendingAmount = pending,
                     RemainingAmount = Math.Max(0, i.Amount + i.LateFeeAmount - settled - pending),
+                    RemainingPrincipalAmount = Math.Max(0, (i.PrincipalAmount ?? i.Amount) -
+                        allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
+                            a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending).Sum(a => a.PrincipalAmount)),
+                    RemainingInterestAmount = Math.Max(0, (i.InterestAmount ?? 0m) -
+                        allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
+                            a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending).Sum(a => a.InterestAmount)),
+                    RemainingLateFeeAmount = Math.Max(0, i.LateFeeAmount -
+                        allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
+                            a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending).Sum(a => a.LateFeeAmount)),
                     Notes = i.Notes,
                     CanModify = !allocations.Any(a => a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled) && !entity.IsClosed
                 };
@@ -354,17 +363,16 @@ public sealed class BankFinancingsController : Controller
                 ChequeId = model.ChequeId,
                 Reference = model.Reference,
                 Description = model.Description,
-                Allocations = new List<BankFinancingPaymentAllocationRequest>
-                {
-                    new()
+                Allocations = (model.Allocations ?? new List<BankFinancingPaymentAllocationFormViewModel>())
+                    .Where(x => x.InstallmentId > 0 && x.Amount > 0)
+                    .Select(x => new BankFinancingPaymentAllocationRequest
                     {
-                        InstallmentId = model.InstallmentId,
-                        Amount = model.Amount,
-                        PrincipalAmount = model.PrincipalAmount,
-                        InterestAmount = model.InterestAmount,
-                        LateFeeAmount = model.LateFeeAmount
-                    }
-                }
+                        InstallmentId = x.InstallmentId,
+                        Amount = x.Amount,
+                        PrincipalAmount = x.PrincipalAmount,
+                        InterestAmount = x.InterestAmount,
+                        LateFeeAmount = x.LateFeeAmount
+                    }).ToList()
             }, tenantId.Value);
             TempData["Success"] = model.PaymentMethod == PaymentMethod.Cheque
                 ? "پرداخت چکی ثبت شد و تا زمان پاس‌شدن چک در انتظار باقی می‌ماند."
