@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddHttpClient<ISystemSmsService, SystemSmsService>(client =>
             client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHostedService<ChequeReminderHostedService>();
+        services.AddHostedService<BankFinancingInstallmentReminderHostedService>();
         services.AddHttpClient<IFarazSmsBalanceService, FarazSmsBalanceService>();
 
         // Audit + TenantId + حذف نرم در یک نقطه.
