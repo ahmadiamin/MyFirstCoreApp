@@ -207,7 +207,8 @@ public sealed class BankFinancingsController : Controller
                     Status = p.Status == BankFinancingPaymentStatus.Pending ? "در انتظار پاس چک"
                            : p.Status == BankFinancingPaymentStatus.Settled ? "تسویه‌شده" : "لغوشده",
                     ChequeNumber = p.Cheque != null ? p.Cheque.ChequeNumber : null,
-                    InstallmentNumber = p.Allocations.Select(a => a.Installment.InstallmentNumber).FirstOrDefault(),
+                    InstallmentNumber = string.Join("، ", p.Allocations.Select(a => a.Installment.InstallmentNumber)
+                        .Distinct().OrderBy(n => n).Select(n => $"قسط {n}")),
                     CanDelete = p.Status == BankFinancingPaymentStatus.Pending ||
                         (p.Status == BankFinancingPaymentStatus.Settled && !p.ChequeId.HasValue)
                 }).ToList()
