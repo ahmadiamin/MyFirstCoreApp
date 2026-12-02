@@ -6,6 +6,7 @@ using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Domain.Entities.Attachments;
 using MyFirstCoreApp.Domain.Entities.Banking;
 using MyFirstCoreApp.Domain.Entities.Contacts;
+using MyFirstCoreApp.Domain.Entities.Dashboard;
 using MyFirstCoreApp.Domain.Entities.Identity;
 using MyFirstCoreApp.Domain.Entities.Inventory;
 using MyFirstCoreApp.Domain.Entities.Invoicing;
@@ -35,6 +36,8 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
 
         // Tenancy
         public DbSet<Tenant> Tenants { get; set; }
+        public DbSet<DashboardWidgetDefinition> DashboardWidgetDefinitions { get; set; }
+        public DbSet<TenantDashboardWidget> TenantDashboardWidgets { get; set; }
         public DbSet<UserTenant> UserTenants { get; set; }
         public DbSet<TenantSmsSetting> TenantSmsSettings { get; set; }
         public DbSet<SystemSmsSetting> SystemSmsSettings { get; set; }
@@ -172,6 +175,13 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
             builder.Entity<Permission>()
                 .HasIndex(x => x.Name)
                 .IsUnique();
+
+            builder.Entity<DashboardWidgetDefinition>().HasIndex(x => x.Key).IsUnique();
+            builder.Entity<TenantDashboardWidget>()
+                .HasOne(x => x.WidgetDefinition).WithMany(x => x.TenantWidgets)
+                .HasForeignKey(x => x.WidgetDefinitionId).OnDelete(DeleteBehavior.Restrict);
+            builder.Entity<TenantDashboardWidget>()
+                .HasIndex(x => new { x.TenantId, x.WidgetDefinitionId }).IsUnique();
 
             builder.Entity<Menu>()
                 .HasOne(x => x.Parent)

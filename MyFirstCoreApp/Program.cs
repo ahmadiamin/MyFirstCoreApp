@@ -202,6 +202,7 @@ try
 
             // منوهای مدیریت شرکت (کارکنان، سمت‌ها، دفترچه‌ی تلفن)؛ idempotent
             await CompanyMenuSeeder.SeedAsync(context);
+            await DashboardWidgetSeeder.SeedAsync(context);
         }
         catch (Exception ex)
         {

@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Domain.Entities.Identity;
+using MyFirstCoreApp.Domain.Entities.Dashboard;
+using MyFirstCoreApp.Infrastructure.Persistence.Seed;
 using MyFirstCoreApp.Domain.Enums;
 using MyFirstCoreApp.Infrastructure.Persistence;
 using MyFirstCoreApp.Models.ViewModels;
@@ -75,6 +77,18 @@ namespace MyFirstCoreApp.Controllers
 
             var tenantId = int.Parse(tenantIdClaim);
 
+            await DashboardWidgetSeeder.EnsureTenantAsync(_context, tenantId);
+            var widgetSettings = await _context.TenantDashboardWidgets.AsNoTracking()
+                .Where(x => x.TenantId == tenantId && x.IsEnabled && x.WidgetDefinition.IsActive)
+                .Select(x => new DashboardWidgetSettingItem
+                {
+                    Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.TitleOverride ?? x.WidgetDefinition.Title,
+                    TitleOverride = x.TitleOverride, Icon = x.IconOverride ?? x.WidgetDefinition.Icon,
+                    IconOverride = x.IconOverride, OutputType = x.OutputTypeOverride ?? x.WidgetDefinition.OutputType,
+                    Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled,
+                    RequiredPermission = x.WidgetDefinition.RequiredPermission
+                }).ToListAsync();
+
             // اطلاعات Tenant
             var tenant = await _tenantService.GetByIdAsync(tenantId);
             var isOwner = await _tenantService.IsUserOwnerAsync(tenantId, userId);
@@ -93,6 +107,17 @@ namespace MyFirstCoreApp.Controllers
                 ShowProjectSummary = await HasAsync("Project.Report.View"),
                 ShowBankFinancingSummary = await HasAsync("BankFinancing.Report.View")
             };
+
+            model.Widgets = widgetSettings.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
+            model.ShowSystemStats = model.ShowSystemStats && model.Widgets.ContainsKey("system-stats");
+            model.ShowFinance = model.ShowFinance && (model.Widgets.ContainsKey("finance-summary") ||
+                model.Widgets.ContainsKey("balances-summary") || model.Widgets.ContainsKey("monthly-flow"));
+            model.ShowCheques = model.ShowCheques && (model.Widgets.ContainsKey("cheques-summary") ||
+                model.Widgets.ContainsKey("cheques-due") || model.Widgets.ContainsKey("monthly-obligations"));
+            model.ShowInvoices = model.ShowInvoices && model.Widgets.ContainsKey("invoices-summary");
+            model.ShowProjectSummary = model.ShowProjectSummary && model.Widgets.ContainsKey("projects-summary");
+            model.ShowBankFinancingSummary = model.ShowBankFinancingSummary &&
+                (model.Widgets.ContainsKey("bank-financing-summary") || model.Widgets.ContainsKey("monthly-obligations"));
 
             if (model.ShowBankFinancingSummary)
             {
@@ -333,6 +358,66 @@ namespace MyFirstCoreApp.Controllers
 
             return View(model);
         }
+
+
+        [HttpGet]
+        public async Task<IActionResult> Configure()
+        {
+            var tenantId = GetCurrentTenantId();
+            if (tenantId == null) return Forbid();
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId) || !await _tenantService.IsUserOwnerAsync(tenantId.Value, userId))
+                return Forbid();
+
+            await DashboardWidgetSeeder.EnsureTenantAsync(_context, tenantId.Value);
+            var model = new DashboardConfigureViewModel
+            {
+                Widgets = await _context.TenantDashboardWidgets
+                    .Where(x => x.TenantId == tenantId.Value && x.WidgetDefinition.IsActive)
+                    .OrderBy(x => x.SortOrder)
+                    .Select(x => new DashboardWidgetSettingItem
+                    {
+                        Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.WidgetDefinition.Title,
+                        TitleOverride = x.TitleOverride, Icon = x.WidgetDefinition.Icon,
+                        IconOverride = x.IconOverride, OutputType = x.WidgetDefinition.OutputType,
+                        Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled,
+                        RequiredPermission = x.WidgetDefinition.RequiredPermission
+                    }).ToListAsync()
+            };
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Configure(DashboardConfigureViewModel model)
+        {
+            var tenantId = GetCurrentTenantId();
+            if (tenantId == null) return Forbid();
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId) || !await _tenantService.IsUserOwnerAsync(tenantId.Value, userId))
+                return Forbid();
+
+            var rows = await _context.TenantDashboardWidgets
+                .Where(x => x.TenantId == tenantId.Value).ToListAsync();
+            foreach (var item in model.Widgets ?? new List<DashboardWidgetSettingItem>())
+            {
+                var row = rows.FirstOrDefault(x => x.Id == item.Id);
+                if (row == null) continue;
+                if (item.Size is not ("sm" or "md" or "lg" or "full"))
+                    return BadRequest("اندازه ویجت معتبر نیست.");
+                row.IsEnabled = item.IsEnabled;
+                row.TitleOverride = string.IsNullOrWhiteSpace(item.TitleOverride) ? null : item.TitleOverride.Trim();
+                row.IconOverride = string.IsNullOrWhiteSpace(item.IconOverride) ? null : item.IconOverride.Trim();
+                row.Size = item.Size;
+                row.SortOrder = item.SortOrder;
+            }
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "چیدمان داشبورد شرکت ذخیره شد.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private int? GetCurrentTenantId()
+            => int.TryParse(User.FindFirst("TenantId")?.Value, out var tenantId) ? tenantId : null;
 
         [HttpGet]
         public async Task<IActionResult> MonthlyObligations(string monthKey)

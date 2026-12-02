@@ -6,6 +6,7 @@ namespace MyFirstCoreApp.Models.ViewModels
 {
     public class DashboardViewModel
     {
+        public Dictionary<string, DashboardWidgetSettingItem> Widgets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         // ---------- اطلاعات شرکت ----------
         public string TenantName { get; set; } = string.Empty;
         public string? TenantLegalName { get; set; }
