@@ -394,6 +394,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
 
                 // Bank financing
                 new Permission { Name = "BankFinancing.View", DisplayName = "مشاهده تسهیلات بانکی", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Report.View", DisplayName = "مشاهده گزارش تسهیلات بانکی", GroupName = "Reports", IsActive = true },
                 new Permission { Name = "BankFinancing.Create", DisplayName = "ثبت تسهیلات بانکی", GroupName = "Banking", IsActive = true },
                 new Permission { Name = "BankFinancing.Edit", DisplayName = "مدیریت اقساط تسهیلات", GroupName = "Banking", IsActive = true },
                 new Permission { Name = "BankFinancing.Pay", DisplayName = "ثبت و لغو پرداخت اقساط", GroupName = "Banking", IsActive = true },
@@ -664,6 +665,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "گزارش فاکتورها", Url = "/Accounting/Reports/Invoices", Icon = "fa-solid fa-file-invoice-dollar", Permission = "Report.Invoice", ParentId = reportsParent.Id, SortOrder = 4, IsActive = true },
                 new Menu { Title = "گزارش بدهکاران",   Url = "/Accounting/Reports/Debtors",   Icon = "fa-solid fa-arrow-down", Permission = "Report.Debtors", ParentId = reportsParent.Id, SortOrder = 5, IsActive = true },
                 new Menu { Title = "گزارش بستانکاران", Url = "/Accounting/Reports/Creditors", Icon = "fa-solid fa-arrow-up",   Permission = "Report.Debtors", ParentId = reportsParent.Id, SortOrder = 6, IsActive = true },
+                new Menu { Title = "گزارش تسهیلات بانکی", Url = "/Banking/BankFinancingReports", Icon = "fa-solid fa-landmark", Permission = "BankFinancing.Report.View", ParentId = reportsParent.Id, SortOrder = 7, IsActive = true },
                 
                 // فاکتورها
                 new Menu { Title = "پیش‌فاکتورها", Url = "/Invoicing/Invoices?invoiceType=1", Icon = "fa-solid fa-file-pen", Permission = "Invoice.View", ParentId = invoicingParent.Id, SortOrder = 1, IsActive = true },
