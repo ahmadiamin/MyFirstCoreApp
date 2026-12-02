@@ -138,7 +138,7 @@ namespace MyFirstCoreApp.Controllers
                 model.OverdueBankFinancingAmount = overdueRows.Sum(x => x.Remaining);
             }
 
-            // پیش‌بینی تعهدات ماهانه: فقط مانده اقساط و چک‌های پرداختنیِ تسویه‌نشده
+            // تعهدات ماهانه: مانده تمام اقساط و چک‌های تسویه‌نشده در ماه جاری و ۱۱ ماه بعد، حتی اگر سررسیدشان گذشته باشد.
             if (model.ShowBankFinancingSummary || model.ShowCheques)
             {
                 var today = _timeProvider.Today();
@@ -164,7 +164,7 @@ namespace MyFirstCoreApp.Controllers
                         .Where(x => x.TenantId == tenantId &&
                             x.BankFinancing.TenantId == tenantId &&
                             !x.BankFinancing.IsClosed &&
-                            x.DueDate >= today && x.DueDate < endExclusive)
+                            x.DueDate >= firstMonth && x.DueDate < endExclusive)
                         .Select(x => new
                         {
                             x.DueDate,
@@ -210,7 +210,7 @@ namespace MyFirstCoreApp.Controllers
                             (x.Status == ChequeStatus.InProgress ||
                              x.Status == ChequeStatus.RePresented ||
                              x.Status == ChequeStatus.Bounced) &&
-                            x.DueDate >= today && x.DueDate < endExclusive)
+                            x.DueDate >= firstMonth && x.DueDate < endExclusive)
                         .Select(x => new { x.DueDate, x.Amount })
                         .ToListAsync();
 
