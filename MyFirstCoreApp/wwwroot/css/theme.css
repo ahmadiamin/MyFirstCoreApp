@@ -240,3 +240,49 @@ body .nav-sidebar .nav-link.active {
 body .main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
     background-color: var(--vira-accent);
 }
+
+
+/* The appearance panel is positioned against its trigger, not Bootstrap's
+   navbar dropdown flow. This keeps it on-screen in RTL and on mobile. */
+.theme-settings-menu {
+    position: fixed;
+    z-index: 2000;
+    top: 60px;
+    right: 12px;
+    width: 320px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+    padding: 16px;
+    margin: 0;
+    color: #343a40;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,.12);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.22);
+    direction: rtl;
+}
+
+.theme-settings-menu[hidden] {
+    display: none !important;
+}
+
+html[data-vira-theme="dark"] .theme-settings-menu {
+    color: #e5e7eb;
+    background: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .theme-settings-menu .form-control {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+@media (max-width: 575.98px) {
+    .theme-settings-menu {
+        width: min(320px, calc(100vw - 24px));
+        max-height: calc(100vh - 76px);
+        padding: 13px;
+    }
+}
