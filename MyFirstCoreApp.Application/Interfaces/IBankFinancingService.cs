@@ -11,6 +11,7 @@ public interface IBankFinancingService
     Task<int> GenerateInstallmentsAsync(int financingId, int sourceInstallmentId, int count, int intervalMonths, int tenantId);
     Task UpdateInstallmentAsync(int financingId, int installmentId, AddBankFinancingInstallmentRequest request, int tenantId);
     Task DeleteInstallmentAsync(int financingId, int installmentId, int tenantId);
+    Task<int> DeleteAllInstallmentsAsync(int financingId, int tenantId);
     Task DeleteFinancingAsync(int financingId, int tenantId);
     Task<BankFinancingPayment> RegisterPaymentAsync(int financingId, RegisterBankFinancingPaymentRequest request, int tenantId);
     Task DeletePaymentAsync(int financingId, int paymentId, int tenantId);
