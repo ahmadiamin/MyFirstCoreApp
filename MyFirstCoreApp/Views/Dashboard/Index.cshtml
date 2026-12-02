@@ -618,7 +618,7 @@
         <script>
             (function () {
                 const url = '@Url.Action("MonthlyObligations", "Dashboard")';
-                const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations));
+                const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations.Select(x => new { monthKey = x.MonthKey, monthLabel = x.MonthLabel, installmentAmount = x.InstallmentAmount, installmentCount = x.InstallmentCount, chequeAmount = x.ChequeAmount, chequeCount = x.ChequeCount })));
                 const showInstallments = @Model.ShowBankFinancingSummary.ToString().ToLowerInvariant();
                 const showCheques = @Model.ShowCheques.ToString().ToLowerInvariant();
                 let monthlyGridApi = null;
@@ -732,8 +732,6 @@
                 }
                 function openMonth(monthKey, monthLabel) {
                     document.getElementById('monthlyObligationTitle').textContent = 'تعهدات ' + monthLabel;
-                    document.getElementById('monthlyInstallmentsGrid').innerHTML = '';
-                    document.getElementById('monthlyChequesGrid').innerHTML = '';
                     document.getElementById('mobileMonthlyInstallments').replaceChildren();
                     document.getElementById('mobileMonthlyCheques').replaceChildren();
                     $('#monthlyObligationModal').modal('show');
