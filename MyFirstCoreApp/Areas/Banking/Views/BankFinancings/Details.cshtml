@@ -465,7 +465,7 @@
                     return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit));
                 }).replace(/-/g, '/').split('/').map(Number);
                 if (dueDateParts.length === 3 && dueDateParts.every(Number.isFinite)) {
-                    var dueDateTimestamp = new persianDate([dueDateParts[0], dueDateParts[1], dueDateParts[2]]).valueOf();
+                    var dueDateTimestamp = new persianDate([dueDateParts[0], dueDateParts[1], dueDateParts[2]]).toCalendar('persian').toLeapYearMode('algorithmic').valueOf();
                     $('#EditDueDate').persianDatepicker('setDate', dueDateTimestamp);
                 } else {
                     $('#EditDueDate').val(row.dueDate || '');
