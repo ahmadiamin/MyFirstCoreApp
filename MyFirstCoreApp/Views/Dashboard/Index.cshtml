@@ -571,13 +571,22 @@
 
 @if (Model.MonthlyObligations.Any() && (Model.ShowBankFinancingSummary || Model.ShowCheques))
 {
+    <style>
+        .monthly-obligations-container { max-width: 100%; min-width: 0; overflow-x: hidden; }
+        #mobileMonthlyObligations .card, #monthlyObligationModal .card { max-width: 100%; min-width: 0; }
+        #mobileMonthlyObligations strong, #monthlyObligationModal strong { overflow-wrap: anywhere; word-break: break-word; }
+        @@media (max-width: 767.98px) {
+            #monthlyObligationModal .modal-dialog { max-width: calc(100vw - 1rem); margin: .5rem; }
+            #monthlyObligationModal .modal-content, #monthlyObligationModal .modal-body { overflow-x: hidden; }
+        }
+    </style>
     <div class="row">
         <div class="col-12">
             <div class="card card-outline card-info">
                 <div class="card-header">
                     <h3 class="card-title"><i class="fa fa-calendar-alt"></i> تعهدات ماهانه</h3>
                 </div>
-                <div class="card-body">
+                <div class="card-body monthly-obligations-container">
                     <!-- دسکتاپ: AG Grid -->
                     <div id="monthlyObligationsGrid" class="ag-theme-alpine d-none d-md-block" style="height: 430px; width: 100%;"></div>
                     <!-- موبایل: کارت‌های واکنش‌گرا، بدون اسکرول افقی -->
@@ -598,7 +607,7 @@
                     <h5 class="modal-title" id="monthlyObligationTitle">جزئیات تعهدات ماهانه</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
                 </div>
-                <div class="modal-body" id="monthlyObligationBody">
+                <div class="modal-body monthly-obligations-container" id="monthlyObligationBody">
                     <section>
                         <h6 class="font-weight-bold">اقساط تسهیلات</h6>
                         <div id="monthlyInstallmentsGrid" class="ag-theme-alpine d-none d-md-block" style="height: 260px; width: 100%;"></div>
@@ -618,7 +627,7 @@
         <script>
             (function () {
                 const url = '@Url.Action("MonthlyObligations", "Dashboard")';
-                const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations.Select(x => new { monthKey = x.MonthKey, monthLabel = x.MonthLabel, installmentAmount = x.InstallmentAmount, installmentCount = x.InstallmentCount, chequeAmount = x.ChequeAmount, chequeCount = x.ChequeCount })));
+                const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations.Select(x => new { monthKey = x.MonthKey, monthLabel = x.MonthLabel, installmentPaidAmount = x.InstallmentPaidAmount, installmentAmount = x.InstallmentAmount, installmentCount = x.InstallmentCount, chequeAmount = x.ChequeAmount, chequeCount = x.ChequeCount })));
                 const showInstallments = @Model.ShowBankFinancingSummary.ToString().ToLowerInvariant();
                 const showCheques = @Model.ShowCheques.ToString().ToLowerInvariant();
                 let monthlyGridApi = null;
@@ -687,6 +696,13 @@
                             value.textContent = money(month.installmentAmount);
                             row.appendChild(value);
                             body.appendChild(row);
+                            const paidRow = document.createElement('div');
+                            paidRow.className = 'd-flex justify-content-between py-1';
+                            paidRow.innerHTML = '<span class="text-muted small">پرداخت‌شده اقساط</span>';
+                            const paidValue = document.createElement('strong');
+                            paidValue.textContent = money(month.installmentPaidAmount);
+                            paidRow.appendChild(paidValue);
+                            body.appendChild(paidRow);
                         }
                         if (showCheques) {
                             const row = document.createElement('div');
@@ -748,7 +764,7 @@
                             installments.forEach(item => addMobileCard(
                                 document.getElementById('mobileMonthlyInstallments'),
                                 item.title + ' - قسط ' + item.number,
-                                [['سررسید', item.dueDate], ['مانده قسط', money(item.amount)]]
+                                [['سررسید', item.dueDate], ['مبلغ قسط', money(item.totalAmount)], ['پرداخت‌شده', money(item.paidAmount)], ['مانده قسط', money(item.remainingAmount)]]
                             ));
                             cheques.forEach(item => addMobileCard(
                                 document.getElementById('mobileMonthlyCheques'),
@@ -786,7 +802,8 @@
                         { field: 'monthLabel', headerName: 'ماه سررسید', minWidth: 110 },
                         ...(showInstallments ? [
                             { field: 'installmentCount', headerName: 'تعداد قسط', maxWidth: 100, valueFormatter: p => money(p.value) },
-                            { field: 'installmentAmount', headerName: 'مبلغ اقساط', minWidth: 130, valueFormatter: p => money(p.value) }
+                            { field: 'installmentPaidAmount', headerName: 'پرداخت‌شده اقساط', minWidth: 140, valueFormatter: p => money(p.value) },
+                            { field: 'installmentAmount', headerName: 'مانده اقساط', minWidth: 130, valueFormatter: p => money(p.value) }
                         ] : []),
                         ...(showCheques ? [
                             { field: 'chequeCount', headerName: 'تعداد چک', maxWidth: 100, valueFormatter: p => money(p.value) },
@@ -815,7 +832,9 @@
                         { field: 'title', headerName: 'تسهیلات', minWidth: 150 },
                         { field: 'number', headerName: 'قسط', maxWidth: 80, valueFormatter: p => 'قسط ' + money(p.value) },
                         { field: 'dueDate', headerName: 'سررسید', minWidth: 105 },
-                        { field: 'amount', headerName: 'مانده قسط', minWidth: 120, valueFormatter: p => money(p.value) }
+                        { field: 'totalAmount', headerName: 'مبلغ قسط', minWidth: 120, valueFormatter: p => money(p.value) },
+                        { field: 'paidAmount', headerName: 'پرداخت‌شده', minWidth: 120, valueFormatter: p => money(p.value) },
+                        { field: 'remainingAmount', headerName: 'مانده قسط', minWidth: 120, valueFormatter: p => money(p.value) }
                     ]);
                     chequeGridApi = createGrid('monthlyChequesGrid', [
                         { field: 'number', headerName: 'شماره چک', minWidth: 100 },
