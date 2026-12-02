@@ -238,7 +238,7 @@ html[data-vira-theme="light"] .ag-theme-alpine-dark {
     --ag-row-hover-color: rgba(var(--vira-accent-rgb), .08);
     --ag-selected-row-background-color: rgba(var(--vira-accent-rgb), .16);
     --ag-range-selection-background-color: rgba(var(--vira-accent-rgb), .18);
-    --ag-range-selection-background-color-2: rgba(var(--vira-accent-rgb), .ಾಗ26);
+    --ag-range-selection-background-color-2: rgba(var(--vira-accent-rgb), .26);
     --ag-border-color: #dee2e6;
     --ag-secondary-border-color: #e9ecef;
     --ag-input-focus-border-color: var(--vira-accent);
