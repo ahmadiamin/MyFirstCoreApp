@@ -1,0 +1,743 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingDetailsViewModel
+@using MyFirstCoreApp.Domain.Enums
+@using MyFirstCoreApp.Application.Common.Utilities
+@using System.Text.Json
+@{
+    var installmentGridRows = Model.Installments.Select(x => new {
+        id = x.Id, number = x.Number, dueDate = PersianDate.Format(x.DueDate), amount = x.Amount,
+        principalAmount = x.PrincipalAmount, interestAmount = x.InterestAmount, lateFeeAmount = x.LateFeeAmount,
+        settledAmount = x.SettledAmount, pendingAmount = x.PendingAmount, remainingAmount = x.RemainingAmount,
+        remainingPrincipalAmount = x.RemainingPrincipalAmount, remainingInterestAmount = x.RemainingInterestAmount,
+        remainingLateFeeAmount = x.RemainingLateFeeAmount,
+        overdue = x.DueDate < Model.Today && x.RemainingAmount > 0, notes = x.Notes, canModify = x.CanModify
+    }).ToList();
+    var installmentGridJson = JsonSerializer.Serialize(installmentGridRows);
+    var paymentGridRows = Model.Payments.Select(x => new {
+        id = x.Id, date = PersianDate.Format(x.Date), installmentNumber = x.InstallmentNumber,
+        method = x.Method, chequeNumber = x.ChequeNumber ?? "—", amount = x.Amount,
+        status = x.Status, canDelete = x.CanDelete
+    }).ToList();
+    var paymentGridJson = JsonSerializer.Serialize(paymentGridRows);
+    ViewData["Title"] = "جزئیات تسهیلات";
+    var financing = Model.Entity;
+    var settledPrincipal = Model.Payments.Where(x => x.Status == "تسویه‌شده").Sum(x => x.Amount);
+    var installmentTotal = Model.Installments.Sum(x => x.Amount + x.LateFeeAmount);
+    var settledTotal = Model.Installments.Sum(x => x.SettledAmount);
+    var pendingTotal = Model.Installments.Sum(x => x.PendingAmount);
+    var remainingTotal = Model.Installments.Sum(x => x.RemainingAmount);
+}
+<div class="card card-info">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-building-columns ml-1"></i> @financing.Title</h3>
+        <div class="card-tools">
+            @if (financing.IsClosed)
+            {
+                <span class="badge badge-secondary">قرارداد بسته شده</span>
+            }
+            else
+            {
+                <span class="badge badge-success">قرارداد فعال</span>
+            }
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @TempData["Success"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                @TempData["Error"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        <div class="row">
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">شماره قرارداد</small><strong>@(financing.ContractNumber ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">بانک / طرف حساب</small><strong>@(financing.BankContact?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تاریخ قرارداد</small><strong>@PersianDate.Format(financing.ContractDate)</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تاریخ دریافت وجه</small><strong>@(financing.DisbursementDate.HasValue ? PersianDate.Format(financing.DisbursementDate.Value) : "—")</strong></div>
+        </div>
+        <hr />
+        <div class="row">
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">اصل تسهیلات</small><strong class="persian-number-comma">@financing.OriginalPrincipalAmount.ToString("N0")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">حساب دریافت وجه</small><strong>@(financing.DisbursementAccount?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">حساب بدهی</small><strong>@(financing.LiabilityAccount?.Name ?? "—")</strong></div>
+            <div class="col-md-3 mb-3"><small class="text-muted d-block">تعداد اقساط ثبت‌شده</small><strong class="persian-number">@Model.Installments.Count</strong></div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(financing.Description))
+        {
+            <hr /><div><strong>توضیحات:</strong> @financing.Description</div>
+        }
+        @if (financing.DisbursementTransactionId.HasValue)
+        {
+            <div class="mt-3">
+                <a asp-area="Accounting" asp-controller="Transactions" asp-action="Details" asp-route-id="@financing.DisbursementTransactionId" class="btn btn-sm btn-outline-info">
+                    <i class="fa-solid fa-file-invoice"></i> مشاهده سند دریافت تسهیلات
+                </a>
+            </div>
+        }
+    </div>
+    <div class="card-body border-top">
+        <h5>حساب‌های هزینه تسهیلات</h5>
+        <form asp-action="UpdateExpenseAccounts" method="post" class="row align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="financingId" value="@financing.Id" />
+            <div class="col-md-5 form-group">
+                <label for="InterestExpenseAccountId">حساب هزینه سود</label>
+                <select id="InterestExpenseAccountId" name="interestExpenseAccountId" class="form-control select2">
+                    <option value="">-- انتخاب نشده --</option>
+                    @foreach (var account in Model.ExpenseAccountOptions)
+                    {
+                        <option value="@account.Value" selected="@(financing.InterestExpenseAccountId?.ToString() == account.Value)">@account.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5 form-group">
+                <label for="LateFeeExpenseAccountId">حساب هزینه جریمه (اختیاری)</label>
+                <select id="LateFeeExpenseAccountId" name="lateFeeExpenseAccountId" class="form-control select2">
+                    <option value="">-- استفاده از حساب هزینه سود --</option>
+                    @foreach (var account in Model.ExpenseAccountOptions)
+                    {
+                        <option value="@account.Value" selected="@(financing.LateFeeExpenseAccountId?.ToString() == account.Value)">@account.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 form-group">
+                <button type="submit" class="btn btn-primary btn-block">ذخیره حساب‌ها</button>
+            </div>
+        </form>
+        <small class="text-muted">تغییر این حساب‌ها نیازی به ویرایش یا حذف اقساط ندارد.</small>
+    </div>
+    <div class="card-footer">
+        <a asp-action="Index" class="btn btn-secondary"><i class="fa-solid fa-arrow-right"></i> بازگشت به فهرست</a>
+        @if (Model.Installments.Count == 0 && Model.Payments.Count == 0)
+        {
+            <form asp-action="DeleteFinancing" method="post" class="d-inline" onsubmit="return confirm('این تسهیلات حذف شود؟ سند دریافت آن نیز از حسابداری حذف نرم خواهد شد.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@financing.Id" />
+                <button type="submit" class="btn btn-outline-danger"><i class="fa-solid fa-trash"></i> حذف تسهیلات</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@installmentTotal.ToString("N0")</h5><p>جمع مبلغ اقساط و جرایم</p></div><div class="icon"><i class="fa-solid fa-list-ol"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@settledTotal.ToString("N0")</h5><p>مبلغ تسویه‌شده</p></div><div class="icon"><i class="fa-solid fa-circle-check"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@pendingTotal.ToString("N0")</h5><p>پرداخت‌های در انتظار پاس</p></div><div class="icon"><i class="fa-solid fa-hourglass-half"></i></div></div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="small-box bg-light"><div class="inner"><h5 class="persian-number-comma">@remainingTotal.ToString("N0")</h5><p>مانده اقساط ثبت‌شده</p></div><div class="icon"><i class="fa-solid fa-wallet"></i></div></div>
+    </div>
+</div>
+
+<div class="card card-primary">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center" style="gap:8px;">
+        <h3 class="card-title mb-0"><i class="fa-solid fa-calendar-days ml-1"></i> جدول اقساط اعلام‌شده توسط بانک</h3>
+        @if (Model.Installments.Count > 0)
+        {
+            <form asp-action="DeleteAllInstallments" method="post" class="mb-0"
+                  onsubmit="return confirm('تمام اقساط ثبت‌شده این تسهیلات حذف شوند؟ این عملیات قابل بازگشت نیست.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="financingId" value="@financing.Id" />
+                <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="fa-solid fa-trash ml-1"></i> حذف همه اقساط
+                </button>
+            </form>
+        }
+    </div>
+    <div class="card-body">
+        <div id="bankFinancingInstallmentsGrid" class="ag-theme-alpine d-none d-md-block" style="height:430px;width:100%;"></div>
+        <div id="mobileBankFinancingInstallments" class="d-md-none"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="editInstallmentModal" tabindex="-1" role="dialog" aria-labelledby="editInstallmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form asp-action="UpdateInstallment" method="post" id="editInstallmentForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="FinancingId" value="@financing.Id" />
+                <input type="hidden" name="InstallmentId" id="EditInstallmentId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editInstallmentModalLabel">ویرایش قسط</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="EditInstallmentNumber">شماره قسط</label>
+                        <input id="EditInstallmentNumber" name="InstallmentNumber" type="number" min="1" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="EditDueDate">تاریخ سررسید</label>
+                        <input id="EditDueDate" name="DueDate" type="text" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="EditAmountDisplay">مبلغ کل قسط</label>
+                        <input id="EditAmountDisplay" type="text" class="form-control money-display" data-target="EditAmount" inputmode="numeric" dir="ltr" required />
+                        <input id="EditAmount" name="Amount" type="hidden" />
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="EditPrincipalDisplay">اصل (اختیاری)</label>
+                                <input id="EditPrincipalDisplay" type="text" class="form-control money-display" data-target="EditPrincipal" inputmode="numeric" dir="ltr" />
+                                <input id="EditPrincipal" name="PrincipalAmount" type="hidden" />
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label for="EditInterestDisplay">سود (اختیاری)</label>
+                                <input id="EditInterestDisplay" type="text" class="form-control money-display" data-target="EditInterest" inputmode="numeric" dir="ltr" />
+                                <input id="EditInterest" name="InterestAmount" type="hidden" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="EditLateFeeDisplay">جریمه</label>
+                        <input id="EditLateFeeDisplay" type="text" class="form-control money-display" data-target="EditLateFee" inputmode="numeric" dir="ltr" />
+                        <input id="EditLateFee" name="LateFeeAmount" type="hidden" />
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="EditNotes">توضیحات</label>
+                        <input id="EditNotes" name="Notes" class="form-control" maxlength="1000" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> ذخیره تغییرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="generateInstallmentsModal" tabindex="-1" role="dialog" aria-labelledby="generateInstallmentsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form asp-action="GenerateInstallments" method="post" id="generateInstallmentsForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="FinancingId" value="@financing.Id" />
+                <input type="hidden" name="SourceInstallmentId" id="GenerateSourceInstallmentId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateInstallmentsModalLabel">تکثیر قسط</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border small">اقساط جدید با مبلغ و مشخصات قسط مبنا ساخته می‌شوند. شماره قسط‌ها به‌صورت خودکار از آخرین شماره موجود ادامه پیدا می‌کند.</div>
+                    <div class="form-group">
+                        <label for="GenerateInstallmentCount">تعداد اقساط اضافه</label>
+                        <input id="GenerateInstallmentCount" name="Count" type="number" min="1" max="120" value="8" class="form-control" required />
+                        <small class="form-text text-muted">مثلاً ۸ یعنی ۸ قسط جدید علاوه بر قسط انتخاب‌شده.</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="GenerateInstallmentInterval">فاصله سررسیدها (ماه)</label>
+                        <input id="GenerateInstallmentInterval" name="IntervalMonths" type="number" min="1" max="12" value="1" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-clone"></i> ایجاد اقساط</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (!financing.IsClosed)
+{
+    <div class="row">
+        <div class="col-lg-5">
+            <div class="card card-success h-100">
+                <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-plus ml-1"></i> ثبت قسط جدید</h3></div>
+                <form asp-action="AddInstallment" method="post" id="installmentForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FinancingId" value="@financing.Id" />
+                    <div class="card-body">
+                        <div class="alert alert-light border small">
+                            مبلغ، سررسید، تفکیک اصل و سود و جریمه را دقیقاً مطابق اعلام بانک وارد کنید. نرم‌افزار جریمه را محاسبه نمی‌کند.
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <div class="form-group">
+                                    <label for="InstallmentNumber">شماره قسط</label>
+                                    <input id="InstallmentNumber" name="InstallmentNumber" type="number" min="1" class="form-control" required />
+                                </div>
+                            </div>
+                            <div class="col-sm-8">
+                                <div class="form-group">
+                                    <label for="DueDate">تاریخ سررسید</label>
+                                    <input id="DueDate" name="DueDate" type="text" class="form-control datepicker" autocomplete="off" dir="ltr" placeholder="۱۴۰۵/۰۹/۱۰" required />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="InstallmentAmount_Display">مبلغ کل قسط</label>
+                            <input id="InstallmentAmount_Display" type="text" class="form-control money-display" data-target="InstallmentAmount" inputmode="numeric" dir="ltr" required />
+                            <input id="InstallmentAmount" name="Amount" type="hidden" />
+                        </div>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label for="PrincipalAmount_Display">اصل (اختیاری)</label>
+                                    <input id="PrincipalAmount_Display" type="text" class="form-control money-display" data-target="PrincipalAmount" inputmode="numeric" dir="ltr" />
+                                    <input id="PrincipalAmount" name="PrincipalAmount" type="hidden" />
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label for="InterestAmount_Display">سود (اختیاری)</label>
+                                    <input id="InterestAmount_Display" type="text" class="form-control money-display" data-target="InterestAmount" inputmode="numeric" dir="ltr" />
+                                    <input id="InterestAmount" name="InterestAmount" type="hidden" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="LateFeeAmount_Display">جریمه اعلام‌شده توسط بانک</label>
+                            <input id="LateFeeAmount_Display" type="text" class="form-control money-display" data-target="LateFeeAmount" value="0" inputmode="numeric" dir="ltr" />
+                            <input id="LateFeeAmount" name="LateFeeAmount" type="hidden" value="0" />
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="Notes">توضیحات</label>
+                            <input id="Notes" name="Notes" class="form-control" maxlength="1000" />
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-success"><i class="fa-solid fa-save"></i> ثبت قسط</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card card-primary h-100">
+                <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-money-bill-transfer ml-1"></i> ثبت پرداخت قسط</h3></div>
+                <form asp-action="RegisterPayment" method="post" id="paymentForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FinancingId" value="@financing.Id" />
+                    <div class="card-body">
+                        <div class="alert alert-light border small">
+                            می‌توانی یک قسط را در چند نوبت پرداخت کنی یا در یک پرداخت، چند قسط را با هم تسویه کنی.
+                            مبلغ اضافه بر مانده قسط به‌صورت پیش‌فرض جریمه در نظر گرفته می‌شود و قابل ویرایش است.
+                        </div>
+                        <div id="paymentAllocations">
+                            <div class="payment-allocation-row border rounded p-2 mb-2">
+                                <div class="form-group">
+                                    <label>قسط</label>
+                                    <select name="Allocations[0].InstallmentId" class="form-control allocation-installment" required>
+                                        <option value="">-- انتخاب قسط --</option>
+                                        @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
+                                        {
+                                            <option value="@item.Id"
+                                                data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-principal="@item.RemainingPrincipalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-interest="@item.RemainingInterestAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-latefee="@item.RemainingLateFeeAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                                قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>مبلغ تخصیص به این قسط</label>
+                                    <input type="text" class="form-control money-display allocation-amount-display" data-target="allocation-amount-0" inputmode="numeric" dir="ltr" required />
+                                    <input type="hidden" name="Allocations[0].Amount" id="allocation-amount-0" class="allocation-amount" />
+                                </div>
+                                <div class="row">
+                                    <div class="col-4"><label>اصل</label><input type="text" class="form-control money-display allocation-principal-display" data-target="allocation-principal-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].PrincipalAmount" id="allocation-principal-0" class="allocation-principal" value="0" /></div>
+                                    <div class="col-4"><label>سود</label><input type="text" class="form-control money-display allocation-interest-display" data-target="allocation-interest-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].InterestAmount" id="allocation-interest-0" class="allocation-interest" value="0" /></div>
+                                    <div class="col-4"><label>جریمه</label><input type="text" class="form-control money-display allocation-latefee-display" data-target="allocation-latefee-0" inputmode="numeric" dir="ltr" /><input type="hidden" name="Allocations[0].LateFeeAmount" id="allocation-latefee-0" class="allocation-latefee" value="0" /></div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2 remove-allocation" style="display:none">حذف این قسط از پرداخت</button>
+                            </div>
+                        </div>
+                        <template id="paymentAllocationTemplate">
+                            <div class="payment-allocation-row border rounded p-2 mb-2">
+                                <div class="form-group">
+                                    <label>قسط</label>
+                                    <select class="form-control allocation-installment" required>
+                                        <option value="">-- انتخاب قسط --</option>
+                                        @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
+                                        {
+                                            <option value="@item.Id"
+                                                data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-principal="@item.RemainingPrincipalAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-interest="@item.RemainingInterestAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                data-latefee="@item.RemainingLateFeeAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                                قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>مبلغ تخصیص به این قسط</label>
+                                    <input type="text" class="form-control money-display allocation-amount-display" inputmode="numeric" dir="ltr" required />
+                                    <input type="hidden" class="allocation-amount" />
+                                </div>
+                                <div class="row">
+                                    <div class="col-4"><label>اصل</label><input type="text" class="form-control money-display allocation-principal-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-principal" value="0" /></div>
+                                    <div class="col-4"><label>سود</label><input type="text" class="form-control money-display allocation-interest-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-interest" value="0" /></div>
+                                    <div class="col-4"><label>جریمه</label><input type="text" class="form-control money-display allocation-latefee-display" inputmode="numeric" dir="ltr" /><input type="hidden" class="allocation-latefee" value="0" /></div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2 remove-allocation">حذف این قسط از پرداخت</button>
+                            </div>
+                        </template>
+                        <div class="d-flex flex-wrap align-items-center mb-3" style="gap:8px;">
+                            <button type="button" id="addPaymentAllocation" class="btn btn-sm btn-outline-primary"><i class="fa fa-plus"></i> افزودن قسط دیگر</button>
+                            <strong>جمع کل پرداخت: <span id="paymentTotalDisplay">۰</span></strong>
+                            <input id="PaymentAmount" name="Amount" type="hidden" value="0" />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentDate">تاریخ پرداخت</label>
+                                    <input id="PaymentDate" name="Date" type="text" value="@PersianDate.Format(Model.Today, persianDigits: true)" class="form-control datepicker" autocomplete="off" dir="ltr" required />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentMethod">روش پرداخت</label>
+                                    <select id="PaymentMethod" name="PaymentMethod" class="form-control">
+                                        <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
+                                        <option value="@((int)PaymentMethod.Cash)">نقد</option>
+                                        <option value="@((int)PaymentMethod.Card)">کارت به کارت</option>
+                                        <option value="@((int)PaymentMethod.Pos)">کارتخوان</option>
+                                        <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
+                                        <option value="@((int)PaymentMethod.Other)">سایر</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" id="bankAccountRow">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="BankAccountId">حساب بانک / صندوق</label>
+                                    <select id="BankAccountId" name="BankAccountId" class="form-control select2">
+                                        <option value="">-- انتخاب حساب --</option>
+                                        @foreach (var account in Model.BankAccountOptions)
+                                        {
+                                            <option value="@account.Value">@account.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="Reference">شماره مرجع</label>
+                                    <input id="Reference" name="Reference" class="form-control" maxlength="100" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="PaymentDescription">شرح</label>
+                                    <input id="PaymentDescription" name="Description" class="form-control" maxlength="1000" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-warning small mb-0">
+                            مبلغ اضافه بر مانده قسط به‌صورت پیش‌فرض جریمه است. تفکیک اصل، سود و جریمه برای هر قسط مستقل انجام می‌شود.
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> ثبت پرداخت</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card card-secondary">
+    <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-clock-rotate-left ml-1"></i> سوابق پرداخت</h3></div>
+    <div class="card-body">
+        <div id="bankFinancingPaymentsGrid" class="ag-theme-alpine d-none d-md-block" style="height:390px;width:100%;"></div>
+        <div id="mobileBankFinancingPayments" class="d-md-none"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var financingIsClosed = @Html.Raw(JsonSerializer.Serialize(financing.IsClosed));
+            var installmentRows = @Html.Raw(installmentGridJson);
+            var paymentRows = @Html.Raw(paymentGridJson);
+            var gridOptionsBase = {
+                enableRtl: true, animateRows: true,
+                defaultColDef: { sortable: true, resizable: true, filter: true, headerClass: 'ag-right-aligned-header', cellStyle: {textAlign:'right',direction:'rtl'} },
+                pagination: true, paginationPageSize: 15, paginationPageSizeSelector: [10,15,30,50],
+                localeText: {page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',noRowsToShow:'داده‌ای برای نمایش نیست',pageSizeSelectorLabel:'تعداد در صفحه:'}
+            };
+            function toPersianDigits(value) { return AgGridHelper.toPersianNumber(value); }
+            function money(v) { return v == null ? '—' : toPersianDigits(Number(v).toLocaleString('en-US')); }
+            function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+            function renderInstallmentCards() {
+                if (!installmentRows.length) { $('#mobileBankFinancingInstallments').html('<div class="text-center text-muted py-4">هنوز جدولی از اقساط بانک ثبت نشده است.</div>'); return; }
+                $('#mobileBankFinancingInstallments').html(installmentRows.map(function(r) {
+                    return '<div class="bf-mobile-card ' + (r.overdue ? 'bf-overdue' : '') + '"><div class="d-flex justify-content-between"><strong>قسط ' + toPersianDigits(r.number) + '</strong><span>' + esc(r.dueDate) + '</span></div>' +
+                    '<div class="bf-mobile-amount">مبلغ قسط: ' + money(r.amount) + '</div>' +
+                    '<div class="bf-mobile-meta">اصل: ' + money(r.principalAmount) + ' · سود: ' + money(r.interestAmount) + '</div>' +
+                    '<div class="bf-mobile-meta">جریمه: ' + money(r.lateFeeAmount) + ' · تسویه‌شده: ' + money(r.settledAmount) + '</div>' +
+                    '<div class="bf-mobile-meta">در انتظار: ' + money(r.pendingAmount) + ' · مانده: <strong>' + money(r.remainingAmount) + '</strong></div>' +
+                    (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') +
+                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;">' + (!financingIsClosed ? generateInstallmentsButton(r.id) : '') + (r.canModify ? '<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) : '') + '</div>' + '</div>';
+                }).join(''));
+            }
+            function generateInstallmentsButton(id) {
+                return '<button type="button" class="btn btn-sm btn-outline-success js-generate-installments" data-id="' + id + '">تکثیر قسط</button>';
+            }
+            function deletePaymentForm(id) {
+                var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
+                return '<form method="post" action="@Url.Action("DeletePayment")" class="d-inline" onsubmit="return confirm(\'این پرداخت حذف شود؟ در صورت پرداخت قطعی، سند حسابداری آن نیز به‌صورت نرم حذف خواهد شد.\');">' +
+                    '<input type="hidden" name="__RequestVerificationToken" value="' + esc(token) + '">' +
+                    '<input type="hidden" name="id" value="' + id + '">' +
+                    '<input type="hidden" name="financingId" value="@financing.Id">' +
+                    '<button type="submit" class="btn btn-sm btn-outline-danger" >حذف</button></form>';
+            }
+            function deleteInstallmentForm(id) {
+                var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
+                return '<form method="post" action="@Url.Action("DeleteInstallment")" class="d-inline" onsubmit="return confirm(\'این قسط حذف شود؟\');">' +
+                    '<input type="hidden" name="__RequestVerificationToken" value="' + esc(token) + '">' +
+                    '<input type="hidden" name="financingId" value="@financing.Id">' +
+                    '<input type="hidden" name="installmentId" value="' + id + '">' +
+                    '<button type="submit" class="btn btn-sm btn-outline-danger">حذف</button></form>';
+            }
+            function openInstallmentEditor(id) {
+                var row = installmentRows.find(function (item) { return Number(item.id) === Number(id); });
+                if (!row) return;
+                $('#EditInstallmentId').val(row.id);
+                $('#EditInstallmentNumber').val(row.number);
+                // مودال ابتدا مخفی است؛ DatePicker را فقط بعد از نمایش کامل مودال مقداردهی می‌کنیم.
+                // این کار مانع از آن می‌شود که پلاگین هنگام ساخت در مودال مخفی، تاریخ امروز را به‌عنوان تاریخ فعال انتخاب کند.
+                var $editDueDate = $('#EditDueDate');
+                $editDueDate.persianDatepicker('destroy');
+                // افزونه مقدار اولیه را از attribute مقدار HTML می‌خواند، نه فقط از property ورودی (.val()).
+                // بنابراین باید هم attribute و هم مقدار جاری ورودی قبل از ساخت افزونه تنظیم شوند.
+                $editDueDate.attr('value', row.dueDate || '').val(row.dueDate || '');
+
+                $('#editInstallmentModal')
+                    .off('shown.bs.modal.editDueDate')
+                    .on('shown.bs.modal.editDueDate', function () {
+                        $editDueDate.persianDatepicker('destroy');
+                        $editDueDate.attr('value', row.dueDate || '').val(row.dueDate || '');
+                        $editDueDate.persianDatepicker({
+                            format: 'YYYY/MM/DD',
+                            initialValueType: 'persian',
+                            initialValue: true,
+                            autoClose: true,
+                            observer: true,
+                            calendar: {
+                                persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' }
+                            },
+                            toolbox: { calendarSwitch: { enabled: false } }
+                        });
+                    });
+                $('#EditNotes').val(row.notes || '');
+                function setMoney(displayId, hiddenId, value) {
+                    var raw = value == null ? '' : String(value);
+                    $('#' + hiddenId).val(raw);
+                    $('#' + displayId).val(raw ? formatNumberWithComma(raw) : '');
+                }
+                setMoney('EditAmountDisplay', 'EditAmount', row.amount);
+                setMoney('EditPrincipalDisplay', 'EditPrincipal', row.principalAmount);
+                setMoney('EditInterestDisplay', 'EditInterest', row.interestAmount);
+                setMoney('EditLateFeeDisplay', 'EditLateFee', row.lateFeeAmount);
+                $('#editInstallmentModal').modal('show');
+            }
+            function renderPaymentCards() {
+                if (!paymentRows.length) { $('#mobileBankFinancingPayments').html('<div class="text-center text-muted py-4">پرداختی برای این تسهیلات ثبت نشده است.</div>'); return; }
+                $('#mobileBankFinancingPayments').html(paymentRows.map(function(r) {
+                    return '<div class="bf-mobile-card"><div class="d-flex justify-content-between"><strong>' + esc(r.installmentNumber) + '</strong><span>' + esc(r.date) + '</span></div>' +
+                    '<div class="bf-mobile-amount">' + money(r.amount) + '</div><div class="bf-mobile-meta">روش: ' + esc(r.method) + ' · چک: ' + esc(r.chequeNumber) + '</div>' +
+                    '<div class="bf-mobile-meta">وضعیت: ' + esc(r.status) + '</div>' + (r.canDelete ? '<div class="mt-2">' + deletePaymentForm(r.id) + '</div>' : '') + '</div>';
+                }).join(''));
+            }
+            renderInstallmentCards();
+            renderPaymentCards();
+            if (window.innerWidth >= 768) {
+                var installmentColumns = [
+                    {field:'number',headerName:'شماره قسط',width:105,valueFormatter:p=>toPersianDigits(p.value)},
+                    {field:'dueDate',headerName:'تاریخ سررسید',width:125},
+                    {field:'amount',headerName:'مبلغ قسط',width:140,valueFormatter:p=>money(p.value)},
+                    {field:'principalAmount',headerName:'اصل',width:130,valueFormatter:p=>money(p.value)},
+                    {field:'interestAmount',headerName:'سود',width:130,valueFormatter:p=>money(p.value)},
+                    {field:'lateFeeAmount',headerName:'جریمه',width:130,valueFormatter:p=>money(p.value)},
+                    {field:'settledAmount',headerName:'تسویه‌شده',width:140,valueFormatter:p=>money(p.value)},
+                    {field:'pendingAmount',headerName:'در انتظار',width:130,valueFormatter:p=>money(p.value)},
+                    {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}},
+                    {headerName:'عملیات',width:250,sortable:false,filter:false,cellRenderer:p=>(!financingIsClosed ? generateInstallmentsButton(p.data.id) + ' ' : '') + (p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'')}
+                ];
+                var paymentColumns = [
+                    {field:'date',headerName:'تاریخ',width:125},
+                    {field:'installmentNumber',headerName:'اقساط',minWidth:110,valueFormatter:p=>toPersianDigits(p.value)},
+                    {field:'method',headerName:'روش پرداخت',minWidth:130,flex:1},
+                    {field:'chequeNumber',headerName:'شماره چک',width:130},
+                    {field:'amount',headerName:'مبلغ',width:145,valueFormatter:p=>money(p.value)},
+                    {field:'status',headerName:'وضعیت',width:150,cellRenderer:p=>'<span class="badge ' + (p.value==='تسویه‌شده'?'badge-success':p.value==='در انتظار پاس چک'?'badge-warning':'badge-secondary') + '">' + esc(p.value) + '</span>'},
+                    {headerName:'عملیات',width:95,sortable:false,filter:false,cellRenderer:p=>p.data.canDelete?deletePaymentForm(p.data.id):'—'}
+                ];
+                AgGridHelper.createPersistent(document.getElementById('bankFinancingInstallmentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:installmentColumns,rowData:installmentRows}));
+                AgGridHelper.createPersistent(document.getElementById('bankFinancingPaymentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:paymentColumns,rowData:paymentRows}));
+            }
+
+            $(document).on('click', '.js-generate-installments', function () {
+                $('#GenerateSourceInstallmentId').val($(this).data('id'));
+                $('#GenerateInstallmentCount').val(8);
+                $('#GenerateInstallmentInterval').val(1);
+                $('#generateInstallmentsModal').modal('show');
+            });
+
+            $(document).on('click', '.js-edit-installment', function () {
+                openInstallmentEditor($(this).data('id'));
+            });
+
+            $('select.select2').select2({
+                dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
+            });
+
+            $('.datepicker').not('#EditDueDate').each(function () {
+                $(this).persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValueType: 'persian',
+                    initialValue: true,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+            });
+
+            $(document).on('input', '.money-display', function () {
+                var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $(this).val(raw ? formatNumberWithComma(raw) : '');
+                $('#' + $(this).data('target')).val(raw);
+            });
+
+            function normalizeMoney($display) {
+                var raw = toEnglishNumber($display.val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $('#' + $display.data('target')).val(raw);
+            }
+
+            $('#installmentForm, #paymentForm, #editInstallmentForm, #generateInstallmentsForm').on('submit', function () {
+                $(this).find('.money-display').each(function () { normalizeMoney($(this)); });
+                if (this.id === 'paymentForm') {
+                    refreshPaymentTotal();
+                    if (Number($('#PaymentAmount').val() || 0) <= 0) {
+                        alert('مبلغ پرداخت را برای حداقل یک قسط وارد کنید.');
+                        return false;
+                    }
+                    var valid = true;
+                    $('#paymentAllocations .payment-allocation-row').each(function () {
+                        var $row=$(this), amount=Number($row.find('.allocation-amount').val()||0);
+                        var classified=Number($row.find('.allocation-principal').val()||0)+Number($row.find('.allocation-interest').val()||0)+Number($row.find('.allocation-latefee').val()||0);
+                        if (!$row.find('.allocation-installment').val() || amount<=0 || classified>amount) valid=false;
+                    });
+                    if(!valid){ alert('برای هر قسط، مبلغ و تفکیک اصل، سود و جریمه را بررسی کنید.'); return false; }
+                }
+            });
+
+            function togglePaymentMethod() {
+                $('#bankAccountRow').show();
+                $('#BankAccountId').prop('required', true);
+            }
+
+            function setAllocationValue($row, selector, value) {
+                var raw = String(Math.max(0, Math.trunc(Number(value) || 0)));
+                $row.find(selector).val(raw);
+                var className = selector.replace('.', '');
+                var displayClass = '.' + className + '-display';
+                $row.find(displayClass).val(raw === '0' ? '' : formatNumberWithComma(raw));
+            }
+            function refreshPaymentTotal() {
+                var total = 0;
+                $('#paymentAllocations .payment-allocation-row').each(function () {
+                    total += Number($(this).find('.allocation-amount').val() || 0);
+                });
+                $('#PaymentAmount').val(String(total));
+                $('#paymentTotalDisplay').text(formatNumberWithComma(String(total)));
+            }
+            function initializeAllocationRow($row, index) {
+                $row.find('select.allocation-installment').attr('name', 'Allocations[' + index + '].InstallmentId');
+                [['amount','Amount'],['principal','PrincipalAmount'],['interest','InterestAmount'],['latefee','LateFeeAmount']].forEach(function (item) {
+                    var key = item[0], property = item[1];
+                    var $hidden = $row.find('.allocation-' + key);
+                    var id = 'allocation-' + key + '-' + index;
+                    $hidden.attr('id', id).attr('name', 'Allocations[' + index + '].' + property);
+                    $row.find('.allocation-' + key + '-display').attr('data-target', id);
+                });
+                var $installmentSelect = $row.find('select.allocation-installment');
+                if ($installmentSelect.hasClass('select2-hidden-accessible')) $installmentSelect.select2('destroy');
+                $installmentSelect.select2({dir:'rtl',width:'100%',language:'fa',placeholder:'-- انتخاب قسط --'});
+            }
+            function applyAllocationDefaults($row) {
+                var $option = $row.find('.allocation-installment option:selected');
+                if (!$option.val()) return;
+                var remaining = Number($option.attr('data-remaining') || 0);
+                var principal = Number($option.attr('data-principal') || 0);
+                var interest = Number($option.attr('data-interest') || 0);
+                var lateFee = Number($option.attr('data-latefee') || 0);
+                var amount = remaining;
+                var principalPart = Math.min(amount, principal);
+                var interestPart = Math.min(Math.max(0, amount - principalPart), interest);
+                var feePart = Math.min(Math.max(0, amount - principalPart - interestPart), lateFee);
+                setAllocationValue($row, '.allocation-amount', amount);
+                setAllocationValue($row, '.allocation-principal', principalPart);
+                setAllocationValue($row, '.allocation-interest', interestPart);
+                setAllocationValue($row, '.allocation-latefee', feePart);
+                refreshPaymentTotal();
+            }
+            $('#paymentAllocations .payment-allocation-row').each(function(index){ initializeAllocationRow($(this),index); });
+            $('#addPaymentAllocation').on('click', function () {
+                var index = $('#paymentAllocations .payment-allocation-row').length;
+                var $row = $($('#paymentAllocationTemplate').html());
+                $('#paymentAllocations').append($row);
+                initializeAllocationRow($row,index);
+                $('#paymentAllocations .remove-allocation').show();
+            });
+            $(document).on('click','.remove-allocation',function(){
+                $(this).closest('.payment-allocation-row').remove();
+                var $rows = $('#paymentAllocations .payment-allocation-row');
+                $rows.each(function(index){ initializeAllocationRow($(this),index); });
+                if ($rows.length === 1) $rows.find('.remove-allocation').hide();
+                else $rows.find('.remove-allocation').show();
+                refreshPaymentTotal();
+            });
+            $(document).on('change','.allocation-installment',function(){
+                applyAllocationDefaults($(this).closest('.payment-allocation-row'));
+            });
+            $(document).on('input','.allocation-amount-display',function(){
+                var $row=$(this).closest('.payment-allocation-row');
+                var amount=Number($row.find('.allocation-amount').val()||0);
+                var option=$row.find('.allocation-installment option:selected');
+                if(option.val()){
+                    var remaining=Number(option.attr('data-remaining')||0);
+                    var principal=Number(option.attr('data-principal')||0);
+                    var interest=Number(option.attr('data-interest')||0);
+                    var lateFee=Number(option.attr('data-latefee')||0);
+                    var principalPart=Math.min(amount,principal);
+                    var interestPart=Math.min(Math.max(0,amount-principalPart),interest);
+                    var scheduledFee=Math.min(Math.max(0,amount-principalPart-interestPart),lateFee);
+                    var extra=Math.max(0,amount-remaining);
+                    setAllocationValue($row,'.allocation-principal',principalPart);
+                    setAllocationValue($row,'.allocation-interest',interestPart);
+                    setAllocationValue($row,'.allocation-latefee',scheduledFee + extra);
+                }
+                refreshPaymentTotal();
+            });
+            $(document).on('input','.allocation-principal-display,.allocation-interest-display,.allocation-latefee-display',refreshPaymentTotal);
+
+            $('#PaymentMethod').on('change', togglePaymentMethod);
+            togglePaymentMethod();
+        });
+    </script>
+}
