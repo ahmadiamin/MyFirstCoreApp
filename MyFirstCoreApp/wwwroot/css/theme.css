@@ -1,0 +1,238 @@
+/* Vira theme layer - compatible with AdminLTE 3 / Bootstrap 4 */
+:root {
+    --vira-accent: #007bff;
+    --vira-accent-rgb: 0, 123, 255;
+}
+
+.theme-settings-menu {
+    width: 290px;
+    max-width: calc(100vw - 24px);
+    padding: 14px;
+    direction: rtl;
+}
+
+.theme-settings-menu .form-control {
+    font-size: 13px;
+}
+
+.theme-settings-menu .theme-setting-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#themeModeToggle {
+    min-width: 40px;
+}
+
+#themeModeToggle .theme-mode-label {
+    margin-right: 5px;
+}
+
+.theme-accent-preview {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-left: 5px;
+    vertical-align: -1px;
+}
+
+body .btn-primary,
+body .page-item.active .page-link,
+body .nav-pills .nav-link.active {
+    border-color: var(--vira-accent);
+}
+
+body .btn-primary,
+body .page-item.active .page-link,
+body .nav-pills .nav-link.active {
+    background-color: var(--vira-accent);
+}
+
+body a:not(.btn):not(.nav-link) {
+    color: var(--vira-accent);
+}
+
+/* Dark mode - AdminLTE 3 uses Bootstrap 4, so keep this layer independent
+   from Bootstrap 5's data-bs-theme color mode implementation. */
+html[data-vira-theme="dark"] body {
+    color: #e5e7eb;
+    background-color: #090d12;
+    color-scheme: dark;
+}
+
+html[data-vira-theme="dark"] .content-wrapper {
+    color: #e5e7eb;
+    background-color: #0f141b;
+}
+
+html[data-vira-theme="dark"] .main-footer {
+    color: #cbd5e1;
+    background-color: #111820;
+    border-top: 1px solid #263241;
+}
+
+html[data-vira-theme="dark"] .card,
+html[data-vira-theme="dark"] .dashboard-card,
+html[data-vira-theme="dark"] .info-box,
+html[data-vira-theme="dark"] .small-box,
+html[data-vira-theme="dark"] .callout,
+html[data-vira-theme="dark"] .list-group-item,
+html[data-vira-theme="dark"] .dropdown-menu,
+html[data-vira-theme="dark"] .modal-content,
+html[data-vira-theme="dark"] .popover,
+html[data-vira-theme="dark"] .toast,
+html[data-vira-theme="dark"] .custom-select,
+html[data-vira-theme="dark"] .select2-dropdown,
+html[data-vira-theme="dark"] .select2-container--default .select2-selection--single,
+html[data-vira-theme="dark"] .select2-container--default .select2-selection--multiple {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .card-header,
+html[data-vira-theme="dark"] .card-footer,
+html[data-vira-theme="dark"] .modal-header,
+html[data-vira-theme="dark"] .modal-footer,
+html[data-vira-theme="dark"] .dropdown-divider {
+    background-color: #1d2935;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .card-title,
+html[data-vira-theme="dark"] .modal-title,
+html[data-vira-theme="dark"] label,
+html[data-vira-theme="dark"] .dropdown-item,
+html[data-vira-theme="dark"] .select2-results__option {
+    color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] .dropdown-item:hover,
+html[data-vira-theme="dark"] .dropdown-item:focus,
+html[data-vira-theme="dark"] .select2-container--default .select2-results__option--highlighted[aria-selected] {
+    color: #fff;
+    background-color: #2b3a4b;
+}
+
+html[data-vira-theme="dark"] .text-dark,
+html[data-vira-theme="dark"] .text-body,
+html[data-vira-theme="dark"] .text-muted {
+    color: #b7c3d0 !important;
+}
+
+html[data-vira-theme="dark"] .bg-white,
+html[data-vira-theme="dark"] .bg-light {
+    color: #e5e7eb !important;
+    background-color: #18212b !important;
+}
+
+html[data-vira-theme="dark"] .table {
+    color: #dce5ee;
+    background-color: #18212b;
+}
+
+html[data-vira-theme="dark"] .table th,
+html[data-vira-theme="dark"] .table td,
+html[data-vira-theme="dark"] .table thead th {
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .table thead th,
+html[data-vira-theme="dark"] .table tfoot th {
+    color: #f1f5f9;
+    background-color: #202c39;
+}
+
+html[data-vira-theme="dark"] .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(255,255,255,.025);
+}
+
+html[data-vira-theme="dark"] .table-hover tbody tr:hover {
+    color: #fff;
+    background-color: #263545;
+}
+
+html[data-vira-theme="dark"] .form-control,
+html[data-vira-theme="dark"] .custom-file-label,
+html[data-vira-theme="dark"] .input-group-text,
+html[data-vira-theme="dark"] .select2-container--default .select2-selection__rendered {
+    color: #e5e7eb;
+    background-color: #111a24;
+    border-color: #3a4a5b;
+}
+
+html[data-vira-theme="dark"] .form-control::placeholder {
+    color: #8998a8;
+}
+
+html[data-vira-theme="dark"] .form-control:focus {
+    color: #fff;
+    background-color: #111a24;
+    border-color: var(--vira-accent);
+}
+
+html[data-vira-theme="dark"] .custom-control-label::before {
+    background-color: #263545;
+    border-color: #526273;
+}
+
+html[data-vira-theme="dark"] hr {
+    border-top-color: #344252;
+}
+
+html[data-vira-theme="dark"] .breadcrumb {
+    background-color: #18212b;
+}
+
+html[data-vira-theme="dark"] .breadcrumb-item,
+html[data-vira-theme="dark"] .breadcrumb-item.active {
+    color: #b7c3d0;
+}
+
+html[data-vira-theme="dark"] .datepicker-plot-area,
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-day-view,
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-month-view,
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-year-view {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-day-view .table-days td span,
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-navigator {
+    color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-day-view .table-days td span:hover,
+html[data-vira-theme="dark"] .datepicker-plot-area .datepicker-navigator:hover {
+    background-color: #2b3a4b;
+}
+
+html[data-vira-theme="dark"] .navbar-menu-search input {
+    color: #e5e7eb;
+    background-color: rgba(0,0,0,.16);
+    border-color: rgba(255,255,255,.2);
+}
+
+html[data-vira-theme="dark"] .navbar-menu-search > .fa-search,
+html[data-vira-theme="dark"] .navbar-menu-search button {
+    color: #cbd5e1;
+}
+
+html[data-vira-theme="dark"] .main-sidebar {
+    box-shadow: 0 0 18px rgba(0,0,0,.25);
+}
+
+/* Accent color is shared by links, focus rings and active navigation. */
+body .form-control:focus,
+body .custom-select:focus {
+    border-color: var(--vira-accent);
+    box-shadow: 0 0 0 .2rem rgba(var(--vira-accent-rgb), .18);
+}
+
+body .nav-sidebar .nav-link.active {
+    background-color: var(--vira-accent);
+}
