@@ -15,4 +15,10 @@ public sealed class TenantSmsSetting : BaseEntity
     public TimeOnly ChequeReminderTime { get; set; } = new(9, 0);
     public string? ChequeReminderMobile { get; set; }    
     public string? ChequeReminderPatternCode { get; set; }
+    public bool InstallmentReminderEnabled { get; set; }
+    public bool InstallmentReminderDayBeforeEnabled { get; set; }
+    public bool InstallmentReminderDueDayEnabled { get; set; }
+    public TimeOnly InstallmentReminderTime { get; set; } = new(9, 0);
+    public string? InstallmentReminderMobile { get; set; }
+    public string? InstallmentReminderPatternCode { get; set; }
 }
