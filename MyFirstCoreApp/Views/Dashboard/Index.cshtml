@@ -572,59 +572,146 @@
 @if (Model.MonthlyObligations.Any() && (Model.ShowBankFinancingSummary || Model.ShowCheques))
 {
     <div class="row">
-        @if (Model.ShowBankFinancingSummary)
-        {
-            <div class="col-lg-6 col-12">
-                <div class="card card-outline card-primary">
-                    <div class="card-header">
-                        <h3 class="card-title"><i class="fa fa-calendar-alt"></i> پیش‌بینی اقساط تسهیلات</h3>
-                    </div>
-                    <div class="card-body p-0 table-responsive">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead><tr><th>ماه سررسید</th><th class="text-center">تعداد قسط</th><th class="text-left">مبلغ باقی‌مانده</th></tr></thead>
-                            <tbody>
-                                @foreach (var month in Model.MonthlyObligations)
-                                {
-                                    <tr>
-                                        <td>@month.MonthLabel</td>
-                                        <td class="text-center">@month.InstallmentCount</td>
-                                        <td class="text-left font-weight-bold">@month.InstallmentAmount.ToString("N0")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="card-footer text-muted small">مبالغ به‌صورت مانده پرداخت‌نشده اقساط محاسبه شده‌اند.</div>
+        <div class="col-12">
+            <div class="card card-outline card-info">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fa fa-calendar-alt"></i> تعهدات ماهانه</h3>
+                </div>
+                <div class="card-body p-0 table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ماه سررسید</th>
+                                @if (Model.ShowBankFinancingSummary) { <th class="text-center">تعداد قسط</th><th class="text-left">مبلغ اقساط</th> }
+                                @if (Model.ShowCheques) { <th class="text-center">تعداد چک</th><th class="text-left">مبلغ چک‌ها</th> }
+                                <th class="text-left">جمع تعهدات</th>
+                                <th class="text-center">جزئیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var month in Model.MonthlyObligations)
+                            {
+                                <tr>
+                                    <td class="font-weight-bold">@month.MonthLabel</td>
+                                    @if (Model.ShowBankFinancingSummary) { <td class="text-center">@month.InstallmentCount</td><td class="text-left">@month.InstallmentAmount.ToString("N0")</td> }
+                                    @if (Model.ShowCheques) { <td class="text-center">@month.ChequeCount</td><td class="text-left">@month.ChequeAmount.ToString("N0")</td> }
+                                    <td class="text-left font-weight-bold">@((month.InstallmentAmount + month.ChequeAmount).ToString("N0"))</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-xs btn-outline-primary js-month-obligation"
+                                                data-month="@month.MonthKey" data-label="@month.MonthLabel">
+                                            <i class="fa fa-list"></i> مشاهده
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer text-muted small">
+                    مبالغ بر اساس مانده اقساط تسویه‌نشده و چک‌های پرداختنیِ در جریان، ارائه‌مجدد یا برگشتی محاسبه شده‌اند.
+                    برای مشاهده ریز اقلام هر ماه روی «مشاهده» بزنید.
                 </div>
             </div>
-        }
-        @if (Model.ShowCheques)
-        {
-            <div class="col-lg-6 col-12">
-                <div class="card card-outline card-danger">
-                    <div class="card-header">
-                        <h3 class="card-title"><i class="fa fa-money-check-alt"></i> پیش‌بینی چک‌های پرداختنی</h3>
-                    </div>
-                    <div class="card-body p-0 table-responsive">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead><tr><th>ماه سررسید</th><th class="text-center">تعداد چک</th><th class="text-left">مبلغ چک‌ها</th></tr></thead>
-                            <tbody>
-                                @foreach (var month in Model.MonthlyObligations)
-                                {
-                                    <tr>
-                                        <td>@month.MonthLabel</td>
-                                        <td class="text-center">@month.ChequeCount</td>
-                                        <td class="text-left font-weight-bold">@month.ChequeAmount.ToString("N0")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="card-footer text-muted small">فقط چک‌های پرداختنیِ در جریان، ارائه‌مجدد و برگشتیِ سررسیدنشده نمایش داده می‌شوند.</div>
-                </div>
-            </div>
-        }
+        </div>
     </div>
+
+    <div class="modal fade" id="monthlyObligationModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="monthlyObligationTitle">جزئیات تعهدات ماهانه</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body" id="monthlyObligationBody">
+                    <div class="text-center text-muted py-4"><i class="fa fa-spinner fa-spin"></i> در حال دریافت اطلاعات...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            (function () {
+                const url = '@Url.Action("MonthlyObligations", "Dashboard")';
+                const body = document.getElementById('monthlyObligationBody');
+                const title = document.getElementById('monthlyObligationTitle');
+
+                function money(value) {
+                    return Number(value || 0).toLocaleString('fa-IR');
+                }
+                function cell(value) {
+                    const td = document.createElement('td');
+                    td.textContent = value == null || value === '' ? '—' : value;
+                    return td;
+                }
+                function renderTable(heading, columns, rows) {
+                    const section = document.createElement('section');
+                    const h6 = document.createElement('h6');
+                    h6.className = 'font-weight-bold mt-3';
+                    h6.textContent = heading;
+                    section.appendChild(h6);
+                    if (!rows.length) {
+                        const empty = document.createElement('p');
+                        empty.className = 'text-muted small';
+                        empty.textContent = 'موردی برای این ماه ثبت نشده است.';
+                        section.appendChild(empty);
+                        return section;
+                    }
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'table-responsive';
+                    const table = document.createElement('table');
+                    table.className = 'table table-sm table-bordered';
+                    const thead = document.createElement('thead');
+                    const tr = document.createElement('tr');
+                    columns.forEach(x => tr.appendChild(cell(x)));
+                    thead.appendChild(tr);
+                    table.appendChild(thead);
+                    const tbody = document.createElement('tbody');
+                    rows.forEach(row => {
+                        const tr = document.createElement('tr');
+                        row.forEach(value => tr.appendChild(cell(value)));
+                        tbody.appendChild(tr);
+                    });
+                    table.appendChild(tbody);
+                    wrapper.appendChild(table);
+                    section.appendChild(wrapper);
+                    return section;
+                }
+
+                document.querySelectorAll('.js-month-obligation').forEach(button => {
+                    button.addEventListener('click', async function () {
+                        title.textContent = 'تعهدات ' + this.dataset.label;
+                        body.replaceChildren();
+                        const loading = document.createElement('div');
+                        loading.className = 'text-center text-muted py-4';
+                        loading.textContent = 'در حال دریافت اطلاعات...';
+                        body.appendChild(loading);
+                        $('#monthlyObligationModal').modal('show');
+                        try {
+                            const response = await fetch(url + '?monthKey=' + encodeURIComponent(this.dataset.month),
+                                { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                            if (!response.ok) throw new Error('دریافت جزئیات با خطا مواجه شد.');
+                            const data = await response.json();
+                            body.replaceChildren(
+                                renderTable('اقساط تسهیلات',
+                                    ['تسهیلات', 'شماره قسط', 'سررسید', 'مانده قسط'],
+                                    data.installments.map(x => [x.title, 'قسط ' + x.number, x.dueDate, money(x.amount)])),
+                                renderTable('چک‌های پرداختنی',
+                                    ['شماره چک', 'طرف حساب', 'سررسید', 'مبلغ', 'وضعیت'],
+                                    data.cheques.map(x => [x.number, x.contact, x.dueDate, money(x.amount), x.status]))
+                            );
+                        } catch (error) {
+                            body.replaceChildren();
+                            const message = document.createElement('div');
+                            message.className = 'alert alert-danger';
+                            message.textContent = error.message || 'خطا در دریافت اطلاعات ماه.';
+                            body.appendChild(message);
+                        }
+                    });
+                });
+            })();
+        </script>
+    }
 }
 
 <!-- شمارنده‌های حسابداری -->
