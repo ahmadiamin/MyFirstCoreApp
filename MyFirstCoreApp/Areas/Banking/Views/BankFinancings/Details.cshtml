@@ -81,6 +81,37 @@
             </div>
         }
     </div>
+    <div class="card-body border-top">
+        <h5>حساب‌های هزینه تسهیلات</h5>
+        <form asp-action="UpdateExpenseAccounts" method="post" class="row align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="financingId" value="@financing.Id" />
+            <div class="col-md-5 form-group">
+                <label for="InterestExpenseAccountId">حساب هزینه سود</label>
+                <select id="InterestExpenseAccountId" name="interestExpenseAccountId" class="form-control select2">
+                    <option value="">-- انتخاب نشده --</option>
+                    @foreach (var account in Model.ExpenseAccountOptions)
+                    {
+                        <option value="@account.Value" selected="@(financing.InterestExpenseAccountId?.ToString() == account.Value)">@account.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5 form-group">
+                <label for="LateFeeExpenseAccountId">حساب هزینه جریمه (اختیاری)</label>
+                <select id="LateFeeExpenseAccountId" name="lateFeeExpenseAccountId" class="form-control select2">
+                    <option value="">-- استفاده از حساب هزینه سود --</option>
+                    @foreach (var account in Model.ExpenseAccountOptions)
+                    {
+                        <option value="@account.Value" selected="@(financing.LateFeeExpenseAccountId?.ToString() == account.Value)">@account.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 form-group">
+                <button type="submit" class="btn btn-primary btn-block">ذخیره حساب‌ها</button>
+            </div>
+        </form>
+        <small class="text-muted">تغییر این حساب‌ها نیازی به ویرایش یا حذف اقساط ندارد.</small>
+    </div>
     <div class="card-footer">
         <a asp-action="Index" class="btn btn-secondary"><i class="fa-solid fa-arrow-right"></i> بازگشت به فهرست</a>
         @if (Model.Installments.Count == 0 && Model.Payments.Count == 0)
@@ -418,7 +449,6 @@
                         </div>
                         <div class="alert alert-warning small mb-0">
                             مبلغ اضافه بر مانده قسط به‌صورت پیش‌فرض جریمه است. تفکیک اصل، سود و جریمه برای هر قسط مستقل انجام می‌شود.
-                            پرداخت چکی تا زمان پاس‌شدن، قطعی و تسویه‌شده محسوب نمی‌شود.
                         </div>
                     </div>
                     <div class="card-footer">
