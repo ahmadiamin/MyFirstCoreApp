@@ -191,17 +191,71 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.Id == sourceInstallmentId && x.BankFinancingId == financingId && x.TenantId == tenantId)
                 ?? throw new InvalidOperationException("قسط مبنا پیدا نشد.");
 
-            // شماره آخر باید با احتساب اقساط Soft Delete شده محاسبه شود؛
-            // چون ایندکس یکتای دیتابیس این رکوردها را هم همچنان لحاظ می‌کند.
-            // شرط TenantId و BankFinancingId مانع خواندن اقساط شرکت/تسهیلات دیگر است.
-            var lastNumber = await _context.BankFinancingInstallments
+            // اقساط حذف‌نرمی که هیچ پرداخت فعالی ندارند، دیگر نباید شماره را اشغال کنند.
+            // اقساطی که پرداخت فعال دارند حفظ می‌شوند تا سابقه مالی آن‌ها آسیب نبیند.
+            var deletedInstallmentIds = await _context.BankFinancingInstallments
                 .IgnoreQueryFilters()
-                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .Where(x => x.TenantId == tenantId &&
+                    x.BankFinancingId == financingId &&
+                    x.IsDeleted)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            var reusableDeletedIds = new List<int>();
+            foreach (var deletedId in deletedInstallmentIds)
+            {
+                var hasActivePayment = await _context.BankFinancingPaymentAllocations
+                    .IgnoreQueryFilters()
+                    .AnyAsync(a => a.TenantId == tenantId &&
+                        a.BankFinancingInstallmentId == deletedId &&
+                        !a.BankFinancingPayment.IsDeleted &&
+                        a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled);
+
+                if (!hasActivePayment)
+                    reusableDeletedIds.Add(deletedId);
+            }
+
+            if (reusableDeletedIds.Count > 0)
+            {
+                // تخصیص‌های باقی‌مانده از پرداخت حذف‌شده/لغوشده را فقط برای همین اقساط پاک می‌کنیم.
+                await _context.BankFinancingPaymentAllocations
+                    .IgnoreQueryFilters()
+                    .Where(a => a.TenantId == tenantId &&
+                        reusableDeletedIds.Contains(a.BankFinancingInstallmentId))
+                    .ExecuteDeleteAsync();
+
+                await _context.BankFinancingInstallments
+                    .IgnoreQueryFilters()
+                    .Where(x => x.TenantId == tenantId &&
+                        x.BankFinancingId == financingId &&
+                        reusableDeletedIds.Contains(x.Id))
+                    .ExecuteDeleteAsync();
+            }
+
+            // شماره‌های اقساط فعال مبنای ادامه هستند؛ شماره‌های رزروشده توسط
+            // اقساط حذف‌نرمی که پرداخت فعال دارند نیز در مجموعه اشغال‌شده می‌مانند.
+            var lastActiveNumber = await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId &&
+                    x.BankFinancingId == financingId &&
+                    !x.IsDeleted)
                 .Select(x => (int?)x.InstallmentNumber)
                 .MaxAsync() ?? 0;
 
+            var occupiedNumbers = (await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .Select(x => x.InstallmentNumber)
+                .ToListAsync())
+                .ToHashSet();
+
+            var nextNumber = checked(lastActiveNumber + 1);
+
             for (var index = 1; index <= count; index++)
             {
+                while (occupiedNumbers.Contains(nextNumber))
+                    nextNumber = checked(nextNumber + 1);
+
                 var dueDate = PersianDate.AddMonths(source.DueDate, checked(index * intervalMonths));
                 if (dueDate < financing.ContractDate)
                     throw new InvalidOperationException("سررسید قسط تولیدشده نمی‌تواند قبل از تاریخ قرارداد باشد.");
@@ -210,7 +264,7 @@ public sealed class BankFinancingService : IBankFinancingService
                 {
                     TenantId = tenantId,
                     BankFinancingId = financingId,
-                    InstallmentNumber = checked(lastNumber + index),
+                    InstallmentNumber = nextNumber,
                     DueDate = dueDate,
                     Amount = source.Amount,
                     PrincipalAmount = source.PrincipalAmount,
@@ -219,6 +273,9 @@ public sealed class BankFinancingService : IBankFinancingService
                     Notes = source.Notes,
                     IsGenerated = true
                 });
+
+                occupiedNumbers.Add(nextNumber);
+                nextNumber = checked(nextNumber + 1);
             }
 
             await _context.SaveChangesAsync();
