@@ -726,7 +726,7 @@
                 }
                 function createGrid(elementId, columnDefs, height) {
                     const element = document.getElementById(elementId);
-                    if (!element || !window.AgGridHelper) return null;
+                    if (!element || typeof AgGridHelper === 'undefined') return null;
                     const options = {
                         columnDefs: columnDefs,
                         enableRtl: true,
@@ -797,7 +797,7 @@
                     openMonth(button.dataset.month, button.dataset.label);
                 });
 
-                if (window.AgGridHelper) {
+                if (typeof AgGridHelper !== 'undefined') {
                     const monthColumns = [
                         { field: 'monthLabel', headerName: 'ماه سررسید', minWidth: 110 },
                         ...(showInstallments ? [
