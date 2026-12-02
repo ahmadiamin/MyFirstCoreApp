@@ -96,6 +96,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         // Banking
         public DbSet<Cheque> Cheques { get; set; }
         public DbSet<ChequeSmsReminderDispatch> ChequeSmsReminderDispatches { get; set; }
+        public DbSet<BankFinancingInstallmentSmsReminderDispatch> BankFinancingInstallmentSmsReminderDispatches { get; set; }
         public DbSet<ChequeHistory> ChequeHistories { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentAllocation> PaymentAllocations { get; set; }
