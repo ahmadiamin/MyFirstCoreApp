@@ -631,7 +631,6 @@
             function setAllocationValue($row, selector, value) {
                 var raw = String(Math.max(0, Math.trunc(Number(value) || 0)));
                 $row.find(selector).val(raw);
-                var displaySelector = selector.replace('allocation-', 'allocation-') + '-display';
                 var className = selector.replace('.', '');
                 var displayClass = '.' + className + '-display';
                 $row.find(displayClass).val(raw === '0' ? '' : formatNumberWithComma(raw));
@@ -653,7 +652,9 @@
                     $hidden.attr('id', id).attr('name', 'Allocations[' + index + '].' + property);
                     $row.find('.allocation-' + key + '-display').attr('data-target', id);
                 });
-                $row.find('select.allocation-installment').select2({dir:'rtl',width:'100%',language:'fa',placeholder:'-- انتخاب قسط --'});
+                var $installmentSelect = $row.find('select.allocation-installment');
+                if ($installmentSelect.hasClass('select2-hidden-accessible')) $installmentSelect.select2('destroy');
+                $installmentSelect.select2({dir:'rtl',width:'100%',language:'fa',placeholder:'-- انتخاب قسط --'});
             }
             function applyAllocationDefaults($row) {
                 var $option = $row.find('.allocation-installment option:selected');
@@ -703,7 +704,7 @@
                     var extra=Math.max(0,amount-remaining);
                     setAllocationValue($row,'.allocation-principal',principalPart);
                     setAllocationValue($row,'.allocation-interest',interestPart);
-                    setAllocationValue($row,'.allocation-latefee',Math.max(scheduledFee,extra));
+                    setAllocationValue($row,'.allocation-latefee',scheduledFee + extra);
                 }
                 refreshPaymentTotal();
             });
