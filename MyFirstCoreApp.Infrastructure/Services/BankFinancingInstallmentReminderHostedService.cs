@@ -48,7 +48,8 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
         var settings = await context.TenantSmsSettings.IgnoreQueryFilters().AsNoTracking()
             .Where(x => !x.IsDeleted && x.InstallmentReminderEnabled &&
                 (x.InstallmentReminderDayBeforeEnabled || x.InstallmentReminderDueDayEnabled) &&
-                x.ProtectedApiKey != null && x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
+                x.ProtectedApiKey != null && x.ProtectedApiKey != null && x.ProtectedApiKey != "" &&
+                x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
             .ToListAsync(cancellationToken);
 
         foreach (var setting in settings)
