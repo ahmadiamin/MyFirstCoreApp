@@ -287,7 +287,7 @@
                                         <option value="">-- انتخاب قسط --</option>
                                         @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
                                         {
-                                            <option value="@item.Id">قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")</option>
+                                            <option value="@item.Id" data-remaining="@item.RemainingAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)">قسط @item.Number - مانده @item.RemainingAmount.ToString("N0")</option>
                                         }
                                     </select>
                                 </div>
@@ -563,6 +563,14 @@
                 if (isCheque) $('#BankAccountId').val('').trigger('change');
                 else $('#ChequeId').val('').trigger('change');
             }
+
+            // با انتخاب قسط، مبلغ مانده به‌صورت پیش‌فرض در فرم پرداخت قرار می‌گیرد؛ کاربر همچنان می‌تواند آن را تغییر دهد.
+            $('#InstallmentId').on('change', function () {
+                var remaining = $(this).find('option:selected').attr('data-remaining');
+                var amount = remaining == null ? '' : String(remaining);
+                $('#PaymentAmount').val(amount);
+                $('#PaymentAmount_Display').val(amount ? formatNumberWithComma(amount) : '');
+            });
 
             $('#PaymentMethod').on('change', togglePaymentMethod);
             togglePaymentMethod();
