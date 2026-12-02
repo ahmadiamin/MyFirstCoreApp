@@ -782,3 +782,22 @@ html[data-vira-theme="dark"] .content-wrapper .ms-res-ctn {
     background-color: var(--vira-form-surface);
     border-color: var(--vira-page-border);
 }
+
+/* Additional conventional wrappers found in legacy form pages. */
+html[data-vira-theme="dark"] .content-wrapper :is(
+    .panel, .box, .well, .form-container, .form-wrapper,
+    .form-section, .details-container, .summary-container,
+    .filter-panel, .search-panel, .result-panel
+):not(.btn):not(.badge):not(.alert):not(.callout):not(.small-box):not(.info-box) {
+    color: var(--vira-page-text);
+    background-color: var(--vira-page-surface);
+    border-color: var(--vira-page-border);
+}
+
+/* Also normalize common expanded white literals used by inline page styles. */
+html[data-vira-theme="dark"] .content-wrapper :is(div, section, article):not(.btn):not(.badge):not(.alert):not(.callout):not(.small-box):not(.info-box):not(.progress):not(.form-control):not(.input-group-text)[style*="#ffffff"],
+html[data-vira-theme="dark"] .content-wrapper :is(div, section, article):not(.btn):not(.badge):not(.alert):not(.callout):not(.small-box):not(.info-box):not(.progress):not(.form-control):not(.input-group-text)[style*="rgb(255, 255, 255)"] {
+    color: var(--vira-page-text) !important;
+    background-color: var(--vira-page-surface) !important;
+    border-color: var(--vira-page-border);
+}
