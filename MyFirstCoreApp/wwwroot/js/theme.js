@@ -20,6 +20,7 @@
 
     var navbarOptions = {
         default: ["navbar-white", "navbar-light"],
+        white: ["navbar-white", "navbar-light"],
         dark: ["bg-dark", "navbar-dark"],
         primary: ["bg-primary", "navbar-dark"],
         success: ["bg-success", "navbar-dark"],
