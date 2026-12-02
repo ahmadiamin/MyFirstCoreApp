@@ -138,6 +138,103 @@ namespace MyFirstCoreApp.Controllers
                 model.OverdueBankFinancingAmount = overdueRows.Sum(x => x.Remaining);
             }
 
+            // پیش‌بینی تعهدات ماهانه: فقط مانده اقساط و چک‌های پرداختنیِ تسویه‌نشده
+            if (model.ShowBankFinancingSummary || model.ShowCheques)
+            {
+                var today = _timeProvider.Today();
+                var firstMonth = PersianDate.StartOfMonth(today);
+                var endExclusive = PersianDate.AddMonths(firstMonth, 12);
+                var monthNames = new[] { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+                    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+
+                var monthlyRows = Enumerable.Range(0, 12).Select(i =>
+                {
+                    var monthDate = PersianDate.AddMonths(firstMonth, i);
+                    var parts = PersianDate.ToParts(monthDate);
+                    return new DashboardMonthlyObligationItem
+                    {
+                        MonthKey = $"{parts.Year:0000}/{parts.Month:00}",
+                        MonthLabel = $"{monthNames[parts.Month - 1]} {parts.Year}"
+                    };
+                }).ToList();
+
+                if (model.ShowBankFinancingSummary)
+                {
+                    var installmentRows = await _context.BankFinancingInstallments.AsNoTracking()
+                        .Where(x => x.TenantId == tenantId &&
+                            x.BankFinancing.TenantId == tenantId &&
+                            !x.BankFinancing.IsClosed &&
+                            x.DueDate >= today && x.DueDate < endExclusive)
+                        .Select(x => new
+                        {
+                            x.DueDate,
+                            x.Amount,
+                            x.LateFeeAmount,
+                            SettledAmount = x.PaymentAllocations
+                                .Where(a => a.TenantId == tenantId &&
+                                    a.BankFinancingPayment.TenantId == tenantId &&
+                                    a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                                .Sum(a => (decimal?)a.Amount) ?? 0m
+                        })
+                        .ToListAsync();
+
+                    var installmentTotals = installmentRows
+                        .Select(x => new
+                        {
+                            Parts = PersianDate.ToParts(x.DueDate),
+                            Remaining = Math.Max(0m, x.Amount + x.LateFeeAmount - x.SettledAmount)
+                        })
+                        .Where(x => x.Remaining > 0)
+                        .GroupBy(x => $"{x.Parts.Year:0000}/{x.Parts.Month:00}")
+                        .ToDictionary(g => g.Key, g => new
+                        {
+                            Amount = g.Sum(x => x.Remaining),
+                            Count = g.Count()
+                        });
+
+                    foreach (var month in monthlyRows)
+                    {
+                        if (installmentTotals.TryGetValue(month.MonthKey, out var total))
+                        {
+                            month.InstallmentAmount = total.Amount;
+                            month.InstallmentCount = total.Count;
+                        }
+                    }
+                }
+
+                if (model.ShowCheques)
+                {
+                    var chequeRows = await _context.Cheques.AsNoTracking()
+                        .Where(x => x.TenantId == tenantId && !x.IsDeleted &&
+                            x.Direction == ChequeDirection.Issued &&
+                            (x.Status == ChequeStatus.InProgress ||
+                             x.Status == ChequeStatus.RePresented ||
+                             x.Status == ChequeStatus.Bounced) &&
+                            x.DueDate >= today && x.DueDate < endExclusive)
+                        .Select(x => new { x.DueDate, x.Amount })
+                        .ToListAsync();
+
+                    var chequeTotals = chequeRows
+                        .GroupBy(x =>
+                        {
+                            var parts = PersianDate.ToParts(x.DueDate);
+                            return $"{parts.Year:0000}/{parts.Month:00}";
+                        })
+                        .ToDictionary(g => g.Key, g => new { Amount = g.Sum(x => x.Amount), Count = g.Count() });
+
+                    foreach (var month in monthlyRows)
+                    {
+                        if (chequeTotals.TryGetValue(month.MonthKey, out var total))
+                        {
+                            month.ChequeAmount = total.Amount;
+                            month.ChequeCount = total.Count;
+                        }
+                    }
+                }
+
+                model.MonthlyObligations = monthlyRows;
+            }
+
             if (model.ShowProjectSummary)
             {
                 var today = _timeProvider.Today();
