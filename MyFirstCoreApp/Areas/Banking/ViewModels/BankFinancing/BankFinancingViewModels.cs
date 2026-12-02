@@ -97,6 +97,16 @@ public sealed class BankFinancingInstallmentFormViewModel
     public string? Notes { get; set; }
 }
 
+public sealed class BankFinancingGenerateInstallmentsViewModel
+{
+    public int FinancingId { get; set; }
+    public int SourceInstallmentId { get; set; }
+    [Range(1, 120, ErrorMessage = "تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.")]
+    public int Count { get; set; } = 8;
+    [Range(1, 12, ErrorMessage = "فاصله ماهانه باید بین ۱ تا ۱۲ باشد.")]
+    public int IntervalMonths { get; set; } = 1;
+}
+
 public sealed class BankFinancingPaymentFormViewModel
 {
     public int FinancingId { get; set; }
