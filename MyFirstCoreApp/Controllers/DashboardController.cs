@@ -327,6 +327,85 @@ namespace MyFirstCoreApp.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> MonthlyObligations(string monthKey)
+        {
+            var tenantIdClaim = User.FindFirst("TenantId")?.Value;
+            if (!int.TryParse(tenantIdClaim, out var tenantId))
+                return Forbid();
+
+            var parts = (monthKey ?? string.Empty).Split('/');
+            if (parts.Length != 2 ||
+                !int.TryParse(parts[0], out var year) ||
+                !int.TryParse(parts[1], out var month) ||
+                month is < 1 or > 12 ||
+                !PersianDate.TryParse($"{year:0000}/{month:00}/01", out var from))
+                return BadRequest(new { message = "ماه انتخاب‌شده معتبر نیست." });
+
+            var to = PersianDate.AddMonths(from, 1);
+
+            var installments = await _context.BankFinancingInstallments.AsNoTracking()
+                .Where(x => x.TenantId == tenantId &&
+                    x.BankFinancing.TenantId == tenantId &&
+                    !x.BankFinancing.IsClosed &&
+                    x.DueDate >= from && x.DueDate < to)
+                .Select(x => new
+                {
+                    x.InstallmentNumber,
+                    x.DueDate,
+                    FinancingTitle = x.BankFinancing.Title,
+                    Amount = x.Amount + x.LateFeeAmount,
+                    SettledAmount = x.PaymentAllocations
+                        .Where(a => a.TenantId == tenantId &&
+                            a.BankFinancingPayment.TenantId == tenantId &&
+                            a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                        .Sum(a => (decimal?)a.Amount) ?? 0m
+                })
+                .ToListAsync();
+
+            var installmentItems = installments
+                .Select(x => new
+                {
+                    title = x.FinancingTitle,
+                    number = x.InstallmentNumber,
+                    dueDate = PersianDate.Format(x.DueDate),
+                    amount = Math.Max(0m, x.Amount - x.SettledAmount)
+                })
+                .Where(x => x.amount > 0)
+                .OrderBy(x => x.dueDate)
+                .ThenBy(x => x.number)
+                .ToList();
+
+            var cheques = await _context.Cheques.AsNoTracking()
+                .Where(x => x.TenantId == tenantId && !x.IsDeleted &&
+                    x.Direction == ChequeDirection.Issued &&
+                    (x.Status == ChequeStatus.InProgress ||
+                     x.Status == ChequeStatus.RePresented ||
+                     x.Status == ChequeStatus.Bounced) &&
+                    x.DueDate >= from && x.DueDate < to)
+                .Select(x => new
+                {
+                    x.ChequeNumber,
+                    x.DueDate,
+                    x.Amount,
+                    ContactName = x.Contact != null ? x.Contact.Name : null,
+                    x.Status
+                })
+                .ToListAsync();
+
+            var chequeItems = cheques.Select(x => new
+            {
+                number = x.ChequeNumber,
+                contact = x.ContactName,
+                dueDate = PersianDate.Format(x.DueDate),
+                amount = x.Amount,
+                status = x.Status == ChequeStatus.Bounced ? "برگشتی" :
+                    x.Status == ChequeStatus.RePresented ? "ارائه مجدد" : "در جریان"
+            }).OrderBy(x => x.dueDate).ToList();
+
+            return Json(new { installments = installmentItems, cheques = chequeItems });
+        }
+
         private async Task<bool> HasAsync(string policy)
             => (await _authorization.AuthorizeAsync(User, policy)).Succeeded;
     }
