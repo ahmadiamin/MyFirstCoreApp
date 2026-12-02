@@ -52,6 +52,7 @@ public sealed class BankFinancingDetailsViewModel
     public List<BankFinancingInstallmentRow> Installments { get; set; } = new();
     public List<SelectListItem> BankAccountOptions { get; set; } = new();
     public List<SelectListItem> ChequeOptions { get; set; } = new();
+    public List<SelectListItem> ExpenseAccountOptions { get; set; } = new();
     public List<BankFinancingPaymentRow> Payments { get; set; } = new();
 }
 
