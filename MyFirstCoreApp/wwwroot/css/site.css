@@ -321,15 +321,16 @@ body.sidebar-collapsed .app-content {
    When searching opens the sidebar, pin the search field to the viewport. */
 @media (max-width: 991.98px) {
     body.sidebar-open .main-header {
+        /* Keep the header below the sidebar. The search field is independently
+           fixed above both layers, so menu links remain directly clickable. */
         position: relative !important;
-        z-index: 2000 !important;
-        /* Keep the search field interactive, but let sidebar clicks pass
-           through the header stacking layer to the actual menu links. */
-        pointer-events: none !important;
+        z-index: auto !important;
+        pointer-events: auto !important;
     }
 
     body.sidebar-open .main-sidebar {
-        z-index: 1038 !important;
+        z-index: 1040 !important;
+        pointer-events: auto !important;
     }
 
     body.sidebar-open .main-header .navbar-menu-search {
