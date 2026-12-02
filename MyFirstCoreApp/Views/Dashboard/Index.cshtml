@@ -41,7 +41,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center flex-wrap">
                     <div>
-                        <a asp-action="Configure" class="btn btn-sm btn-outline-primary mb-2"><i class="fa fa-sliders"></i> تنظیم داشبورد</a>
+                        @if (Model.IsTenantOwner)
+                        {
+                            <a asp-action="Configure" class="btn btn-sm btn-outline-primary mb-2"><i class="fa fa-sliders"></i> تنظیم داشبورد</a>
+                        }
                         <h4 class="mb-1">
                             <i class="fa fa-building"></i>
                             @Model.TenantName
@@ -585,6 +588,8 @@
         </div>
     </div>
     
+    }
+
     @if (WidgetEnabled("monthly-flow"))
 {
 <!-- جریان ماهانه (بدون وابستگی به کتابخانه‌ی نمودار) -->
