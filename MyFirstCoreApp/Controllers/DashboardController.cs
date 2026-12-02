@@ -344,6 +344,10 @@ namespace MyFirstCoreApp.Controllers
 
             var to = PersianDate.AddMonths(from, 1);
 
+            // مجوزهای هر بخش جداگانه بررسی می‌شوند تا جزئیات فقط برای کاربران مجاز برگردد.
+            var canViewInstallments = await HasAsync("BankFinancing.Report.View");
+            var canViewCheques = await HasAsync("Cheque.View");
+
             var installmentItems = new List<object>();
             if (canViewInstallments)
             {
