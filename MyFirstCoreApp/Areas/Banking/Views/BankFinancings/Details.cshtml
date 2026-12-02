@@ -464,13 +464,15 @@
                 // این کار مانع از آن می‌شود که پلاگین هنگام ساخت در مودال مخفی، تاریخ امروز را به‌عنوان تاریخ فعال انتخاب کند.
                 var $editDueDate = $('#EditDueDate');
                 $editDueDate.persianDatepicker('destroy');
-                $editDueDate.val(row.dueDate || '');
+                // افزونه مقدار اولیه را از attribute مقدار HTML می‌خواند، نه فقط از property ورودی (.val()).
+                // بنابراین باید هم attribute و هم مقدار جاری ورودی قبل از ساخت افزونه تنظیم شوند.
+                $editDueDate.attr('value', row.dueDate || '').val(row.dueDate || '');
 
                 $('#editInstallmentModal')
                     .off('shown.bs.modal.editDueDate')
                     .on('shown.bs.modal.editDueDate', function () {
                         $editDueDate.persianDatepicker('destroy');
-                        $editDueDate.val(row.dueDate || '');
+                        $editDueDate.attr('value', row.dueDate || '').val(row.dueDate || '');
                         $editDueDate.persianDatepicker({
                             format: 'YYYY/MM/DD',
                             initialValueType: 'persian',
