@@ -104,8 +104,10 @@ public sealed class BankFinancingService : IBankFinancingService
             if (request.PrincipalAmount.HasValue && request.InterestAmount.HasValue &&
                 request.PrincipalAmount.Value + request.InterestAmount.Value > request.Amount)
                 throw new InvalidOperationException("جمع اصل و سود نمی‌تواند بیشتر از مبلغ کل قسط باشد.");
-            if (await _context.BankFinancingInstallments.AnyAsync(x =>
-                    x.BankFinancingId == financingId && x.InstallmentNumber == request.InstallmentNumber))
+            if (await _context.BankFinancingInstallments.IgnoreQueryFilters().AnyAsync(x =>
+                    x.TenantId == tenantId &&
+                    x.BankFinancingId == financingId &&
+                    x.InstallmentNumber == request.InstallmentNumber))
                 throw new InvalidOperationException("این شماره قسط قبلاً ثبت شده است.");
 
             var installment = new BankFinancingInstallment
@@ -275,7 +277,11 @@ public sealed class BankFinancingService : IBankFinancingService
                     .ExecuteDeleteAsync();
             }
 
+            // اقساط در سایر بخش‌های سیستم soft-delete می‌شوند؛ برای آزاد شدن
+            // ایندکس یکتا باید رکوردهای حذف‌شده قبلی نیز به‌صورت فیزیکی پاک شوند.
+            // IgnoreQueryFilters فقط برای همین حذف محدود است و شرط TenantId حفظ می‌شود.
             return await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
                 .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
                 .ExecuteDeleteAsync();
         });
