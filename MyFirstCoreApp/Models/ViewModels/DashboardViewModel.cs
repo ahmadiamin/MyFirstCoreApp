@@ -64,7 +64,8 @@ namespace MyFirstCoreApp.Models.ViewModels
     {
         public string MonthKey { get; set; } = string.Empty;
         public string MonthLabel { get; set; } = string.Empty;
-        public decimal InstallmentAmount { get; set; }
+        public decimal InstallmentPaidAmount { get; set; }
+        public decimal InstallmentAmount { get; set; } // مانده قابل پرداخت
         public int InstallmentCount { get; set; }
         public decimal ChequeAmount { get; set; }
         public int ChequeCount { get; set; }
