@@ -661,6 +661,7 @@
         </div>
     </div>
 }
+}
 
 @if (Model.MonthlyObligations.Any() && (Model.ShowBankFinancingSummary || Model.ShowCheques) && WidgetEnabled("monthly-obligations"))
 {
@@ -715,10 +716,12 @@
             </div>
         </div>
     </div>
+}
 
-    @section Scripts {
-        <script>
-            (function () {
+@section Scripts {
+    <script>
+        (function () {
+            if (!document.getElementById('monthlyObligationsGrid')) return;
                 const url = '@Url.Action("MonthlyObligations", "Dashboard")';
                 const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations.Select(x => new { monthKey = x.MonthKey, monthLabel = x.MonthLabel, installmentPaidAmount = x.InstallmentPaidAmount, installmentAmount = x.InstallmentAmount, installmentCount = x.InstallmentCount, chequeAmount = x.ChequeAmount, chequeCount = x.ChequeCount })));
                 const showInstallments = @Model.ShowBankFinancingSummary.ToString().ToLowerInvariant();
@@ -943,8 +946,7 @@
                     else if (monthlyGridApi) monthlyGridApi.sizeColumnsToFit();
                 });
             })();
-        </script>
-    }
+    </script>
 }
 
 @if (WidgetEnabled("accounting-counters"))
@@ -1097,5 +1099,4 @@
         }
     </div>
 }
-</div>
 </div>
