@@ -821,7 +821,7 @@
                             maxWidth: 110,
                             sortable: false,
                             cellRenderer: p => '<button type="button" class="btn btn-xs btn-outline-primary js-open-month" data-month="' +
-                                encodeURIComponent(p.data.monthKey) + '" data-label="' + safeText(p.data.monthLabel).replace(/"/g, '&quot;') +
+                                safeText(p.data.monthKey) + '" data-label="' + safeText(p.data.monthLabel).replace(/"/g, '&quot;') +
                                 '">مشاهده</button>'
                         }
                     ];
