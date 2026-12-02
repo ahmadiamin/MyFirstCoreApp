@@ -174,7 +174,8 @@ public sealed class BankFinancingsController : Controller
             BankAccountOptions = await GetBankAccountOptionsAsync(tenantId.Value),
             ChequeOptions = await GetChequeOptionsAsync(tenantId.Value),
             Payments = (await _context.BankFinancingPayments.AsNoTracking()
-                .Where(p => p.BankFinancingId == id && p.TenantId == tenantId.Value)
+                .Where(p => p.BankFinancingId == id && p.TenantId == tenantId.Value &&
+                    p.Status != BankFinancingPaymentStatus.Cancelled)
                 .Include(p => p.Cheque)
                 .Include(p => p.Allocations).ThenInclude(a => a.Installment)
                 .OrderByDescending(p => p.Date).ThenByDescending(p => p.Id)
