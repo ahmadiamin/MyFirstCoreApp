@@ -1,0 +1,148 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using MyFirstCoreApp.Application.Interfaces;
+using MyFirstCoreApp.Domain.Entities.Banking;
+using MyFirstCoreApp.Domain.Entities.Tenancy;
+using MyFirstCoreApp.Domain.Enums;
+using MyFirstCoreApp.Infrastructure.Persistence;
+
+namespace MyFirstCoreApp.Infrastructure.Services;
+
+public sealed class BankFinancingInstallmentReminderHostedService : BackgroundService
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(1);
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<BankFinancingInstallmentReminderHostedService> _logger;
+
+    public BankFinancingInstallmentReminderHostedService(IServiceScopeFactory scopeFactory,
+        TimeProvider timeProvider, ILogger<BankFinancingInstallmentReminderHostedService> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _timeProvider = timeProvider;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(PollInterval);
+        do
+        {
+            try { await ProcessRemindersAsync(stoppingToken); }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception exception) { _logger.LogError(exception, "پردازش یادآوری اقساط تسهیلات با شکست مواجه شد."); }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task ProcessRemindersAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var sms = scope.ServiceProvider.GetRequiredService<IFarazSmsService>();
+        var localNow = _timeProvider.GetLocalNow();
+        var today = DateOnly.FromDateTime(localNow.DateTime);
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var settings = await context.TenantSmsSettings.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => !x.IsDeleted && x.InstallmentReminderEnabled &&
+                (x.InstallmentReminderDayBeforeEnabled || x.InstallmentReminderDueDayEnabled) &&
+                x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var setting in settings)
+        {
+            var installments = await context.BankFinancingInstallments.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.TenantId == setting.TenantId && !x.IsDeleted &&
+                    x.BankFinancing.TenantId == setting.TenantId && !x.BankFinancing.IsDeleted &&
+                    ((setting.InstallmentReminderDayBeforeEnabled && x.DueDate == today.AddDays(1)) ||
+                     (setting.InstallmentReminderDueDayEnabled && x.DueDate == today)))
+                .Select(x => new ReminderInstallment(
+                    x.Id, x.TenantId, x.BankFinancing.Title, x.InstallmentNumber, x.DueDate, x.Amount,
+                    x.PaymentAllocations.Where(a => a.TenantId == setting.TenantId && !a.IsDeleted &&
+                        !a.BankFinancingPayment.IsDeleted &&
+                        a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
+                        .Select(a => (decimal?)a.Amount).Sum() ?? 0m))
+                .ToListAsync(cancellationToken);
+
+            foreach (var installment in installments)
+            {
+                var remaining = Math.Max(0m, installment.Amount - installment.PaidAmount);
+                if (remaining <= 0m) continue;
+
+                if (setting.InstallmentReminderDayBeforeEnabled && installment.DueDate == today.AddDays(1))
+                    await SendOnceAsync(context, sms, setting, installment, remaining,
+                        InstallmentSmsReminderKind.DayBefore, "یک روز مانده به سررسید", utcNow, cancellationToken);
+
+                if (setting.InstallmentReminderDueDayEnabled && installment.DueDate == today)
+                    await SendOnceAsync(context, sms, setting, installment, remaining,
+                        InstallmentSmsReminderKind.DueDay, "امروز", utcNow, cancellationToken);
+            }
+        }
+    }
+
+    private async Task SendOnceAsync(ApplicationDbContext context, IFarazSmsService sms,
+        TenantSmsSetting setting, ReminderInstallment installment, decimal remaining,
+        InstallmentSmsReminderKind kind, string label, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        var dispatch = await context.BankFinancingInstallmentSmsReminderDispatches.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.TenantId == installment.TenantId &&
+                x.InstallmentId == installment.Id && x.DueDate == installment.DueDate && x.Kind == kind,
+                cancellationToken);
+
+        if (dispatch is null)
+        {
+            dispatch = new BankFinancingInstallmentSmsReminderDispatch
+            {
+                TenantId = installment.TenantId,
+                InstallmentId = installment.Id,
+                DueDate = installment.DueDate,
+                Kind = kind,
+                Status = InstallmentSmsReminderStatus.Pending,
+                CreatedAt = utcNow,
+                CreatedBy = "system"
+            };
+            context.BankFinancingInstallmentSmsReminderDispatches.Add(dispatch);
+            try { await context.SaveChangesAsync(cancellationToken); }
+            catch (DbUpdateException)
+            {
+                context.ChangeTracker.Clear();
+                return;
+            }
+        }
+        else if (dispatch.Status == InstallmentSmsReminderStatus.Accepted &&
+                 string.Equals(dispatch.RecipientMobile, setting.InstallmentReminderMobile, StringComparison.Ordinal))
+            return;
+        else if (dispatch.AttemptCount >= 3 ||
+                 (dispatch.Status == InstallmentSmsReminderStatus.Pending && dispatch.LastAttemptAtUtc > utcNow.AddMinutes(-10)) ||
+                 (dispatch.NextAttemptAtUtc.HasValue && dispatch.NextAttemptAtUtc > utcNow))
+            return;
+
+        var localNow = _timeProvider.GetLocalNow();
+        utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        var targetTime = installment.DueDate.ToDateTime(setting.InstallmentReminderTime);
+        var scheduledFor = targetTime > localNow.DateTime.AddMinutes(5) ? targetTime : (DateTime?)null;
+
+        dispatch.Status = InstallmentSmsReminderStatus.Pending;
+        dispatch.RecipientMobile = setting.InstallmentReminderMobile;
+        dispatch.AttemptCount++;
+        dispatch.LastAttemptAtUtc = utcNow;
+        dispatch.NextAttemptAtUtc = null;
+        await context.SaveChangesAsync(cancellationToken);
+
+        var result = await sms.SendInstallmentReminderAsync(installment.TenantId,
+            setting.InstallmentReminderMobile!, installment.FinancingTitle, installment.InstallmentNumber,
+            remaining, installment.DueDate, label, scheduledFor, cancellationToken);
+
+        dispatch.Status = result.IsAccepted ? InstallmentSmsReminderStatus.Accepted : InstallmentSmsReminderStatus.Failed;
+        dispatch.ProviderRequestId = result.RequestId;
+        dispatch.ScheduledAtLocal = scheduledFor;
+        dispatch.LastError = result.IsAccepted ? null : result.Message;
+        dispatch.NextAttemptAtUtc = result.IsAccepted || dispatch.AttemptCount >= 3 ? null : utcNow.AddHours(1);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private sealed record ReminderInstallment(int Id, int TenantId, string FinancingTitle,
+        int InstallmentNumber, DateOnly DueDate, decimal Amount, decimal PaidAmount);
+}
