@@ -191,9 +191,14 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.Id == sourceInstallmentId && x.BankFinancingId == financingId && x.TenantId == tenantId)
                 ?? throw new InvalidOperationException("قسط مبنا پیدا نشد.");
 
+            // شماره آخر باید با احتساب اقساط Soft Delete شده محاسبه شود؛
+            // چون ایندکس یکتای دیتابیس این رکوردها را هم همچنان لحاظ می‌کند.
+            // شرط TenantId و BankFinancingId مانع خواندن اقساط شرکت/تسهیلات دیگر است.
             var lastNumber = await _context.BankFinancingInstallments
-                .Where(x => x.BankFinancingId == financingId && x.TenantId == tenantId)
-                .Select(x => (int?)x.InstallmentNumber).MaxAsync() ?? 0;
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .Select(x => (int?)x.InstallmentNumber)
+                .MaxAsync() ?? 0;
 
             for (var index = 1; index <= count; index++)
             {
