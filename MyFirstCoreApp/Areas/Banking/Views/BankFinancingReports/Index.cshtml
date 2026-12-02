@@ -1,0 +1,125 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingReportViewModel
+@using MyFirstCoreApp.Application.Common.Utilities
+@using System.Text.Json
+@{
+    ViewData["Title"] = "گزارش تسهیلات بانکی";
+    var financingRows = Model.Financings.Select(x => new {
+        id = x.Id, title = x.Title, contractNumber = x.ContractNumber ?? "—",
+        bankName = x.BankName, contractDate = PersianDate.Format(x.ContractDate),
+        originalPrincipal = x.OriginalPrincipal, principalRepaid = x.PrincipalRepaid,
+        outstandingPrincipal = x.OutstandingPrincipal, settledPayments = x.SettledPayments,
+        pendingPayments = x.PendingPayments, installmentCount = x.InstallmentCount,
+        overdueInstallmentCount = x.OverdueInstallmentCount, overdueAmount = x.OverdueAmount,
+        isClosed = x.IsClosed, detailsUrl = Url.Action("Details", "BankFinancings", new { area = "Banking", id = x.Id })
+    }).ToList();
+    var overdueRows = Model.OverdueInstallments.Select(x => new {
+        financingId = x.FinancingId, financingTitle = x.FinancingTitle,
+        installmentNumber = x.InstallmentNumber, dueDate = PersianDate.Format(x.DueDate),
+        amount = x.Amount, settledAmount = x.SettledAmount, pendingAmount = x.PendingAmount,
+        remainingAmount = x.RemainingAmount, delayDays = x.DelayDays,
+        detailsUrl = Url.Action("Details", "BankFinancings", new { area = "Banking", id = x.FinancingId })
+    }).ToList();
+}
+<div class="card card-primary">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+        <h3 class="card-title"><i class="fa-solid fa-landmark ml-1"></i> گزارش تسهیلات بانکی</h3>
+        <a asp-controller="BankFinancings" asp-action="Index" class="btn btn-sm btn-light text-dark"><i class="fa fa-arrow-right"></i> فهرست تسهیلات</a>
+    </div>
+    <div class="card-body">
+        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+        <form method="get" class="row align-items-end mb-3">
+            <div class="col-6 col-md-3 form-group">
+                <label for="fromDate">از تاریخ قرارداد</label>
+                <input id="fromDate" name="fromDate" value="@Model.FromDate" class="form-control datepicker" autocomplete="off" placeholder="همه تاریخ‌ها" />
+            </div>
+            <div class="col-6 col-md-3 form-group">
+                <label for="toDate">تا تاریخ قرارداد</label>
+                <input id="toDate" name="toDate" value="@Model.ToDate" class="form-control datepicker" autocomplete="off" placeholder="همه تاریخ‌ها" />
+            </div>
+            <div class="col-12 col-md-3 form-group">
+                <button type="submit" class="btn btn-primary"><i class="fa fa-filter"></i> اعمال فیلتر</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">حذف فیلتر</a>
+            </div>
+        </form>
+        <div class="text-muted small mb-3">وضعیت گزارش تا @PersianDate.Format(Model.AsOfDate) · مبالغ به ریال</div>
+        <div class="row">
+            <div class="col-6 col-lg-3"><div class="small-box bg-primary"><div class="inner"><h5 class="persian-number-comma">@Model.TotalOriginalPrincipal.ToString("N0")</h5><p>اصل کل تسهیلات</p></div><div class="icon"><i class="fa fa-sack-dollar"></i></div></div></div>
+            <div class="col-6 col-lg-3"><div class="small-box bg-success"><div class="inner"><h5 class="persian-number-comma">@Model.TotalPrincipalRepaid.ToString("N0")</h5><p>اصل بازپرداخت‌شده</p></div><div class="icon"><i class="fa fa-circle-check"></i></div></div></div>
+            <div class="col-6 col-lg-3"><div class="small-box bg-info"><div class="inner"><h5 class="persian-number-comma">@Model.TotalOutstandingPrincipal.ToString("N0")</h5><p>مانده اصل بدهی</p></div><div class="icon"><i class="fa fa-scale-balanced"></i></div></div></div>
+            <div class="col-6 col-lg-3"><div class="small-box bg-danger"><div class="inner"><h5 class="persian-number-comma">@Model.TotalOverdueAmount.ToString("N0")</h5><p>مانده اقساط معوق (@Model.OverdueInstallmentCount قسط)</p></div><div class="icon"><i class="fa fa-calendar-xmark"></i></div></div></div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4"><div class="alert alert-light border mb-2">پرداخت قطعی: <strong class="persian-number-comma">@Model.TotalSettledPayments.ToString("N0")</strong> ریال</div></div>
+            <div class="col-md-4"><div class="alert alert-warning mb-2">پرداخت در انتظار پاس چک: <strong class="persian-number-comma">@Model.TotalPendingPayments.ToString("N0")</strong> ریال</div></div>
+            <div class="col-md-4"><div class="alert alert-light border mb-2">قراردادهای فعال: <strong>@Model.ActiveFinancingCount</strong></div></div>
+        </div>
+        <h5 class="mt-4">خلاصه قراردادهای تسهیلات</h5>
+        <div id="bankFinancingReportGrid" class="ag-theme-alpine d-none d-md-block" style="height:440px;width:100%;"></div>
+        <div id="mobileBankFinancingReports" class="d-md-none"></div>
+        <h5 class="mt-4">اقساط معوق</h5>
+        <div id="bankFinancingOverdueGrid" class="ag-theme-alpine d-none d-md-block" style="height:380px;width:100%;"></div>
+        <div id="mobileBankFinancingOverdue" class="d-md-none"></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+$(function () {
+    var rows = @Html.Raw(JsonSerializer.Serialize(financingRows));
+    var overdueRows = @Html.Raw(JsonSerializer.Serialize(overdueRows));
+    function digits(v) { return AgGridHelper.toPersianNumber(v); }
+    function money(v) { return v == null ? '' : digits(Number(v).toLocaleString('en-US')); }
+    function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+    function gridOptions(data, columns, emptyText) {
+        return {
+            columnDefs: columns, rowData: data, enableRtl: true, animateRows: true,
+            defaultColDef: { sortable: true, resizable: true, filter: true, headerClass: 'ag-right-aligned-header', cellStyle: {textAlign:'right',direction:'rtl'} },
+            pagination: true, paginationPageSize: 20, paginationPageSizeSelector: [10,20,50,100],
+            localeText: {page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',noRowsToShow:emptyText,pageSizeSelectorLabel:'تعداد در صفحه:'}
+        };
+    }
+    function details(url) { return '<a class="btn btn-sm btn-outline-info" href="' + url + '">جزئیات</a>'; }
+    var financeColumns = [
+        {field:'title',headerName:'عنوان تسهیلات',minWidth:170,flex:1},
+        {field:'bankName',headerName:'بانک',minWidth:130},
+        {field:'contractNumber',headerName:'شماره قرارداد',minWidth:120},
+        {field:'contractDate',headerName:'تاریخ قرارداد',width:120},
+        {field:'originalPrincipal',headerName:'اصل تسهیلات',width:140,valueFormatter:p=>money(p.value)},
+        {field:'principalRepaid',headerName:'اصل بازپرداخت‌شده',width:155,valueFormatter:p=>money(p.value)},
+        {field:'outstandingPrincipal',headerName:'مانده اصل',width:140,valueFormatter:p=>money(p.value)},
+        {field:'settledPayments',headerName:'پرداخت قطعی',width:135,valueFormatter:p=>money(p.value)},
+        {field:'pendingPayments',headerName:'در انتظار پاس',width:135,valueFormatter:p=>money(p.value)},
+        {field:'overdueInstallmentCount',headerName:'اقساط معوق',width:110,valueFormatter:p=>digits(p.value)},
+        {field:'overdueAmount',headerName:'مبلغ معوق',width:135,valueFormatter:p=>money(p.value)},
+        {headerName:'وضعیت',width:90,cellRenderer:p=>p.data.isClosed?'<span class="badge badge-secondary">بسته</span>':'<span class="badge badge-success">فعال</span>'},
+        {headerName:'',width:90,sortable:false,filter:false,cellRenderer:p=>details(p.data.detailsUrl)}
+    ];
+    var overdueColumns = [
+        {field:'financingTitle',headerName:'تسهیلات',minWidth:170,flex:1},
+        {field:'installmentNumber',headerName:'شماره قسط',width:100,valueFormatter:p=>digits(p.value)},
+        {field:'dueDate',headerName:'سررسید',width:120},
+        {field:'amount',headerName:'مبلغ قسط',width:135,valueFormatter:p=>money(p.value)},
+        {field:'settledAmount',headerName:'پرداخت قطعی',width:135,valueFormatter:p=>money(p.value)},
+        {field:'pendingAmount',headerName:'در انتظار پاس',width:135,valueFormatter:p=>money(p.value)},
+        {field:'remainingAmount',headerName:'مانده',width:135,valueFormatter:p=>money(p.value)},
+        {field:'delayDays',headerName:'روز تأخیر',width:100,valueFormatter:p=>digits(p.value)},
+        {headerName:'',width:90,sortable:false,filter:false,cellRenderer:p=>details(p.data.detailsUrl)}
+    ];
+    function renderMobile() {
+        var host = $('#mobileBankFinancingReports');
+        host.html(rows.length ? rows.map(r => '<div class="bf-report-card"><strong>'+esc(r.title)+'</strong><div class="meta">بانک: '+esc(r.bankName)+' · قرارداد: '+esc(r.contractNumber)+'</div><div>اصل: '+money(r.originalPrincipal)+' ریال</div><div>بازپرداخت اصل: '+money(r.principalRepaid)+' · مانده: '+money(r.outstandingPrincipal)+'</div><div>معوق: '+money(r.overdueAmount)+' ریال ('+digits(r.overdueInstallmentCount)+' قسط)</div><div class="mt-2">'+details(r.detailsUrl)+'</div></div>').join('') : '<div class="text-center text-muted py-3">تسهیلاتی ثبت نشده است.</div>');
+        var overdueHost = $('#mobileBankFinancingOverdue');
+        overdueHost.html(overdueRows.length ? overdueRows.map(r => '<div class="bf-report-card"><strong>'+esc(r.financingTitle)+' - قسط '+digits(r.installmentNumber)+'</strong><div class="meta">سررسید: '+esc(r.dueDate)+' · '+digits(r.delayDays)+' روز تأخیر</div><div>مانده: '+money(r.remainingAmount)+' ریال</div><div class="mt-2">'+details(r.detailsUrl)+'</div></div>').join('') : '<div class="text-center text-muted py-3">قسط معوقی وجود ندارد.</div>');
+    }
+    renderMobile();
+    if (window.innerWidth >= 768) {
+        AgGridHelper.createPersistent(document.getElementById('bankFinancingReportGrid'), gridOptions(rows, financeColumns, 'تسهیلاتی برای نمایش نیست.'));
+        AgGridHelper.createPersistent(document.getElementById('bankFinancingOverdueGrid'), gridOptions(overdueRows, overdueColumns, 'قسط معوقی برای نمایش نیست.'));
+    }
+});
+</script>
+}
+<style>
+#bankFinancingReportGrid.ag-theme-alpine,#bankFinancingOverdueGrid.ag-theme-alpine{--ag-font-size:13px;width:100%}
+.bf-report-card{border:1px solid #e3e3e3;border-radius:6px;background:#fff;margin-bottom:8px;padding:12px;overflow-wrap:anywhere}
+.bf-report-card .meta{font-size:12px;color:#6c757d;margin:5px 0}
+</style>
