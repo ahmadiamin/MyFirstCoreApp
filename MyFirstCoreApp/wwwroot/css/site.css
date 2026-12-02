@@ -315,3 +315,55 @@ body.sidebar-collapsed .app-content {
         z-index: 1040;
     }
 }
+
+
+/* Mobile menu search must stay above AdminLTE's fixed sidebar overlay.
+   When searching opens the sidebar, pin the search field to the viewport. */
+@media (max-width: 991.98px) {
+    body.sidebar-open .main-header {
+        position: relative !important;
+        z-index: 2000 !important;
+    }
+
+    body.sidebar-open .main-sidebar {
+        z-index: 1038 !important;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search {
+        position: fixed !important;
+        top: 8px;
+        right: 58px;
+        left: 112px;
+        z-index: 2005 !important;
+        display: flex;
+        width: auto !important;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0;
+        pointer-events: auto;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search input {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 38px;
+        color: #343a40;
+        background: #fff;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    html[data-vira-theme="dark"] body.sidebar-open .main-header .navbar-menu-search input {
+        color: #f1f5f9;
+        background: #111a24;
+        border-color: #526273;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search > .fa-search,
+    body.sidebar-open .main-header .navbar-menu-search > button {
+        z-index: 2;
+    }
+}
