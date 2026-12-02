@@ -210,6 +210,20 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled))
                 throw new InvalidOperationException("این قسط سابقه پرداخت فعال دارد و امکان حذف آن وجود ندارد.");
 
+            // پاک‌سازی پرداخت‌های لغوشده‌ی قدیمی که از نسخه‌های قبلی در دیتابیس مانده‌اند.
+            var cancelledPayments = await _context.BankFinancingPayments
+                .Include(p => p.Allocations)
+                .Where(p => p.TenantId == tenantId &&
+                    p.BankFinancingId == financingId &&
+                    p.Status == BankFinancingPaymentStatus.Cancelled &&
+                    p.Allocations.Any(a => a.BankFinancingInstallmentId == installmentId))
+                .ToListAsync();
+            foreach (var cancelledPayment in cancelledPayments)
+            {
+                _context.BankFinancingPaymentAllocations.RemoveRange(cancelledPayment.Allocations);
+                _context.BankFinancingPayments.Remove(cancelledPayment);
+            }
+
             _context.BankFinancingInstallments.Remove(installment);
             await _context.SaveChangesAsync();
         });
@@ -222,9 +236,22 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.TenantId == tenantId && x.BankFinancingId == financingId))
                 throw new InvalidOperationException("ابتدا باید تمام اقساط تسهیلات را حذف کنید.");
 
+            var cancelledPayments = await _context.BankFinancingPayments
+                .Include(p => p.Allocations)
+                .Where(p => p.TenantId == tenantId &&
+                    p.BankFinancingId == financingId &&
+                    p.Status == BankFinancingPaymentStatus.Cancelled)
+                .ToListAsync();
+            foreach (var cancelledPayment in cancelledPayments)
+            {
+                _context.BankFinancingPaymentAllocations.RemoveRange(cancelledPayment.Allocations);
+                _context.BankFinancingPayments.Remove(cancelledPayment);
+            }
+
             if (await _context.BankFinancingPayments.AnyAsync(x =>
-                x.TenantId == tenantId && x.BankFinancingId == financingId))
-                throw new InvalidOperationException("این تسهیلات سابقه پرداخت دارد و امکان حذف آن وجود ندارد.");
+                x.TenantId == tenantId && x.BankFinancingId == financingId &&
+                x.Status != BankFinancingPaymentStatus.Cancelled))
+                throw new InvalidOperationException("این تسهیلات سابقه پرداخت فعال دارد و امکان حذف آن وجود ندارد.");
 
             if (financing.DisbursementTransactionId.HasValue)
                 await _transactions.DeleteAsync(financing.DisbursementTransactionId.Value, tenantId);
@@ -347,8 +374,10 @@ public sealed class BankFinancingService : IBankFinancingService
     public Task DeletePaymentAsync(int financingId, int paymentId, int tenantId)
         => _context.ExecuteInTransactionAsync(async () =>
         {
-            var payment = await _context.BankFinancingPayments.FirstOrDefaultAsync(p =>
-                p.Id == paymentId && p.BankFinancingId == financingId && p.TenantId == tenantId);
+            var payment = await _context.BankFinancingPayments
+                .Include(p => p.Allocations)
+                .FirstOrDefaultAsync(p =>
+                    p.Id == paymentId && p.BankFinancingId == financingId && p.TenantId == tenantId);
             if (payment == null)
                 throw new InvalidOperationException("پرداخت تسهیلات پیدا نشد.");
             if (payment.Status == BankFinancingPaymentStatus.Cancelled)
@@ -363,7 +392,9 @@ public sealed class BankFinancingService : IBankFinancingService
                 payment.TransactionId = null;
             }
 
-            payment.Status = BankFinancingPaymentStatus.Cancelled;
+            // پرداخت از سوابق حذف می‌شود؛ تخصیص‌ها نیز باید قبل از حذف پرداخت پاک شوند.
+            _context.BankFinancingPaymentAllocations.RemoveRange(payment.Allocations);
+            _context.BankFinancingPayments.Remove(payment);
             await _context.SaveChangesAsync();
         });
 
