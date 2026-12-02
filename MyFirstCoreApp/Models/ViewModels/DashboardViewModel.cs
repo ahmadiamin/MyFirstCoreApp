@@ -34,6 +34,13 @@ namespace MyFirstCoreApp.Models.ViewModels
         public bool ShowCheques { get; set; }      // Cheque.View
         public bool ShowInvoices { get; set; }     // Invoice.View
         public bool ShowProjectSummary { get; set; } // Project.Report.View
+        public bool ShowBankFinancingSummary { get; set; } // BankFinancing.Report.View
+        public int BankFinancingCount { get; set; }
+        public decimal BankFinancingOutstandingPrincipal { get; set; }
+        public int OverdueBankFinancingInstallmentCount { get; set; }
+        public decimal OverdueBankFinancingAmount { get; set; }
+        public int PendingBankFinancingPaymentCount { get; set; }
+        public decimal PendingBankFinancingPaymentAmount { get; set; }
         public int ActiveProjectCount { get; set; }
         public int OnHoldProjectCount { get; set; }
         public int CompletedProjectCount { get; set; }
