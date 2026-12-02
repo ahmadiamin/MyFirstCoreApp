@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Domain.Entities.Accounting;
@@ -109,6 +110,51 @@ public sealed class BankFinancingService : IBankFinancingService
             _context.BankFinancingInstallments.Add(installment);
             await _context.SaveChangesAsync();
             return installment;
+        });
+
+    public Task<int> GenerateInstallmentsAsync(
+        int financingId, int sourceInstallmentId, int count, int intervalMonths, int tenantId)
+        => _context.ExecuteInTransactionAsync(IsolationLevel.Serializable, async () =>
+        {
+            var financing = await GetFinancingAsync(financingId, tenantId);
+            if (financing.IsClosed)
+                throw new InvalidOperationException("تسهیلات بسته شده و امکان ایجاد قسط ندارد.");
+            if (count < 1 || count > 120)
+                throw new InvalidOperationException("تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.");
+            if (intervalMonths < 1 || intervalMonths > 12)
+                throw new InvalidOperationException("فاصله ماهانه باید بین ۱ تا ۱۲ باشد.");
+
+            var source = await _context.BankFinancingInstallments.FirstOrDefaultAsync(x =>
+                x.Id == sourceInstallmentId && x.BankFinancingId == financingId && x.TenantId == tenantId)
+                ?? throw new InvalidOperationException("قسط مبنا پیدا نشد.");
+
+            var lastNumber = await _context.BankFinancingInstallments
+                .Where(x => x.BankFinancingId == financingId && x.TenantId == tenantId)
+                .Select(x => (int?)x.InstallmentNumber).MaxAsync() ?? 0;
+
+            for (var index = 1; index <= count; index++)
+            {
+                var dueDate = PersianDate.AddMonths(source.DueDate, checked(index * intervalMonths));
+                if (dueDate < financing.ContractDate)
+                    throw new InvalidOperationException("سررسید قسط تولیدشده نمی‌تواند قبل از تاریخ قرارداد باشد.");
+
+                _context.BankFinancingInstallments.Add(new BankFinancingInstallment
+                {
+                    TenantId = tenantId,
+                    BankFinancingId = financingId,
+                    InstallmentNumber = checked(lastNumber + index),
+                    DueDate = dueDate,
+                    Amount = source.Amount,
+                    PrincipalAmount = source.PrincipalAmount,
+                    InterestAmount = source.InterestAmount,
+                    LateFeeAmount = source.LateFeeAmount,
+                    Notes = source.Notes,
+                    IsGenerated = true
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            return count;
         });
 
     public Task UpdateInstallmentAsync(
