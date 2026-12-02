@@ -167,7 +167,7 @@ public sealed class BankFinancingsController : Controller
                     SettledAmount = settled,
                     PendingAmount = pending,
                     RemainingAmount = Math.Max(0, i.Amount + i.LateFeeAmount - settled - pending),
-                    RemainingPrincipalAmount = Math.Max(0, (i.PrincipalAmount ?? i.Amount) -
+                    RemainingPrincipalAmount = Math.Max(0, (i.Amount - (i.InterestAmount ?? 0m)) -
                         allocations.Where(a => a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled ||
                             a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Pending).Sum(a => a.PrincipalAmount)),
                     RemainingInterestAmount = Math.Max(0, (i.InterestAmount ?? 0m) -
