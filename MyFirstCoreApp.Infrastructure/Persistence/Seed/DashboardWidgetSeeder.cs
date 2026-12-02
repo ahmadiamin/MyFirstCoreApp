@@ -46,6 +46,9 @@ public static class DashboardWidgetSeeder
                 definition.RequiredPermission = item.Permission;
                 definition.SortOrder = item.SortOrder;
                 definition.IsActive = true;
+                definition.IsDeleted = false;
+                definition.DeletedAt = null;
+                definition.DeletedBy = null;
             }
         }
         await context.SaveChangesAsync();

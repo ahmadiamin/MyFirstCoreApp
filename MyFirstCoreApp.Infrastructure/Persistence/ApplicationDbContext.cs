@@ -192,6 +192,8 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
                 .HasForeignKey(x => x.WidgetDefinitionId).OnDelete(DeleteBehavior.Restrict);
             builder.Entity<TenantDashboardWidget>()
                 .HasIndex(x => new { x.TenantId, x.WidgetDefinitionId }).IsUnique();
+            builder.Entity<TenantDashboardWidget>()
+                .HasIndex(x => new { x.TenantId, x.SortOrder });
 
             builder.Entity<Menu>()
                 .HasOne(x => x.Parent)
