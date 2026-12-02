@@ -13,7 +13,7 @@
     var paymentGridRows = Model.Payments.Select(x => new {
         id = x.Id, date = PersianDate.Format(x.Date), installmentNumber = x.InstallmentNumber,
         method = x.Method, chequeNumber = x.ChequeNumber ?? "—", amount = x.Amount,
-        status = x.Status, canCancel = x.CanCancel
+        status = x.Status, canDelete = x.CanDelete
     }).ToList();
     var paymentGridJson = JsonSerializer.Serialize(paymentGridRows);
     ViewData["Title"] = "جزئیات تسهیلات";
@@ -403,13 +403,13 @@
                     (r.canModify ? '<div class="mt-2 d-flex flex-wrap" style="gap:6px;"><button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) + '</div>' : '<div class="small text-muted mt-2">به‌دلیل سابقه پرداخت یا بسته بودن تسهیلات، ویرایش و حذف غیرفعال است.</div>') + '</div>';
                 }).join(''));
             }
-            function cancelPaymentForm(id) {
+            function deletePaymentForm(id) {
                 var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
-                return '<form method="post" action="@Url.Action("CancelPayment")" class="d-inline" onsubmit="return confirm(\'پرداخت چکی در انتظار لغو شود؟\');">' +
+                return '<form method="post" action="@Url.Action("DeletePayment")" class="d-inline" onsubmit="return confirm(\'این پرداخت حذف شود؟ در صورت پرداخت قطعی، سند حسابداری آن نیز به‌صورت نرم حذف خواهد شد.\');">' +
                     '<input type="hidden" name="__RequestVerificationToken" value="' + esc(token) + '">' +
                     '<input type="hidden" name="id" value="' + id + '">' +
                     '<input type="hidden" name="financingId" value="@financing.Id">' +
-                    '<button type="submit" class="btn btn-sm btn-outline-danger">لغو</button></form>';
+                    '<button type="submit" class="btn btn-sm btn-outline-danger" >حذف</button></form>';
             }
             function deleteInstallmentForm(id) {
                 var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
@@ -443,7 +443,7 @@
                 $('#mobileBankFinancingPayments').html(paymentRows.map(function(r) {
                     return '<div class="bf-mobile-card"><div class="d-flex justify-content-between"><strong>قسط ' + toPersianDigits(r.installmentNumber) + '</strong><span>' + esc(r.date) + '</span></div>' +
                     '<div class="bf-mobile-amount">' + money(r.amount) + '</div><div class="bf-mobile-meta">روش: ' + esc(r.method) + ' · چک: ' + esc(r.chequeNumber) + '</div>' +
-                    '<div class="bf-mobile-meta">وضعیت: ' + esc(r.status) + '</div>' + (r.canCancel ? '<div class="mt-2">' + cancelPaymentForm(r.id) + '</div>' : '') + '</div>';
+                    '<div class="bf-mobile-meta">وضعیت: ' + esc(r.status) + '</div>' + (r.canDelete ? '<div class="mt-2">' + deletePaymentForm(r.id) + '</div>' : '') + '</div>';
                 }).join(''));
             }
             renderInstallmentCards();
@@ -468,7 +468,7 @@
                     {field:'chequeNumber',headerName:'شماره چک',width:130},
                     {field:'amount',headerName:'مبلغ',width:145,valueFormatter:p=>money(p.value)},
                     {field:'status',headerName:'وضعیت',width:150,cellRenderer:p=>'<span class="badge ' + (p.value==='تسویه‌شده'?'badge-success':p.value==='در انتظار پاس چک'?'badge-warning':'badge-secondary') + '">' + esc(p.value) + '</span>'},
-                    {headerName:'عملیات',width:95,sortable:false,filter:false,cellRenderer:p=>p.data.canCancel?cancelPaymentForm(p.data.id):'—'}
+                    {headerName:'عملیات',width:95,sortable:false,filter:false,cellRenderer:p=>p.data.canDelete?deletePaymentForm(p.data.id):'—'}
                 ];
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingInstallmentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:installmentColumns,rowData:installmentRows}));
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingPaymentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:paymentColumns,rowData:paymentRows}));
