@@ -116,13 +116,38 @@ public sealed class BankFinancingService : IBankFinancingService
 
             if (previousInstallment != null)
             {
-                var hasPaymentHistory = await _context.BankFinancingPaymentAllocations
+                // فقط پرداخت‌هایی سابقه‌ی معتبر محسوب می‌شوند که خود پرداخت هنوز حذف نرم
+                // نشده و لغو هم نشده باشد. تخصیص‌های باقی‌مانده از پرداخت‌های حذف‌شده/لغوشده
+                // نباید مانع استفاده‌ی مجدد از شماره قسط شوند.
+                var previousAllocations = await _context.BankFinancingPaymentAllocations
                     .IgnoreQueryFilters()
-                    .AnyAsync(a => a.TenantId == tenantId &&
-                        a.BankFinancingInstallmentId == previousInstallment.Id);
+                    .Where(a => a.TenantId == tenantId &&
+                        a.BankFinancingInstallmentId == previousInstallment.Id)
+                    .Select(a => new
+                    {
+                        a.Id,
+                        PaymentIsDeleted = a.BankFinancingPayment.IsDeleted,
+                        PaymentStatus = a.BankFinancingPayment.Status
+                    })
+                    .ToListAsync();
 
-                if (hasPaymentHistory)
-                    throw new InvalidOperationException("برای این شماره قسط رکورد قبلی دارای سابقه پرداخت است؛ ابتدا سوابق پرداخت آن را تعیین تکلیف کنید.");
+                if (previousAllocations.Any(a =>
+                    !a.PaymentIsDeleted &&
+                    a.PaymentStatus != BankFinancingPaymentStatus.Cancelled))
+                    throw new InvalidOperationException("برای این شماره قسط پرداخت فعال وجود دارد؛ ابتدا آن پرداخت را تعیین تکلیف کنید.");
+
+                // پاک‌سازی فیزیکی تخصیص‌های یتیمِ پرداخت‌های حذف‌شده یا لغوشده؛
+                // دامنه‌ی حذف به همین مستأجر و همین قسط محدود است.
+                var staleAllocationIds = previousAllocations.Select(a => a.Id).ToList();
+                if (staleAllocationIds.Count > 0)
+                {
+                    await _context.BankFinancingPaymentAllocations
+                        .IgnoreQueryFilters()
+                        .Where(a => a.TenantId == tenantId &&
+                            a.BankFinancingInstallmentId == previousInstallment.Id &&
+                            staleAllocationIds.Contains(a.Id))
+                        .ExecuteDeleteAsync();
+                }
 
                 await _context.BankFinancingInstallments
                     .IgnoreQueryFilters()
