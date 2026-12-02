@@ -175,6 +175,38 @@
     </div>
 </div>
 
+<div class="modal fade" id="generateInstallmentsModal" tabindex="-1" role="dialog" aria-labelledby="generateInstallmentsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form asp-action="GenerateInstallments" method="post" id="generateInstallmentsForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="FinancingId" value="@financing.Id" />
+                <input type="hidden" name="SourceInstallmentId" id="GenerateSourceInstallmentId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateInstallmentsModalLabel">تکثیر قسط</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border small">اقساط جدید با مبلغ و مشخصات قسط مبنا ساخته می‌شوند. شماره قسط‌ها به‌صورت خودکار از آخرین شماره موجود ادامه پیدا می‌کند.</div>
+                    <div class="form-group">
+                        <label for="GenerateInstallmentCount">تعداد اقساط اضافه</label>
+                        <input id="GenerateInstallmentCount" name="Count" type="number" min="1" max="120" value="8" class="form-control" required />
+                        <small class="form-text text-muted">مثلاً ۸ یعنی ۸ قسط جدید علاوه بر قسط انتخاب‌شده.</small>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="GenerateInstallmentInterval">فاصله سررسیدها (ماه)</label>
+                        <input id="GenerateInstallmentInterval" name="IntervalMonths" type="number" min="1" max="12" value="1" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">انصراف</button>
+                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-clone"></i> ایجاد اقساط</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if (!financing.IsClosed)
 {
     <div class="row">
@@ -400,8 +432,11 @@
                     '<div class="bf-mobile-meta">جریمه: ' + money(r.lateFeeAmount) + ' · تسویه‌شده: ' + money(r.settledAmount) + '</div>' +
                     '<div class="bf-mobile-meta">در انتظار: ' + money(r.pendingAmount) + ' · مانده: <strong>' + money(r.remainingAmount) + '</strong></div>' +
                     (r.overdue ? '<span class="badge badge-warning mt-2">سررسید گذشته</span>' : '') +
-                    (r.canModify ? '<div class="mt-2 d-flex flex-wrap" style="gap:6px;"><button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) + '</div>' : '<div class="small text-muted mt-2">به‌دلیل سابقه پرداخت یا بسته بودن تسهیلات، ویرایش و حذف غیرفعال است.</div>') + '</div>';
+                    '<div class="mt-2 d-flex flex-wrap" style="gap:6px;">' + (!@financing.IsClosed.ToString().ToLower() ? generateInstallmentsButton(r.id) : '') + (r.canModify ? '<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + r.id + '">ویرایش</button>' + deleteInstallmentForm(r.id) : '') + '</div>' + '</div>';
                 }).join(''));
+            }
+            function generateInstallmentsButton(id) {
+                return '<button type="button" class="btn btn-sm btn-outline-success js-generate-installments" data-id="' + id + '">تکثیر قسط</button>';
             }
             function deletePaymentForm(id) {
                 var token = $('input[name="__RequestVerificationToken"]').first().val() || '';
@@ -459,7 +494,7 @@
                     {field:'settledAmount',headerName:'تسویه‌شده',width:140,valueFormatter:p=>money(p.value)},
                     {field:'pendingAmount',headerName:'در انتظار',width:130,valueFormatter:p=>money(p.value)},
                     {field:'remainingAmount',headerName:'مانده',width:140,valueFormatter:p=>money(p.value),cellStyle:{fontWeight:'bold'}},
-                    {headerName:'عملیات',width:155,sortable:false,filter:false,cellRenderer:p=>p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'—'}
+                    {headerName:'عملیات',width:250,sortable:false,filter:false,cellRenderer:p=>(!@financing.IsClosed.ToString().ToLower() ? generateInstallmentsButton(p.data.id) + ' ' : '') + (p.data.canModify?'<button type="button" class="btn btn-sm btn-outline-primary js-edit-installment" data-id="' + p.data.id + '">ویرایش</button> ' + deleteInstallmentForm(p.data.id):'')}
                 ];
                 var paymentColumns = [
                     {field:'date',headerName:'تاریخ',width:125},
@@ -473,6 +508,13 @@
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingInstallmentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:installmentColumns,rowData:installmentRows}));
                 AgGridHelper.createPersistent(document.getElementById('bankFinancingPaymentsGrid'), Object.assign({},gridOptionsBase,{columnDefs:paymentColumns,rowData:paymentRows}));
             }
+
+            $(document).on('click', '.js-generate-installments', function () {
+                $('#GenerateSourceInstallmentId').val($(this).data('id'));
+                $('#GenerateInstallmentCount').val(8);
+                $('#GenerateInstallmentInterval').val(1);
+                $('#generateInstallmentsModal').modal('show');
+            });
 
             $(document).on('click', '.js-edit-installment', function () {
                 openInstallmentEditor($(this).data('id'));
@@ -507,7 +549,7 @@
                 $('#' + $display.data('target')).val(raw);
             }
 
-            $('#installmentForm, #paymentForm, #editInstallmentForm').on('submit', function () {
+            $('#installmentForm, #paymentForm, #editInstallmentForm, #generateInstallmentsForm').on('submit', function () {
                 $(this).find('.money-display').each(function () { normalizeMoney($(this)); });
             });
 
