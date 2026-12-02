@@ -370,13 +370,22 @@ public sealed class BankFinancingService : IBankFinancingService
         {
             _ = await GetFinancingAsync(financingId, tenantId);
 
+            // شناسه اقساط همین تسهیلات را مستقل از وضعیت Soft Delete دریافت می‌کنیم.
+            var installmentIds = await _context.BankFinancingInstallments
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            if (installmentIds.Count == 0)
+                return 0;
+
             // پرداخت فعال حتی اگر تخصیص آن Soft Delete شده باشد، سابقه مالی محسوب می‌شود
             // و نباید با حذف گروهی اقساط از بین برود.
             var hasActivePayments = await _context.BankFinancingPaymentAllocations
                 .IgnoreQueryFilters()
                 .AnyAsync(a => a.TenantId == tenantId &&
-                    a.Installment.TenantId == tenantId &&
-                    a.Installment.BankFinancingId == financingId &&
+                    installmentIds.Contains(a.BankFinancingInstallmentId) &&
                     !a.BankFinancingPayment.IsDeleted &&
                     a.BankFinancingPayment.TenantId == tenantId &&
                     a.BankFinancingPayment.BankFinancingId == financingId &&
@@ -384,8 +393,17 @@ public sealed class BankFinancingService : IBankFinancingService
             if (hasActivePayments)
                 throw new InvalidOperationException("حداقل یکی از اقساط سابقه پرداخت فعال دارد؛ برای جلوگیری از حذف اطلاعات مالی، حذف گروهی اقساط امکان‌پذیر نیست.");
 
-            // پرداخت‌های لغوشده یا Soft Delete شده را با عبور از Query Filter پیدا می‌کنیم؛
-            // چون تخصیص‌های آن‌ها همچنان FK اقساط را اشغال کرده‌اند.
+            // ممکن است تخصیص‌ها به پرداخت حذف‌شده/لغوشده متصل باشند یا به‌صورت
+            // باقی‌مانده‌ی یتیم در جدول مانده باشند. چون هیچ پرداخت فعالی وجود ندارد،
+            // تمام تخصیص‌های متصل به همین اقساط را حذف می‌کنیم تا FK آزاد شود.
+            await _context.BankFinancingPaymentAllocations
+                .IgnoreQueryFilters()
+                .Where(a => a.TenantId == tenantId &&
+                    installmentIds.Contains(a.BankFinancingInstallmentId))
+                .ExecuteDeleteAsync();
+
+            // پرداخت‌های غیر‌فعال همین تسهیلات را نیز پاک می‌کنیم؛ ممکن است پرداخت
+            // بدون تخصیص باقی مانده باشد. ابتدا وابستگی‌ها پاک شده‌اند.
             var inactivePaymentIds = await _context.BankFinancingPayments
                 .IgnoreQueryFilters()
                 .AsNoTracking()
@@ -397,14 +415,6 @@ public sealed class BankFinancingService : IBankFinancingService
 
             if (inactivePaymentIds.Count > 0)
             {
-                // ابتدا تمام تخصیص‌ها (حتی Soft Delete شده) و سپس خود پرداخت‌های
-                // غیر‌فعال را فقط در محدوده همین مستأجر/تسهیلات حذف می‌کنیم.
-                await _context.BankFinancingPaymentAllocations
-                    .IgnoreQueryFilters()
-                    .Where(a => a.TenantId == tenantId &&
-                        inactivePaymentIds.Contains(a.BankFinancingPaymentId))
-                    .ExecuteDeleteAsync();
-
                 await _context.BankFinancingPayments
                     .IgnoreQueryFilters()
                     .Where(p => p.TenantId == tenantId &&
@@ -413,10 +423,12 @@ public sealed class BankFinancingService : IBankFinancingService
                     .ExecuteDeleteAsync();
             }
 
-            // پس از حذف وابستگی‌های پرداخت‌های غیر‌فعال، اقساط قابل حذف هستند.
+            // اکنون وابستگی‌های FK پاک شده‌اند و می‌توان اقساط همین تسهیلات را حذف کرد.
             return await _context.BankFinancingInstallments
                 .IgnoreQueryFilters()
-                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .Where(x => x.TenantId == tenantId &&
+                    x.BankFinancingId == financingId &&
+                    installmentIds.Contains(x.Id))
                 .ExecuteDeleteAsync();
         });
 
