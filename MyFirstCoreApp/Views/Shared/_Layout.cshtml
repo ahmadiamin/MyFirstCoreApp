@@ -9,6 +9,16 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1" />
 
+    <!-- Apply the saved color mode before styles are painted. -->
+    <script>
+        try {
+            document.documentElement.setAttribute(
+                "data-vira-theme",
+                localStorage.getItem("vira.theme.mode") === "dark" ? "dark" : "light"
+            );
+        } catch (e) { }
+    </script>
+
     <title>
         @ViewData["Title"] - مدیریت کسب و کار ویرا
     </title>
@@ -30,6 +40,7 @@
 
     <!-- Application styles -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 
     <!-- Select2 CSS -->
     <link rel="stylesheet" href="~/plugins/select2/select2.min.css" />
@@ -98,6 +109,72 @@
             <!-- User / Login -->
 
             <ul class="navbar-nav mr-auto">
+
+                <li class="nav-item d-flex align-items-center">
+                    <button id="themeModeToggle"
+                            type="button"
+                            class="btn btn-link nav-link"
+                            aria-label="تغییر حالت رنگ"
+                            aria-pressed="false"
+                            title="فعال‌سازی حالت تاریک">
+                        <i class="fa fa-moon" aria-hidden="true"></i>
+                    </button>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link"
+                       href="#"
+                       id="themeSettingsDropdown"
+                       role="button"
+                       data-toggle="dropdown"
+                       aria-haspopup="true"
+                       aria-expanded="false"
+                       title="تنظیمات رنگ قالب">
+                        <i class="fa fa-palette" aria-hidden="true"></i>
+                        <span class="sr-only">تنظیمات رنگ قالب</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right theme-settings-menu"
+                         aria-labelledby="themeSettingsDropdown">
+                        <h6 class="dropdown-header px-0">تنظیمات ظاهر برنامه</h6>
+
+                        <div class="form-group mb-3">
+                            <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار بالایی</label>
+                            <select id="themeNavbarSelect" class="form-control form-control-sm">
+                                <option value="default">پیش‌فرض (هماهنگ با حالت روشن/تاریک)</option>
+                                <option value="white">سفید</option>
+                                <option value="dark">ذغالی</option>
+                                <option value="primary">آبی</option>
+                                <option value="success">سبز</option>
+                                <option value="info">فیروزه‌ای</option>
+                                <option value="danger">قرمز</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="theme-setting-label" for="themeSidebarSelect">رنگ منوی کناری</label>
+                            <select id="themeSidebarSelect" class="form-control form-control-sm">
+                                <option value="sidebar-dark-primary">تیره - آبی</option>
+                                <option value="sidebar-dark-secondary">تیره - خاکستری</option>
+                                <option value="sidebar-dark-success">تیره - سبز</option>
+                                <option value="sidebar-dark-info">تیره - فیروزه‌ای</option>
+                                <option value="sidebar-dark-danger">تیره - قرمز</option>
+                                <option value="sidebar-light-primary">روشن - آبی</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-0">
+                            <label class="theme-setting-label" for="themeAccentSelect">رنگ تأکیدی و دکمه‌ها</label>
+                            <select id="themeAccentSelect" class="form-control form-control-sm">
+                                <option value="blue">آبی</option>
+                                <option value="purple">بنفش</option>
+                                <option value="teal">فیروزه‌ای</option>
+                                <option value="green">سبز</option>
+                                <option value="orange">نارنجی</option>
+                                <option value="red">قرمز</option>
+                            </select>
+                        </div>
+                    </div>
+                </li>
 
                 <partial name="_LoginPartial" />
 
@@ -256,6 +333,7 @@
 
     <!-- Modal-helper -->
     <script src="~/js/modal-helper.js"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
     @await RenderSectionAsync(
     "Scripts",
         required: false)
