@@ -23,14 +23,21 @@
         white: ["navbar-white", "navbar-light"],
         dark: ["bg-dark", "navbar-dark"],
         primary: ["bg-primary", "navbar-dark"],
+        secondary: ["bg-secondary", "navbar-dark"],
         success: ["bg-success", "navbar-dark"],
         info: ["bg-info", "navbar-dark"],
-        danger: ["bg-danger", "navbar-dark"]
+        warning: ["bg-warning", "navbar-light"],
+        danger: ["bg-danger", "navbar-dark"],
+        light: ["bg-light", "navbar-light"]
     };
 
     var sidebarOptions = [
         "sidebar-dark-primary", "sidebar-dark-secondary", "sidebar-dark-success",
-        "sidebar-dark-info", "sidebar-dark-danger", "sidebar-light-primary"
+        "sidebar-dark-info", "sidebar-dark-warning", "sidebar-dark-danger",
+        "sidebar-dark-light", "sidebar-dark-dark",
+        "sidebar-light-primary", "sidebar-light-secondary", "sidebar-light-success",
+        "sidebar-light-info", "sidebar-light-warning", "sidebar-light-danger",
+        "sidebar-light-light", "sidebar-light-dark"
     ];
 
     function read(key, fallback) {
