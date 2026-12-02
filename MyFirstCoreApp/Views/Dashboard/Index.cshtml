@@ -577,39 +577,15 @@
                 <div class="card-header">
                     <h3 class="card-title"><i class="fa fa-calendar-alt"></i> تعهدات ماهانه</h3>
                 </div>
-                <div class="card-body p-0 table-responsive">
-                    <table class="table table-sm table-hover mb-0">
-                        <thead>
-                            <tr>
-                                <th>ماه سررسید</th>
-                                @if (Model.ShowBankFinancingSummary) { <th class="text-center">تعداد قسط</th><th class="text-left">مبلغ اقساط</th> }
-                                @if (Model.ShowCheques) { <th class="text-center">تعداد چک</th><th class="text-left">مبلغ چک‌ها</th> }
-                                <th class="text-left">جمع تعهدات</th>
-                                <th class="text-center">جزئیات</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var month in Model.MonthlyObligations)
-                            {
-                                <tr>
-                                    <td class="font-weight-bold">@month.MonthLabel</td>
-                                    @if (Model.ShowBankFinancingSummary) { <td class="text-center">@month.InstallmentCount</td><td class="text-left">@month.InstallmentAmount.ToString("N0")</td> }
-                                    @if (Model.ShowCheques) { <td class="text-center">@month.ChequeCount</td><td class="text-left">@month.ChequeAmount.ToString("N0")</td> }
-                                    <td class="text-left font-weight-bold">@((month.InstallmentAmount + month.ChequeAmount).ToString("N0"))</td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-xs btn-outline-primary js-month-obligation"
-                                                data-month="@month.MonthKey" data-label="@month.MonthLabel">
-                                            <i class="fa fa-list"></i> مشاهده
-                                        </button>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                <div class="card-body">
+                    <!-- دسکتاپ: AG Grid -->
+                    <div id="monthlyObligationsGrid" class="ag-theme-alpine d-none d-md-block" style="height: 430px; width: 100%;"></div>
+                    <!-- موبایل: کارت‌های واکنش‌گرا، بدون اسکرول افقی -->
+                    <div id="mobileMonthlyObligations" class="d-md-none"></div>
                 </div>
                 <div class="card-footer text-muted small">
-                    مبالغ بر اساس مانده اقساط تسویه‌نشده و چک‌های پرداختنیِ در جریان، ارائه‌مجدد یا برگشتی محاسبه شده‌اند.
-                    برای مشاهده ریز اقلام هر ماه روی «مشاهده» بزنید.
+                    مبالغ بر اساس مانده اقساط و چک‌های پرداختنیِ تسویه‌نشده محاسبه شده‌اند؛ اقساط و چک‌های سررسیدگذشته ماه جاری نیز لحاظ می‌شوند.
+                    برای مشاهده ریز اقلام هر ماه روی «جزئیات» بزنید.
                 </div>
             </div>
         </div>
@@ -623,7 +599,16 @@
                     <button type="button" class="close" data-dismiss="modal" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body" id="monthlyObligationBody">
-                    <div class="text-center text-muted py-4"><i class="fa fa-spinner fa-spin"></i> در حال دریافت اطلاعات...</div>
+                    <section>
+                        <h6 class="font-weight-bold">اقساط تسهیلات</h6>
+                        <div id="monthlyInstallmentsGrid" class="ag-theme-alpine d-none d-md-block" style="height: 260px; width: 100%;"></div>
+                        <div id="mobileMonthlyInstallments" class="d-md-none"></div>
+                    </section>
+                    <section class="mt-3">
+                        <h6 class="font-weight-bold">چک‌های پرداختنی</h6>
+                        <div id="monthlyChequesGrid" class="ag-theme-alpine d-none d-md-block" style="height: 260px; width: 100%;"></div>
+                        <div id="mobileMonthlyCheques" class="d-md-none"></div>
+                    </section>
                 </div>
             </div>
         </div>
@@ -633,81 +618,219 @@
         <script>
             (function () {
                 const url = '@Url.Action("MonthlyObligations", "Dashboard")';
-                const body = document.getElementById('monthlyObligationBody');
-                const title = document.getElementById('monthlyObligationTitle');
+                const monthlyRows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyObligations));
+                const showInstallments = @Model.ShowBankFinancingSummary.ToString().ToLowerInvariant();
+                const showCheques = @Model.ShowCheques.ToString().ToLowerInvariant();
+                let monthlyGridApi = null;
+                let installmentGridApi = null;
+                let chequeGridApi = null;
 
                 function money(value) {
                     return Number(value || 0).toLocaleString('fa-IR');
                 }
-                function cell(value) {
-                    const td = document.createElement('td');
-                    td.textContent = value == null || value === '' ? '—' : value;
-                    return td;
+                function isMobile() {
+                    return window.matchMedia('(max-width: 767.98px)').matches;
                 }
-                function renderTable(heading, columns, rows) {
-                    const section = document.createElement('section');
-                    const h6 = document.createElement('h6');
-                    h6.className = 'font-weight-bold mt-3';
-                    h6.textContent = heading;
-                    section.appendChild(h6);
-                    if (!rows.length) {
-                        const empty = document.createElement('p');
-                        empty.className = 'text-muted small';
-                        empty.textContent = 'موردی برای این ماه ثبت نشده است.';
-                        section.appendChild(empty);
-                        return section;
-                    }
-                    const wrapper = document.createElement('div');
-                    wrapper.className = 'table-responsive';
-                    const table = document.createElement('table');
-                    table.className = 'table table-sm table-bordered';
-                    const thead = document.createElement('thead');
-                    const tr = document.createElement('tr');
-                    columns.forEach(x => tr.appendChild(cell(x)));
-                    thead.appendChild(tr);
-                    table.appendChild(thead);
-                    const tbody = document.createElement('tbody');
-                    rows.forEach(row => {
-                        const tr = document.createElement('tr');
-                        row.forEach(value => tr.appendChild(cell(value)));
-                        tbody.appendChild(tr);
+                function safeText(value) {
+                    return value == null ? '' : String(value);
+                }
+                function addMobileCard(container, title, rows) {
+                    const card = document.createElement('div');
+                    card.className = 'card card-outline card-light mb-2';
+                    const header = document.createElement('div');
+                    header.className = 'card-header py-2';
+                    const strong = document.createElement('strong');
+                    strong.textContent = title;
+                    header.appendChild(strong);
+                    card.appendChild(header);
+                    const body = document.createElement('div');
+                    body.className = 'card-body py-2';
+                    rows.forEach(item => {
+                        const row = document.createElement('div');
+                        row.className = 'd-flex justify-content-between align-items-start py-1';
+                        const label = document.createElement('span');
+                        label.className = 'text-muted small ml-2';
+                        label.textContent = item[0];
+                        const value = document.createElement('strong');
+                        value.className = 'text-left';
+                        value.textContent = safeText(item[1]) || '—';
+                        row.append(label, value);
+                        body.appendChild(row);
                     });
-                    table.appendChild(tbody);
-                    wrapper.appendChild(table);
-                    section.appendChild(wrapper);
-                    return section;
+                    card.appendChild(body);
+                    container.appendChild(card);
+                    return card;
+                }
+                function renderMonthlyMobile() {
+                    const container = document.getElementById('mobileMonthlyObligations');
+                    container.replaceChildren();
+                    monthlyRows.forEach(month => {
+                        const total = (month.installmentAmount || 0) + (month.chequeAmount || 0);
+                        const card = document.createElement('div');
+                        card.className = 'card card-outline card-info mb-2';
+                        const header = document.createElement('div');
+                        header.className = 'card-header py-2 d-flex justify-content-between align-items-center';
+                        const name = document.createElement('strong');
+                        name.textContent = month.monthLabel;
+                        const sum = document.createElement('strong');
+                        sum.className = 'text-primary';
+                        sum.textContent = money(total);
+                        header.append(name, sum);
+                        card.appendChild(header);
+                        const body = document.createElement('div');
+                        body.className = 'card-body py-2';
+                        if (showInstallments) {
+                            const row = document.createElement('div');
+                            row.className = 'd-flex justify-content-between py-1';
+                            row.innerHTML = '<span class="text-muted small">اقساط (' + money(month.installmentCount) + ')</span>';
+                            const value = document.createElement('strong');
+                            value.textContent = money(month.installmentAmount);
+                            row.appendChild(value);
+                            body.appendChild(row);
+                        }
+                        if (showCheques) {
+                            const row = document.createElement('div');
+                            row.className = 'd-flex justify-content-between py-1';
+                            row.innerHTML = '<span class="text-muted small">چک‌ها (' + money(month.chequeCount) + ')</span>';
+                            const value = document.createElement('strong');
+                            value.textContent = money(month.chequeAmount);
+                            row.appendChild(value);
+                            body.appendChild(row);
+                        }
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-sm btn-outline-primary btn-block mt-2 js-open-month';
+                        button.dataset.month = month.monthKey;
+                        button.dataset.label = month.monthLabel;
+                        button.textContent = 'مشاهده جزئیات';
+                        body.appendChild(button);
+                        card.appendChild(body);
+                        container.appendChild(card);
+                    });
+                }
+                function createGrid(elementId, columnDefs, height) {
+                    const element = document.getElementById(elementId);
+                    if (!element || !window.AgGridHelper) return null;
+                    const options = {
+                        columnDefs: columnDefs,
+                        enableRtl: true,
+                        defaultColDef: {
+                            sortable: true,
+                            resizable: true,
+                            minWidth: 75,
+                            flex: 1,
+                            cellStyle: { textAlign: 'right', direction: 'rtl' },
+                            headerClass: 'ag-right-aligned-header'
+                        },
+                        suppressHorizontalScroll: true,
+                        domLayout: 'normal',
+                        rowHeight: 42,
+                        headerHeight: 42,
+                        overlayNoRowsTemplate: '<span>داده‌ای برای نمایش نیست</span>'
+                    };
+                    return AgGridHelper.createPersistent(element, options);
+                }
+                function openMonth(monthKey, monthLabel) {
+                    document.getElementById('monthlyObligationTitle').textContent = 'تعهدات ' + monthLabel;
+                    document.getElementById('monthlyInstallmentsGrid').innerHTML = '';
+                    document.getElementById('monthlyChequesGrid').innerHTML = '';
+                    document.getElementById('mobileMonthlyInstallments').replaceChildren();
+                    document.getElementById('mobileMonthlyCheques').replaceChildren();
+                    $('#monthlyObligationModal').modal('show');
+
+                    fetch(url + '?monthKey=' + encodeURIComponent(monthKey), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    }).then(response => {
+                        if (!response.ok) throw new Error('دریافت جزئیات با خطا مواجه شد.');
+                        return response.json();
+                    }).then(data => {
+                        const installments = data.installments || [];
+                        const cheques = data.cheques || [];
+                        if (isMobile()) {
+                            installments.forEach(item => addMobileCard(
+                                document.getElementById('mobileMonthlyInstallments'),
+                                item.title + ' - قسط ' + item.number,
+                                [['سررسید', item.dueDate], ['مانده قسط', money(item.amount)]]
+                            ));
+                            cheques.forEach(item => addMobileCard(
+                                document.getElementById('mobileMonthlyCheques'),
+                                'چک ' + item.number,
+                                [['طرف حساب', item.contact], ['سررسید', item.dueDate], ['مبلغ', money(item.amount)], ['وضعیت', item.status]]
+                            ));
+                        } else {
+                            if (installmentGridApi) installmentGridApi.setGridOption('rowData', installments);
+                            if (chequeGridApi) chequeGridApi.setGridOption('rowData', cheques);
+                            setTimeout(function () {
+                                if (installmentGridApi) installmentGridApi.sizeColumnsToFit();
+                                if (chequeGridApi) chequeGridApi.sizeColumnsToFit();
+                            }, 100);
+                        }
+                        if (!installments.length) {
+                            document.getElementById('mobileMonthlyInstallments').textContent = 'قسطی برای این ماه ثبت نشده است.';
+                        }
+                        if (!cheques.length) {
+                            document.getElementById('mobileMonthlyCheques').textContent = 'چک پرداختنی برای این ماه ثبت نشده است.';
+                        }
+                    }).catch(error => {
+                        document.getElementById('monthlyObligationBody').textContent =
+                            error.message || 'خطا در دریافت اطلاعات ماه.';
+                    });
                 }
 
-                document.querySelectorAll('.js-month-obligation').forEach(button => {
-                    button.addEventListener('click', async function () {
-                        title.textContent = 'تعهدات ' + this.dataset.label;
-                        body.replaceChildren();
-                        const loading = document.createElement('div');
-                        loading.className = 'text-center text-muted py-4';
-                        loading.textContent = 'در حال دریافت اطلاعات...';
-                        body.appendChild(loading);
-                        $('#monthlyObligationModal').modal('show');
-                        try {
-                            const response = await fetch(url + '?monthKey=' + encodeURIComponent(this.dataset.month),
-                                { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                            if (!response.ok) throw new Error('دریافت جزئیات با خطا مواجه شد.');
-                            const data = await response.json();
-                            body.replaceChildren(
-                                renderTable('اقساط تسهیلات',
-                                    ['تسهیلات', 'شماره قسط', 'سررسید', 'مانده قسط'],
-                                    data.installments.map(x => [x.title, 'قسط ' + x.number, x.dueDate, money(x.amount)])),
-                                renderTable('چک‌های پرداختنی',
-                                    ['شماره چک', 'طرف حساب', 'سررسید', 'مبلغ', 'وضعیت'],
-                                    data.cheques.map(x => [x.number, x.contact, x.dueDate, money(x.amount), x.status]))
-                            );
-                        } catch (error) {
-                            body.replaceChildren();
-                            const message = document.createElement('div');
-                            message.className = 'alert alert-danger';
-                            message.textContent = error.message || 'خطا در دریافت اطلاعات ماه.';
-                            body.appendChild(message);
+                document.addEventListener('click', function (event) {
+                    const button = event.target.closest('.js-open-month');
+                    if (!button) return;
+                    openMonth(button.dataset.month, button.dataset.label);
+                });
+
+                if (window.AgGridHelper) {
+                    const monthColumns = [
+                        { field: 'monthLabel', headerName: 'ماه سررسید', minWidth: 110 },
+                        ...(showInstallments ? [
+                            { field: 'installmentCount', headerName: 'تعداد قسط', maxWidth: 100, valueFormatter: p => money(p.value) },
+                            { field: 'installmentAmount', headerName: 'مبلغ اقساط', minWidth: 130, valueFormatter: p => money(p.value) }
+                        ] : []),
+                        ...(showCheques ? [
+                            { field: 'chequeCount', headerName: 'تعداد چک', maxWidth: 100, valueFormatter: p => money(p.value) },
+                            { field: 'chequeAmount', headerName: 'مبلغ چک‌ها', minWidth: 130, valueFormatter: p => money(p.value) }
+                        ] : []),
+                        {
+                            headerName: 'جمع تعهدات',
+                            minWidth: 140,
+                            valueGetter: p => (p.data.installmentAmount || 0) + (p.data.chequeAmount || 0),
+                            valueFormatter: p => money(p.value)
+                        },
+                        {
+                            headerName: 'جزئیات',
+                            minWidth: 95,
+                            maxWidth: 110,
+                            sortable: false,
+                            cellRenderer: p => '<button type="button" class="btn btn-xs btn-outline-primary js-open-month" data-month="' +
+                                encodeURIComponent(p.data.monthKey) + '" data-label="' + safeText(p.data.monthLabel).replace(/"/g, '&quot;') +
+                                '">مشاهده</button>'
                         }
-                    });
+                    ];
+                    monthlyGridApi = createGrid('monthlyObligationsGrid', monthColumns);
+                    if (monthlyGridApi) monthlyGridApi.setGridOption('rowData', monthlyRows);
+
+                    installmentGridApi = createGrid('monthlyInstallmentsGrid', [
+                        { field: 'title', headerName: 'تسهیلات', minWidth: 150 },
+                        { field: 'number', headerName: 'قسط', maxWidth: 80, valueFormatter: p => 'قسط ' + money(p.value) },
+                        { field: 'dueDate', headerName: 'سررسید', minWidth: 105 },
+                        { field: 'amount', headerName: 'مانده قسط', minWidth: 120, valueFormatter: p => money(p.value) }
+                    ]);
+                    chequeGridApi = createGrid('monthlyChequesGrid', [
+                        { field: 'number', headerName: 'شماره چک', minWidth: 100 },
+                        { field: 'contact', headerName: 'طرف حساب', minWidth: 130 },
+                        { field: 'dueDate', headerName: 'سررسید', minWidth: 105 },
+                        { field: 'amount', headerName: 'مبلغ', minWidth: 110, valueFormatter: p => money(p.value) },
+                        { field: 'status', headerName: 'وضعیت', minWidth: 95 }
+                    ]);
+                }
+                if (isMobile()) renderMonthlyMobile();
+                window.addEventListener('resize', function () {
+                    if (isMobile()) renderMonthlyMobile();
+                    else if (monthlyGridApi) monthlyGridApi.sizeColumnsToFit();
                 });
             })();
         </script>
