@@ -48,7 +48,7 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
         var settings = await context.TenantSmsSettings.IgnoreQueryFilters().AsNoTracking()
             .Where(x => !x.IsDeleted && x.InstallmentReminderEnabled &&
                 (x.InstallmentReminderDayBeforeEnabled || x.InstallmentReminderDueDayEnabled) &&
-                x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null)
+                x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
             .ToListAsync(cancellationToken);
 
         foreach (var setting in settings)
@@ -61,7 +61,7 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
                 .Select(x => new ReminderInstallment(
                     x.Id, x.TenantId, x.BankFinancing.Title, x.InstallmentNumber, x.DueDate, x.Amount,
                     x.PaymentAllocations.Where(a => a.TenantId == setting.TenantId && !a.IsDeleted &&
-                        !a.BankFinancingPayment.IsDeleted &&
+                        !a.BankFinancingPayment.IsDeleted && a.BankFinancingPayment.TenantId == setting.TenantId &&
                         a.BankFinancingPayment.Status == BankFinancingPaymentStatus.Settled)
                         .Select(a => (decimal?)a.Amount).Sum() ?? 0m))
                 .ToListAsync(cancellationToken);
@@ -111,13 +111,19 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
                 return;
             }
         }
-        else if (dispatch.Status == InstallmentSmsReminderStatus.Accepted &&
-                 string.Equals(dispatch.RecipientMobile, setting.InstallmentReminderMobile, StringComparison.Ordinal))
+        var recipientChanged = dispatch is not null &&
+            !string.Equals(dispatch.RecipientMobile, setting.InstallmentReminderMobile, StringComparison.Ordinal);
+        if (dispatch.Status == InstallmentSmsReminderStatus.Accepted && !recipientChanged)
             return;
-        else if (dispatch.AttemptCount >= 3 ||
+        if (!recipientChanged && (dispatch.AttemptCount >= 3 ||
                  (dispatch.Status == InstallmentSmsReminderStatus.Pending && dispatch.LastAttemptAtUtc > utcNow.AddMinutes(-10)) ||
-                 (dispatch.NextAttemptAtUtc.HasValue && dispatch.NextAttemptAtUtc > utcNow))
+                 (dispatch.NextAttemptAtUtc.HasValue && dispatch.NextAttemptAtUtc > utcNow)))
             return;
+        if (recipientChanged)
+        {
+            dispatch.AttemptCount = 0;
+            dispatch.NextAttemptAtUtc = null;
+        }
 
         var localNow = _timeProvider.GetLocalNow();
         utcNow = _timeProvider.GetUtcNow().UtcDateTime;
