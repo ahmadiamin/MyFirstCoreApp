@@ -40,7 +40,6 @@
 
     <!-- Application styles -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 
     <!-- Select2 CSS -->
     <link rel="stylesheet" href="~/plugins/select2/select2.min.css" />
@@ -55,7 +54,10 @@
     <!-- MagicSuggest -->
     <link rel="stylesheet" href="~/plugins/magicsuggest/magicsuggest.css" />
 
-    @await RenderSectionAsync("Styles", required: false)   
+    @await RenderSectionAsync("Styles", required: false)
+
+    <!-- Theme overrides must load after Bootstrap, plugins and page-specific styles. -->
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />   
 </head>
 
 
