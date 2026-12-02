@@ -429,3 +429,66 @@ html[data-vira-theme="dark"] .theme-settings-menu .form-control {
         padding: 13px;
     }
 }
+
+
+/* Dark mode for responsive tables rendered as stacked DIV/card layouts.
+   Covers Bootstrap wrappers and common DataTables Responsive markup. */
+html[data-vira-theme="dark"] .table-responsive,
+html[data-vira-theme="dark"] .table-responsive-stack,
+html[data-vira-theme="dark"] .responsive-table,
+html[data-vira-theme="dark"] .mobile-table,
+html[data-vira-theme="dark"] .table-card,
+html[data-vira-theme="dark"] .table-responsive .dtr-details,
+html[data-vira-theme="dark"] .table-responsive .dtr-details > li,
+html[data-vira-theme="dark"] .table-responsive .child,
+html[data-vira-theme="dark"] .table-responsive tr.child,
+html[data-vira-theme="dark"] .dtr-details,
+html[data-vira-theme="dark"] .dtr-details > li {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .table-responsive [class*="table-row"],
+html[data-vira-theme="dark"] .table-responsive [class*="table-cell"],
+html[data-vira-theme="dark"] .table-responsive-stack [class*="row"],
+html[data-vira-theme="dark"] .table-responsive-stack [class*="cell"],
+html[data-vira-theme="dark"] .responsive-table [class*="row"],
+html[data-vira-theme="dark"] .responsive-table [class*="cell"],
+html[data-vira-theme="dark"] .mobile-table [class*="row"],
+html[data-vira-theme="dark"] .mobile-table [class*="cell"],
+html[data-vira-theme="dark"] .table-card [class*="row"],
+html[data-vira-theme="dark"] .table-card [class*="cell"] {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .table-responsive .dtr-title,
+html[data-vira-theme="dark"] .dtr-title {
+    color: #aebdcb;
+}
+
+html[data-vira-theme="dark"] .table-responsive .dtr-data,
+html[data-vira-theme="dark"] .dtr-data {
+    color: #f1f5f9;
+}
+
+html[data-vira-theme="dark"] .table-responsive .card,
+html[data-vira-theme="dark"] .table-responsive-stack .card,
+html[data-vira-theme="dark"] .responsive-table .card,
+html[data-vira-theme="dark"] .mobile-table .card,
+html[data-vira-theme="dark"] .table-card .card {
+    color: #e5e7eb;
+    background-color: #18212b;
+    border-color: #344252;
+}
+
+html[data-vira-theme="dark"] .table-responsive .bg-white,
+html[data-vira-theme="dark"] .table-responsive [style*="background-color: white"],
+html[data-vira-theme="dark"] .table-responsive [style*="background-color:#fff"],
+html[data-vira-theme="dark"] .table-responsive [style*="background: white"],
+html[data-vira-theme="dark"] .table-responsive [style*="background:#fff"] {
+    color: #e5e7eb !important;
+    background-color: #18212b !important;
+}
