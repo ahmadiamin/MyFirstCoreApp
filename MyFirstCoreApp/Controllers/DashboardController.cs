@@ -179,15 +179,21 @@ namespace MyFirstCoreApp.Controllers
                         .ToListAsync();
 
                     var installmentTotals = installmentRows
-                        .Select(x => new
+                        .Select(x =>
                         {
-                            Parts = PersianDate.ToParts(x.DueDate),
-                            Remaining = Math.Max(0m, x.Amount + x.LateFeeAmount - x.SettledAmount)
+                            var totalAmount = x.Amount + x.LateFeeAmount;
+                            return new
+                            {
+                                Parts = PersianDate.ToParts(x.DueDate),
+                                Paid = Math.Min(totalAmount, x.SettledAmount),
+                                Remaining = Math.Max(0m, totalAmount - x.SettledAmount)
+                            };
                         })
-                        .Where(x => x.Remaining > 0)
+                        // اقساط تسویه‌شده نیز برای نمایش مجموع پرداختی ماه حفظ می‌شوند.
                         .GroupBy(x => $"{x.Parts.Year:0000}/{x.Parts.Month:00}")
                         .ToDictionary(g => g.Key, g => new
                         {
+                            PaidAmount = g.Sum(x => x.Paid),
                             Amount = g.Sum(x => x.Remaining),
                             Count = g.Count()
                         });
@@ -196,6 +202,7 @@ namespace MyFirstCoreApp.Controllers
                     {
                         if (installmentTotals.TryGetValue(month.MonthKey, out var total))
                         {
+                            month.InstallmentPaidAmount = total.PaidAmount;
                             month.InstallmentAmount = total.Amount;
                             month.InstallmentCount = total.Count;
                         }
@@ -361,7 +368,7 @@ namespace MyFirstCoreApp.Controllers
                         x.InstallmentNumber,
                         x.DueDate,
                         FinancingTitle = x.BankFinancing.Title,
-                        Amount = x.Amount + x.LateFeeAmount,
+                        TotalAmount = x.Amount + x.LateFeeAmount,
                         SettledAmount = x.PaymentAllocations
                             .Where(a => a.TenantId == tenantId &&
                                 a.BankFinancingPayment.TenantId == tenantId &&
@@ -376,9 +383,10 @@ namespace MyFirstCoreApp.Controllers
                         title = x.FinancingTitle,
                         number = x.InstallmentNumber,
                         dueDate = PersianDate.Format(x.DueDate),
-                        amount = Math.Max(0m, x.Amount - x.SettledAmount)
+                        totalAmount = x.TotalAmount,
+                        paidAmount = Math.Min(x.TotalAmount, x.SettledAmount),
+                        remainingAmount = Math.Max(0m, x.TotalAmount - x.SettledAmount)
                     })
-                    .Where(x => x.amount > 0)
                     .OrderBy(x => x.dueDate)
                     .ThenBy(x => x.number)
                     .Cast<object>()
