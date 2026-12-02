@@ -182,6 +182,7 @@ public sealed class BankFinancingsController : Controller
             }).ToList(),
             BankAccountOptions = await GetBankAccountOptionsAsync(tenantId.Value),
             ChequeOptions = await GetChequeOptionsAsync(tenantId.Value),
+            ExpenseAccountOptions = await GetExpenseAccountOptionsAsync(tenantId.Value),
             Payments = (await _context.BankFinancingPayments.AsNoTracking()
                 .Where(p => p.BankFinancingId == id && p.TenantId == tenantId.Value &&
                     p.Status != BankFinancingPaymentStatus.Cancelled)
@@ -214,6 +215,26 @@ public sealed class BankFinancingsController : Controller
                 }).ToList()
         };
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> UpdateExpenseAccounts(int financingId, int? interestExpenseAccountId, int? lateFeeExpenseAccountId)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        try
+        {
+            await _service.UpdateExpenseAccountsAsync(financingId, new UpdateBankFinancingExpenseAccountsRequest
+            {
+                InterestExpenseAccountId = interestExpenseAccountId,
+                LateFeeExpenseAccountId = lateFeeExpenseAccountId
+            }, tenantId.Value);
+            TempData["Success"] = "حساب‌های هزینه تسهیلات ذخیره شد. اقساط ثبت‌شده تغییری نکردند.";
+        }
+        catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+        return RedirectToAction(nameof(Details), new { id = financingId });
     }
 
     [HttpPost]
@@ -417,6 +438,11 @@ public sealed class BankFinancingsController : Controller
             .Where(x => x.TenantId == tenantId.Value && x.IsActive && x.AccountType == AccountType.Expense)
             .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
     }
+
+    private Task<List<SelectListItem>> GetExpenseAccountOptionsAsync(int tenantId)
+        => _context.Accounts.AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.IsActive && x.AccountType == AccountType.Expense)
+            .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
 
     private Task<List<SelectListItem>> GetBankAccountOptionsAsync(int tenantId)
         => _context.Accounts.AsNoTracking()
