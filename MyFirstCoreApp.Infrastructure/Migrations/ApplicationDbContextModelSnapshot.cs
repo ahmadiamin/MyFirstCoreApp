@@ -5151,6 +5151,68 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                 {
                     b.Navigation("Permissions");
                 });
+            
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
+                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
+                    b.Property<string>("DefaultSize").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
+                    b.Property<string>("Icon").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.Property<bool>("IsDeleted").HasColumnType("bit");
+                    b.Property<string>("Key").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("OutputType").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("RequiredPermission").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<int>("SortOrder").HasColumnType("int");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
+                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+                    b.HasKey("Id");
+                    b.HasIndex("Key").IsUnique();
+                    b.ToTable("DashboardWidgetDefinitions");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
+                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
+                    b.Property<int>("TenantId").HasColumnType("int");
+                    b.Property<int>("WidgetDefinitionId").HasColumnType("int");
+                    b.Property<string>("TitleOverride").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("IconOverride").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("OutputTypeOverride").HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Size").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
+                    b.Property<int>("SortOrder").HasColumnType("int");
+                    b.Property<bool>("IsEnabled").HasColumnType("bit");
+                    b.Property<bool>("IsDeleted").HasColumnType("bit");
+                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
+                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+                    b.HasKey("Id");
+                    b.HasIndex("TenantId", "WidgetDefinitionId").IsUnique();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", "WidgetDefinition")
+                        .WithMany("TenantWidgets").HasForeignKey("WidgetDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.ToTable("TenantDashboardWidgets");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
+                {
+                    b.Navigation("TenantWidgets");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
+                {
+                    b.Navigation("WidgetDefinition");
+                });
+
 #pragma warning restore 612, 618
         }
     }

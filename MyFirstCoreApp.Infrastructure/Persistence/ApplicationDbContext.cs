@@ -176,7 +176,17 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
                 .HasIndex(x => x.Name)
                 .IsUnique();
 
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Key).HasMaxLength(100).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Title).HasMaxLength(200).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.Icon).HasMaxLength(100).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.OutputType).HasMaxLength(30).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.DefaultSize).HasMaxLength(10).IsRequired();
+            builder.Entity<DashboardWidgetDefinition>().Property(x => x.RequiredPermission).HasMaxLength(100);
             builder.Entity<DashboardWidgetDefinition>().HasIndex(x => x.Key).IsUnique();
+            builder.Entity<TenantDashboardWidget>().Property(x => x.TitleOverride).HasMaxLength(200);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.IconOverride).HasMaxLength(100);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.OutputTypeOverride).HasMaxLength(30);
+            builder.Entity<TenantDashboardWidget>().Property(x => x.Size).HasMaxLength(10).IsRequired();
             builder.Entity<TenantDashboardWidget>()
                 .HasOne(x => x.WidgetDefinition).WithMany(x => x.TenantWidgets)
                 .HasForeignKey(x => x.WidgetDefinitionId).OnDelete(DeleteBehavior.Restrict);
