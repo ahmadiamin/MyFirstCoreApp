@@ -64,7 +64,7 @@ public sealed class BankFinancingPaymentRow
     public string Status { get; set; } = "";
     public string? ChequeNumber { get; set; }
     public int InstallmentNumber { get; set; }
-    public bool CanCancel { get; set; }
+    public bool CanDelete { get; set; }
 }
 
 public sealed class BankFinancingInstallmentRow
