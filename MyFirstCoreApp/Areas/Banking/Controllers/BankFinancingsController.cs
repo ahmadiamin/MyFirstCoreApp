@@ -238,6 +238,35 @@ public sealed class BankFinancingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = "BankFinancing.Edit")]
+    public async Task<IActionResult> GenerateInstallments(BankFinancingGenerateInstallmentsViewModel model)
+    {
+        var tenantId = _tenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "تعداد اقساط یا فاصله ماهانه معتبر نیست.";
+            return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+        }
+
+        try
+        {
+            var count = await _service.GenerateInstallmentsAsync(
+                model.FinancingId, model.SourceInstallmentId, model.Count, model.IntervalMonths, tenantId.Value);
+            TempData["Success"] = $"{count} قسط جدید با موفقیت ایجاد شد.";
+        }
+        catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+        catch (ArgumentOutOfRangeException)
+        {
+            TempData["Error"] = "تاریخ تولیدشده خارج از محدوده تاریخ شمسی قابل پشتیبانی است.";
+        }
+
+        return RedirectToAction(nameof(Details), new { id = model.FinancingId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "BankFinancing.Edit")]
     public async Task<IActionResult> UpdateInstallment(BankFinancingInstallmentFormViewModel model)
     {
         var tenantId = _tenant.TenantId;
