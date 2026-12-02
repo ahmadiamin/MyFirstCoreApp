@@ -48,7 +48,7 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
         var settings = await context.TenantSmsSettings.IgnoreQueryFilters().AsNoTracking()
             .Where(x => !x.IsDeleted && x.InstallmentReminderEnabled &&
                 (x.InstallmentReminderDayBeforeEnabled || x.InstallmentReminderDueDayEnabled) &&
-                x.ProtectedApiKey != null && x.ProtectedApiKey != null && x.ProtectedApiKey != "" &&
+                x.ProtectedApiKey != null && x.ProtectedApiKey != "" &&
                 x.InstallmentReminderMobile != null && x.InstallmentReminderPatternCode != null && x.InstallmentReminderPatternCode != "")
             .ToListAsync(cancellationToken);
 
@@ -57,7 +57,13 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
             var installments = await context.BankFinancingInstallments.IgnoreQueryFilters().AsNoTracking()
                 .Where(x => x.TenantId == setting.TenantId && !x.IsDeleted &&
                     x.BankFinancing.TenantId == setting.TenantId && !x.BankFinancing.IsDeleted && !x.BankFinancing.IsClosed &&
-                    ((setting.InstallmentReminderDayBeforeEnabled && x.DueDate == today.AddDays(1)) ||
+                    ((setting.InstallmentReminderDayBeforeEnabled &&
+                      (x.DueDate == today.AddDays(1) ||
+                       (x.DueDate == today && context.BankFinancingInstallmentSmsReminderDispatches
+                           .IgnoreQueryFilters().Any(d => d.TenantId == setting.TenantId &&
+                               d.InstallmentId == x.Id && d.DueDate == x.DueDate &&
+                               d.Kind == InstallmentSmsReminderKind.DayBefore &&
+                               d.Status != InstallmentSmsReminderStatus.Accepted && !d.IsDeleted)))) ||
                      (setting.InstallmentReminderDueDayEnabled && x.DueDate == today)))
                 .Select(x => new ReminderInstallment(
                     x.Id, x.TenantId, x.BankFinancing.Title, x.InstallmentNumber, x.DueDate, x.Amount + x.LateFeeAmount,
@@ -75,6 +81,20 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
                 if (setting.InstallmentReminderDayBeforeEnabled && installment.DueDate == today.AddDays(1))
                     await SendOnceAsync(context, sms, setting, installment, remaining,
                         InstallmentSmsReminderKind.DayBefore, "یک روز مانده به سررسید", utcNow, cancellationToken);
+
+                // اگر ارسال روز قبل ناموفق مانده باشد، در روز سررسید نیز فقط همان ارسال ناموفق را پیگیری می‌کنیم.
+                if (setting.InstallmentReminderDayBeforeEnabled && installment.DueDate == today)
+                {
+                    var hasPendingDayBeforeDispatch = await context.BankFinancingInstallmentSmsReminderDispatches
+                        .IgnoreQueryFilters().AnyAsync(d => d.TenantId == installment.TenantId &&
+                            d.InstallmentId == installment.Id && d.DueDate == installment.DueDate &&
+                            d.Kind == InstallmentSmsReminderKind.DayBefore &&
+                            d.Status != InstallmentSmsReminderStatus.Accepted && !d.IsDeleted,
+                            cancellationToken);
+                    if (hasPendingDayBeforeDispatch)
+                        await SendOnceAsync(context, sms, setting, installment, remaining,
+                            InstallmentSmsReminderKind.DayBefore, "پیگیری یادآوری روز قبل", utcNow, cancellationToken);
+                }
 
                 if (setting.InstallmentReminderDueDayEnabled && installment.DueDate == today)
                     await SendOnceAsync(context, sms, setting, installment, remaining,
