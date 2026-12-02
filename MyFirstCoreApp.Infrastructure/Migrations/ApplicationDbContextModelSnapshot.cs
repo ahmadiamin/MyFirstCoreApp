@@ -741,6 +741,35 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.ToTable("BankFinancingInstallments", (string)null);
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallmentSmsReminderDispatch", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("AttemptCount").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
+                    b.Property<DateOnly>("DueDate").HasColumnType("date");
+                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
+                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
+                    b.Property<int>("InstallmentId").HasColumnType("int");
+                    b.Property<int>("Kind").HasColumnType("int");
+                    b.Property<bool>("IsDeleted").HasColumnType("bit");
+                    b.Property<DateTime>("LastAttemptAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("LastError").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("ProviderRequestId").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("RecipientMobile").HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<DateTime?>("NextAttemptAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ScheduledAtLocal").HasColumnType("datetime2");
+                    b.Property<int>("Status").HasColumnType("int");
+                    b.Property<int>("TenantId").HasColumnType("int");
+                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
+                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+                    b.HasKey("Id");
+                    b.HasIndex("Status", "NextAttemptAtUtc");
+                    b.HasIndex("TenantId", "InstallmentId", "DueDate", "Kind").IsUnique();
+                    b.ToTable("BankFinancingInstallmentSmsReminderDispatches", (string)null);
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -3971,6 +4000,13 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.Property<bool>("ChequeReminderEnabled")
                         .HasColumnType("bit");
+                    b.Property<bool>("InstallmentReminderDayBeforeEnabled").HasColumnType("bit");
+                    b.Property<bool>("InstallmentReminderDueDayEnabled").HasColumnType("bit");
+                    b.Property<bool>("InstallmentReminderEnabled").HasColumnType("bit");
+                    b.Property<string>("InstallmentReminderMobile").HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("InstallmentReminderPatternCode").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<TimeOnly>("InstallmentReminderTime").ValueGeneratedOnAdd().HasColumnType("time").HasDefaultValue(new TimeOnly(9, 0, 0));
+
 
                     b.Property<string>("ChequeReminderMobile")
                         .HasMaxLength(30)
