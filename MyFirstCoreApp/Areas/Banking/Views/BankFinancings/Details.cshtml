@@ -289,7 +289,7 @@
                             <div class="payment-allocation-row border rounded p-2 mb-2">
                                 <div class="form-group">
                                     <label>قسط</label>
-                                    <select name="Allocations[0].InstallmentId" class="form-control select2 allocation-installment" required>
+                                    <select name="Allocations[0].InstallmentId" class="form-control allocation-installment" required>
                                         <option value="">-- انتخاب قسط --</option>
                                         @foreach (var item in Model.Installments.Where(x => x.RemainingAmount > 0))
                                         {
@@ -529,7 +529,7 @@
             function renderPaymentCards() {
                 if (!paymentRows.length) { $('#mobileBankFinancingPayments').html('<div class="text-center text-muted py-4">پرداختی برای این تسهیلات ثبت نشده است.</div>'); return; }
                 $('#mobileBankFinancingPayments').html(paymentRows.map(function(r) {
-                    return '<div class="bf-mobile-card"><div class="d-flex justify-content-between"><strong>قسط ' + toPersianDigits(r.installmentNumber) + '</strong><span>' + esc(r.date) + '</span></div>' +
+                    return '<div class="bf-mobile-card"><div class="d-flex justify-content-between"><strong>' + esc(r.installmentNumber) + '</strong><span>' + esc(r.date) + '</span></div>' +
                     '<div class="bf-mobile-amount">' + money(r.amount) + '</div><div class="bf-mobile-meta">روش: ' + esc(r.method) + ' · چک: ' + esc(r.chequeNumber) + '</div>' +
                     '<div class="bf-mobile-meta">وضعیت: ' + esc(r.status) + '</div>' + (r.canDelete ? '<div class="mt-2">' + deletePaymentForm(r.id) + '</div>' : '') + '</div>';
                 }).join(''));
@@ -551,7 +551,7 @@
                 ];
                 var paymentColumns = [
                     {field:'date',headerName:'تاریخ',width:125},
-                    {field:'installmentNumber',headerName:'قسط',width:90,valueFormatter:p=>toPersianDigits(p.value)},
+                    {field:'installmentNumber',headerName:'اقساط',minWidth:110,valueFormatter:p=>toPersianDigits(p.value)},
                     {field:'method',headerName:'روش پرداخت',minWidth:130,flex:1},
                     {field:'chequeNumber',headerName:'شماره چک',width:130},
                     {field:'amount',headerName:'مبلغ',width:145,valueFormatter:p=>money(p.value)},
@@ -589,7 +589,7 @@
                 });
             });
 
-            $('.money-display').on('input', function () {
+            $(document).on('input', '.money-display', function () {
                 var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
                 $(this).val(raw ? formatNumberWithComma(raw) : '');
                 $('#' + $(this).data('target')).val(raw);
