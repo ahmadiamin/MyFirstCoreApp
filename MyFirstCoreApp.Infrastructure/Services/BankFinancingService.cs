@@ -210,18 +210,23 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled))
                 throw new InvalidOperationException("این قسط سابقه پرداخت فعال دارد و امکان حذف آن وجود ندارد.");
 
-            // پاک‌سازی پرداخت‌های لغوشده‌ی قدیمی که از نسخه‌های قبلی در دیتابیس مانده‌اند.
-            var cancelledPayments = await _context.BankFinancingPayments
-                .Include(p => p.Allocations)
+            // پاک‌سازی پرداخت‌های لغوشده‌ی قدیمی با حذف مستقیم وابستگی‌ها؛
+            // از بارگذاری/قطع رابطه‌ی اجباری BankFinancingPayment در ChangeTracker جلوگیری می‌شود.
+            var cancelledPaymentIds = await _context.BankFinancingPayments.AsNoTracking()
                 .Where(p => p.TenantId == tenantId &&
                     p.BankFinancingId == financingId &&
                     p.Status == BankFinancingPaymentStatus.Cancelled &&
                     p.Allocations.Any(a => a.BankFinancingInstallmentId == installmentId))
+                .Select(p => p.Id)
                 .ToListAsync();
-            foreach (var cancelledPayment in cancelledPayments)
+            if (cancelledPaymentIds.Count > 0)
             {
-                _context.BankFinancingPaymentAllocations.RemoveRange(cancelledPayment.Allocations);
-                _context.BankFinancingPayments.Remove(cancelledPayment);
+                await _context.BankFinancingPaymentAllocations
+                    .Where(a => a.TenantId == tenantId && cancelledPaymentIds.Contains(a.BankFinancingPaymentId))
+                    .ExecuteDeleteAsync();
+                await _context.BankFinancingPayments
+                    .Where(p => p.TenantId == tenantId && cancelledPaymentIds.Contains(p.Id))
+                    .ExecuteDeleteAsync();
             }
 
             _context.BankFinancingInstallments.Remove(installment);
@@ -236,22 +241,28 @@ public sealed class BankFinancingService : IBankFinancingService
                 x.TenantId == tenantId && x.BankFinancingId == financingId))
                 throw new InvalidOperationException("ابتدا باید تمام اقساط تسهیلات را حذف کنید.");
 
-            var cancelledPayments = await _context.BankFinancingPayments
-                .Include(p => p.Allocations)
-                .Where(p => p.TenantId == tenantId &&
-                    p.BankFinancingId == financingId &&
-                    p.Status == BankFinancingPaymentStatus.Cancelled)
-                .ToListAsync();
-            foreach (var cancelledPayment in cancelledPayments)
-            {
-                _context.BankFinancingPaymentAllocations.RemoveRange(cancelledPayment.Allocations);
-                _context.BankFinancingPayments.Remove(cancelledPayment);
-            }
-
             if (await _context.BankFinancingPayments.AnyAsync(x =>
                 x.TenantId == tenantId && x.BankFinancingId == financingId &&
                 x.Status != BankFinancingPaymentStatus.Cancelled))
                 throw new InvalidOperationException("این تسهیلات سابقه پرداخت فعال دارد و امکان حذف آن وجود ندارد.");
+
+            // پرداخت‌های لغوشده‌ی باقی‌مانده را بدون ردیابی Entity حذف می‌کنیم.
+            // ابتدا تخصیص‌ها و سپس پرداخت‌ها حذف می‌شوند تا FK اجباری نقض نشود.
+            var cancelledPaymentIds = await _context.BankFinancingPayments.AsNoTracking()
+                .Where(p => p.TenantId == tenantId &&
+                    p.BankFinancingId == financingId &&
+                    p.Status == BankFinancingPaymentStatus.Cancelled)
+                .Select(p => p.Id)
+                .ToListAsync();
+            if (cancelledPaymentIds.Count > 0)
+            {
+                await _context.BankFinancingPaymentAllocations
+                    .Where(a => a.TenantId == tenantId && cancelledPaymentIds.Contains(a.BankFinancingPaymentId))
+                    .ExecuteDeleteAsync();
+                await _context.BankFinancingPayments
+                    .Where(p => p.TenantId == tenantId && cancelledPaymentIds.Contains(p.Id))
+                    .ExecuteDeleteAsync();
+            }
 
             if (financing.DisbursementTransactionId.HasValue)
                 await _transactions.DeleteAsync(financing.DisbursementTransactionId.Value, tenantId);
