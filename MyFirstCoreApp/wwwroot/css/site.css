@@ -312,7 +312,9 @@ body.sidebar-collapsed .app-content {
     }
 
     .main-sidebar {
-        z-index: 1040;
+        /* AdminLTE's #sidebar-overlay is z-index: 1099.
+           Keep the sidebar above it so menu items receive clicks. */
+        z-index: 1100;
     }
 }
 
@@ -329,7 +331,8 @@ body.sidebar-collapsed .app-content {
     }
 
     body.sidebar-open .main-sidebar {
-        z-index: 1040 !important;
+        /* Stay above AdminLTE's outside-click overlay (z-index: 1099). */
+        z-index: 1100 !important;
         pointer-events: auto !important;
     }
 
