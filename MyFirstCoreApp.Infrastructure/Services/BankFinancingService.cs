@@ -123,8 +123,9 @@ public sealed class BankFinancingService : IBankFinancingService
                 ?? throw new InvalidOperationException("قسط موردنظر پیدا نشد.");
 
             if (await _context.BankFinancingPaymentAllocations.AnyAsync(x =>
-                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId))
-                throw new InvalidOperationException("این قسط سابقه تخصیص پرداخت دارد و امکان ویرایش آن وجود ندارد.");
+                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId &&
+                x.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled))
+                throw new InvalidOperationException("این قسط سابقه پرداخت فعال دارد و امکان ویرایش آن وجود ندارد.");
 
             if (request.InstallmentNumber <= 0) throw new InvalidOperationException("شماره قسط باید بیشتر از صفر باشد.");
             ValidateAmount(request.Amount, "مبلغ قسط");
@@ -159,8 +160,9 @@ public sealed class BankFinancingService : IBankFinancingService
                 ?? throw new InvalidOperationException("قسط موردنظر پیدا نشد.");
 
             if (await _context.BankFinancingPaymentAllocations.AnyAsync(x =>
-                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId))
-                throw new InvalidOperationException("این قسط سابقه تخصیص پرداخت دارد و امکان حذف آن وجود ندارد.");
+                x.TenantId == tenantId && x.BankFinancingInstallmentId == installmentId &&
+                x.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled))
+                throw new InvalidOperationException("این قسط سابقه پرداخت فعال دارد و امکان حذف آن وجود ندارد.");
 
             _context.BankFinancingInstallments.Remove(installment);
             await _context.SaveChangesAsync();
@@ -296,15 +298,24 @@ public sealed class BankFinancingService : IBankFinancingService
             return payment;
         });
 
-    public Task CancelPendingPaymentAsync(int paymentId, int tenantId)
+    public Task DeletePaymentAsync(int financingId, int paymentId, int tenantId)
         => _context.ExecuteInTransactionAsync(async () =>
         {
             var payment = await _context.BankFinancingPayments.FirstOrDefaultAsync(p =>
-                p.Id == paymentId && p.TenantId == tenantId);
+                p.Id == paymentId && p.BankFinancingId == financingId && p.TenantId == tenantId);
             if (payment == null)
                 throw new InvalidOperationException("پرداخت تسهیلات پیدا نشد.");
-            if (payment.Status != BankFinancingPaymentStatus.Pending || !payment.ChequeId.HasValue)
-                throw new InvalidOperationException("فقط پرداخت چکیِ در انتظار پاس‌شدن قابل لغو است.");
+            if (payment.Status == BankFinancingPaymentStatus.Cancelled)
+                throw new InvalidOperationException("این پرداخت قبلاً لغو شده است.");
+
+            if (payment.ChequeId.HasValue && payment.Status == BankFinancingPaymentStatus.Settled)
+                throw new InvalidOperationException("برای حذف پرداخت چکیِ پاس‌شده، ابتدا از بخش مدیریت چک، برگشت پاس چک را ثبت کنید؛ سپس پرداخت را از این صفحه حذف کنید.");
+
+            if (payment.Status == BankFinancingPaymentStatus.Settled && payment.TransactionId.HasValue)
+            {
+                await _transactions.DeleteAsync(payment.TransactionId.Value, tenantId);
+                payment.TransactionId = null;
+            }
 
             payment.Status = BankFinancingPaymentStatus.Cancelled;
             await _context.SaveChangesAsync();
