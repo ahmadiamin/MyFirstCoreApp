@@ -79,6 +79,9 @@ public sealed class BankFinancingInstallmentRow
     public decimal SettledAmount { get; set; }
     public decimal PendingAmount { get; set; }
     public decimal RemainingAmount { get; set; }
+    public decimal RemainingPrincipalAmount { get; set; }
+    public decimal RemainingInterestAmount { get; set; }
+    public decimal RemainingLateFeeAmount { get; set; }
     public string? Notes { get; set; }
     public bool CanModify { get; set; }
 }
@@ -107,10 +110,20 @@ public sealed class BankFinancingGenerateInstallmentsViewModel
     public int IntervalMonths { get; set; } = 1;
 }
 
+public sealed class BankFinancingPaymentAllocationFormViewModel
+{
+    public int InstallmentId { get; set; }
+    public decimal Amount { get; set; }
+    public decimal PrincipalAmount { get; set; }
+    public decimal InterestAmount { get; set; }
+    public decimal LateFeeAmount { get; set; }
+}
+
 public sealed class BankFinancingPaymentFormViewModel
 {
     public int FinancingId { get; set; }
     public int InstallmentId { get; set; }
+    public List<BankFinancingPaymentAllocationFormViewModel> Allocations { get; set; } = new();
     [Required(ErrorMessage = "تاریخ پرداخت الزامی است.")]
     public string Date { get; set; } = "";
     public decimal Amount { get; set; }
