@@ -569,6 +569,64 @@
     </div>
 }
 
+@if (Model.MonthlyObligations.Any() && (Model.ShowBankFinancingSummary || Model.ShowCheques))
+{
+    <div class="row">
+        @if (Model.ShowBankFinancingSummary)
+        {
+            <div class="col-lg-6 col-12">
+                <div class="card card-outline card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fa fa-calendar-alt"></i> پیش‌بینی اقساط تسهیلات</h3>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead><tr><th>ماه سررسید</th><th class="text-center">تعداد قسط</th><th class="text-left">مبلغ باقی‌مانده</th></tr></thead>
+                            <tbody>
+                                @foreach (var month in Model.MonthlyObligations)
+                                {
+                                    <tr>
+                                        <td>@month.MonthLabel</td>
+                                        <td class="text-center">@month.InstallmentCount</td>
+                                        <td class="text-left font-weight-bold">@month.InstallmentAmount.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer text-muted small">مبالغ به‌صورت مانده پرداخت‌نشده اقساط محاسبه شده‌اند.</div>
+                </div>
+            </div>
+        }
+        @if (Model.ShowCheques)
+        {
+            <div class="col-lg-6 col-12">
+                <div class="card card-outline card-danger">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fa fa-money-check-alt"></i> پیش‌بینی چک‌های پرداختنی</h3>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead><tr><th>ماه سررسید</th><th class="text-center">تعداد چک</th><th class="text-left">مبلغ چک‌ها</th></tr></thead>
+                            <tbody>
+                                @foreach (var month in Model.MonthlyObligations)
+                                {
+                                    <tr>
+                                        <td>@month.MonthLabel</td>
+                                        <td class="text-center">@month.ChequeCount</td>
+                                        <td class="text-left font-weight-bold">@month.ChequeAmount.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer text-muted small">فقط چک‌های پرداختنیِ در جریان، ارائه‌مجدد و برگشتیِ سررسیدنشده نمایش داده می‌شوند.</div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
 <!-- شمارنده‌های حسابداری -->
 <div class="row">
     <div class="col-lg-3 col-6">
