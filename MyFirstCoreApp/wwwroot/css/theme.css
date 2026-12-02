@@ -801,3 +801,79 @@ html[data-vira-theme="dark"] .content-wrapper :is(div, section, article):not(.bt
     background-color: var(--vira-page-surface) !important;
     border-color: var(--vira-page-border);
 }
+
+/* Persian Datepicker: override the plugin's hard-coded white day cells and
+   time panel in dark mode while preserving selected/today state colors. */
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area {
+    color: #e5e7eb !important;
+    background-color: #18212b !important;
+    border-color: #344252 !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-month-view,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-year-view {
+    color: #e5e7eb !important;
+    background-color: #18212b !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .table-days td span,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-year-view .year-item,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-month-view .month-item {
+    color: #e5e7eb !important;
+    background-color: #202c39 !important;
+    text-shadow: none !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .table-days td.disabled span,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-year-view .year-item-disable,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-month-view .month-item-disable {
+    color: #778596 !important;
+    background-color: #18212b !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .table-days td.today span {
+    color: #fff !important;
+    background-color: #465a70 !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .table-days td.selected span,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-year-view .year-item.selected,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-month-view .month-item.selected {
+    color: #fff !important;
+    background-color: #0069c2 !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .table-days td span:hover,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-year-view .year-item:hover,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-month-view .month-item:hover,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-next:hover,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-switch:hover,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-prev:hover {
+    color: #fff !important;
+    background-color: #34495e !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-day-view .month-grid-box .header .header-row-cell,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-next,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-switch,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-navigator .pwt-btn-prev,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .toolbox .pwt-btn-submit,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .toolbox .pwt-btn-calendar,
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .toolbox .pwt-btn-today {
+    color: #e5e7eb !important;
+    background-color: #202c39 !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-time-view {
+    color: #e5e7eb !important;
+    background-color: #202c39 !important;
+    border-color: #344252 !important;
+}
+
+html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .datepicker-time-view input {
+    color: #e5e7eb !important;
+    background-color: #111a24 !important;
+    border-color: #344252 !important;
+}
+
