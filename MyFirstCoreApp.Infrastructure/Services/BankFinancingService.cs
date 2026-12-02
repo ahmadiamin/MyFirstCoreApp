@@ -247,6 +247,39 @@ public sealed class BankFinancingService : IBankFinancingService
             await _context.SaveChangesAsync();
         });
 
+    public Task<int> DeleteAllInstallmentsAsync(int financingId, int tenantId)
+        => _context.ExecuteInTransactionAsync(async () =>
+        {
+            _ = await GetFinancingAsync(financingId, tenantId);
+
+            var hasActivePayments = await _context.BankFinancingPaymentAllocations.AnyAsync(a =>
+                a.TenantId == tenantId &&
+                a.Installment.BankFinancingId == financingId &&
+                a.BankFinancingPayment.Status != BankFinancingPaymentStatus.Cancelled);
+            if (hasActivePayments)
+                throw new InvalidOperationException("حداقل یکی از اقساط سابقه پرداخت فعال دارد؛ برای جلوگیری از حذف اطلاعات مالی، حذف گروهی اقساط امکان‌پذیر نیست.");
+
+            var cancelledPaymentIds = await _context.BankFinancingPayments.AsNoTracking()
+                .Where(p => p.TenantId == tenantId &&
+                    p.BankFinancingId == financingId &&
+                    p.Status == BankFinancingPaymentStatus.Cancelled)
+                .Select(p => p.Id)
+                .ToListAsync();
+            if (cancelledPaymentIds.Count > 0)
+            {
+                await _context.BankFinancingPaymentAllocations
+                    .Where(a => a.TenantId == tenantId && cancelledPaymentIds.Contains(a.BankFinancingPaymentId))
+                    .ExecuteDeleteAsync();
+                await _context.BankFinancingPayments
+                    .Where(p => p.TenantId == tenantId && cancelledPaymentIds.Contains(p.Id))
+                    .ExecuteDeleteAsync();
+            }
+
+            return await _context.BankFinancingInstallments
+                .Where(x => x.TenantId == tenantId && x.BankFinancingId == financingId)
+                .ExecuteDeleteAsync();
+        });
+
     public Task DeleteFinancingAsync(int financingId, int tenantId)
         => _context.ExecuteInTransactionAsync(async () =>
         {
