@@ -6,6 +6,7 @@ namespace MyFirstCoreApp.Application.Interfaces;
 public interface IBankFinancingService
 {
     Task<BankFinancing> CreateAsync(CreateBankFinancingRequest request, int tenantId);
+    Task UpdateExpenseAccountsAsync(int financingId, UpdateBankFinancingExpenseAccountsRequest request, int tenantId);
     Task<BankFinancingInstallment> AddInstallmentAsync(int financingId, AddBankFinancingInstallmentRequest request, int tenantId);
     Task<int> GenerateInstallmentsAsync(int financingId, int sourceInstallmentId, int count, int intervalMonths, int tenantId);
     Task UpdateInstallmentAsync(int financingId, int installmentId, AddBankFinancingInstallmentRequest request, int tenantId);
