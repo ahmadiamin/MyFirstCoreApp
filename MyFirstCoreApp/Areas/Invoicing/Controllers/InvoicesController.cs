@@ -244,6 +244,9 @@ public class InvoicesController : Controller
             }
 
             TempData["Success"] = $"فاکتور شماره {invoice.Number} با موفقیت ثبت شد.";
+            if (invoice.InvoiceType == InvoiceType.Sale || invoice.InvoiceType == InvoiceType.Purchase)
+                return RedirectToAction(nameof(Details), new { id = invoice.Id });
+
             return RedirectToAction(nameof(Index), new { invoiceType = (int)invoice.InvoiceType });
         }
         catch (InvalidOperationException ex)
