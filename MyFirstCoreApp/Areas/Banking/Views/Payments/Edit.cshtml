@@ -39,6 +39,22 @@
     <script>
         $(document).ready(function () {
 
+            let currentInvoices = [];
+            let allocationsManuallyEdited = false;
+
+            // اطلاعات فاکتورهای موجود در فرم ویرایش برای تخصیص خودکار مجدد
+            $('#allocationsBody tr.allocation-row').each(function () {
+                const $row = $(this);
+                const $amount = $row.find('.allocation-amount');
+                currentInvoices.push({
+                    id: Number($row.data('invoice-id')),
+                    number: parseInt($row.find('td:eq(1)').text().replace(/\\D/g, ''), 10) || 0,
+                    dateShamsi: $row.find('td:eq(2)').text().trim(),
+                    total: parseFloat(toEnglishNumber($row.find('td:eq(3)').text()).replace(/,/g, '')) || 0,
+                    remaining: parseFloat($amount.data('remaining')) || 0
+                });
+            });
+
             // ============================================
             // 🆕 متغیرهای Global
             // ============================================
@@ -159,13 +175,18 @@
                 var displayVal = $('#Amount_Display').val();
                 var hiddenVal = toEnglishNumber(displayVal).replace(/,/g, '').split('.')[0];
                 $('#Amount_Hidden').val(hiddenVal);
-                updateTotals();
+                if (currentInvoices.length > 0 && !allocationsManuallyEdited) {
+                    renderAllocations(currentInvoices);
+                } else {
+                    updateTotals();
+                }
             }
 
             // ============================================
             // ۵. renderAllocations (خودکار تخصیص می‌ده)
             // ============================================
             function renderAllocations(invoices) {
+                currentInvoices = invoices;
                 const desktopBody = $('#allocationsBody');
                 const mobileBody = $('#allocationsMobile');
                 desktopBody.empty();
@@ -239,6 +260,7 @@
 
             // 🆕 تایپ مبلغ تخصیص
             $(document).on('input', '.allocation-amount', function () {
+                allocationsManuallyEdited = true;
                 var val = $(this).val();
                 if (val) {
                     $(this).val(formatNumberWithComma(toEnglishNumber(val).replace(/,/g, '').split('.')[0]));
@@ -252,10 +274,13 @@
                 const paymentType = $('#PaymentType_Hidden').val();
 
                 if (!contactId) {
+                    currentInvoices = [];
+                    allocationsManuallyEdited = false;
                     $('#allocationsBody, #allocationsMobile').empty();
                     updateTotals();
                     return;
                 }
+                allocationsManuallyEdited = false;
 
                 $.ajax({
                     url: '/Banking/Payments/GetInvoices',
