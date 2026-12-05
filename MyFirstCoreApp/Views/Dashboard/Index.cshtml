@@ -900,13 +900,19 @@
                         header.className = 'card-header py-2 d-flex justify-content-between align-items-center';
                         const name = document.createElement('strong');
                         name.textContent = month.monthLabel;
-                        const sum = document.createElement('strong');
-                        sum.className = 'text-primary';
-                        sum.textContent = money(total);
-                        header.append(name, sum);
+                        header.appendChild(name);
                         card.appendChild(header);
                         const body = document.createElement('div');
                         body.className = 'card-body py-2';
+                        const totalRow = document.createElement('div');
+                        totalRow.className = 'd-flex justify-content-between align-items-center border-bottom pb-2 mb-2';
+                        const totalLabel = document.createElement('strong');
+                        totalLabel.textContent = 'جمع کل تعهدات';
+                        const totalValue = document.createElement('strong');
+                        totalValue.className = 'text-primary';
+                        totalValue.textContent = money(total);
+                        totalRow.append(totalLabel, totalValue);
+                        body.appendChild(totalRow);
                         if (showInstallments) {
                             const row = document.createElement('div');
                             row.className = 'd-flex justify-content-between py-1';
