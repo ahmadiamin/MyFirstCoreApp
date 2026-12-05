@@ -893,7 +893,8 @@
                     const container = document.getElementById('mobileMonthlyObligations');
                     container.replaceChildren();
                     monthlyRows.forEach(month => {
-                        const total = (month.installmentAmount || 0) + (month.chequeAmount || 0);
+                        const remainingTotal = (month.installmentAmount || 0) + (month.chequeAmount || 0);
+                        const grossTotal = remainingTotal + (month.installmentPaidAmount || 0);
                         const card = document.createElement('div');
                         card.className = 'card card-outline card-info mb-2';
                         const header = document.createElement('div');
@@ -907,12 +908,21 @@
                         const totalRow = document.createElement('div');
                         totalRow.className = 'd-flex justify-content-between align-items-center border-bottom pb-2 mb-2';
                         const totalLabel = document.createElement('strong');
-                        totalLabel.textContent = 'جمع کل تعهدات';
+                        totalLabel.textContent = 'مانده تعهدات';
                         const totalValue = document.createElement('strong');
                         totalValue.className = 'text-primary';
-                        totalValue.textContent = money(total);
+                        totalValue.textContent = money(remainingTotal);
                         totalRow.append(totalLabel, totalValue);
                         body.appendChild(totalRow);
+                        const grossRow = document.createElement('div');
+                        grossRow.className = 'd-flex justify-content-between align-items-center pb-2 mb-2';
+                        const grossLabel = document.createElement('strong');
+                        grossLabel.textContent = 'کل مبلغ تعهدات';
+                        const grossValue = document.createElement('strong');
+                        grossValue.className = 'text-success';
+                        grossValue.textContent = money(grossTotal);
+                        grossRow.append(grossLabel, grossValue);
+                        body.appendChild(grossRow);
                         if (showInstallments) {
                             const row = document.createElement('div');
                             row.className = 'd-flex justify-content-between py-1';
@@ -1035,9 +1045,16 @@
                             { field: 'chequeAmount', headerName: 'مبلغ چک‌ها', minWidth: 130, valueFormatter: p => money(p.value) }
                         ] : []),
                         {
-                            headerName: 'جمع تعهدات',
+                            headerName: 'مانده تعهدات',
                             minWidth: 140,
                             valueGetter: p => (p.data.installmentAmount || 0) + (p.data.chequeAmount || 0),
+                            valueFormatter: p => money(p.value)
+                        },
+                        {
+                            headerName: 'کل مبلغ تعهدات',
+                            minWidth: 150,
+                            valueGetter: p => (p.data.installmentAmount || 0) +
+                                (p.data.installmentPaidAmount || 0) + (p.data.chequeAmount || 0),
                             valueFormatter: p => money(p.value)
                         },
                         {
