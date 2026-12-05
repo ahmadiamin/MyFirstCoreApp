@@ -148,16 +148,13 @@
                 .addClass('text-white');
         }
 
+            // همگام‌سازی مبلغ فقط مقدار مخفی و جمع‌ها را به‌روز می‌کند؛
+            // تخصیص‌های دستی کاربر نباید هنگام تایپ یا Submit بازسازی شوند.
             function syncAmount() {
                 var displayVal = $('#Amount_Display').val();
                 var hiddenVal = toEnglishNumber(displayVal).replace(/,/g, '').split('.')[0];
                 $('#Amount_Hidden').val(hiddenVal);
-
-                if (currentInvoices.length > 0) {
-                    renderAllocations(currentInvoices);
-                } else {
-                    updateTotals();
-                }
+                updateTotals();
             }
 
             // ============================================

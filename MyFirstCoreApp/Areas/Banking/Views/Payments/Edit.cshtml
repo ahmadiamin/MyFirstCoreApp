@@ -42,8 +42,7 @@
             // ============================================
             // 🆕 متغیرهای Global
             // ============================================
-            let currentInvoices = [];
-            let isInitialLoad = true;   // 🆕 فلگ برای بارگذاری اولیه
+// 🆕 فلگ برای بارگذاری اولیه
 
             // ============================================
             // ۱. DatePicker
@@ -74,27 +73,32 @@
                 let amount = parseFloat($('#Amount_Hidden').val()) || 0;
                 if (isNaN(amount)) amount = 0;
 
+                const isMobile = window.matchMedia('(max-width: 767.98px)').matches;
+                const $activeInputs = isMobile
+                    ? $('#allocationsMobile .mobile-allocation-amount')
+                    : $('#allocationsBody .allocation-amount');
+
                 let total = 0;
-                $('.allocation-amount').each(function () {
-                    const v = $(this).val();
-                    const num = parseFloat(toEnglishNumber(v).replace(/,/g, '')) || 0;
+                $activeInputs.each(function () {
+                    const num = parseFloat(toEnglishNumber($(this).val()).replace(/,/g, '')) || 0;
                     total += num;
 
                     const $input = $(this);
                     const invoiceRemaining = parseFloat($input.data('remaining')) || 0;
                     const remainingAfterAllocation = invoiceRemaining - num;
-                    const $remaining = $input.closest('tr').find('.invoice-remaining-after');
+                    const $remaining = isMobile
+                        ? $input.closest('.alloc-card').find('.invoice-remaining-after-mobile')
+                        : $input.closest('tr').find('.invoice-remaining-after');
                     $remaining.text(formatNumberWithComma(remainingAfterAllocation.toString()));
-                    $remaining.toggleClass('text-danger', remainingAfterAllocation < 0);
+                    $remaining.toggleClass('text-danger', remainingAfterAllocation < 0)
+                        .toggleClass('text-success', remainingAfterAllocation >= 0);
                 });
 
                 const remaining = amount - total;
-                $('#totalAmount').text(formatNumberWithComma(amount.toString()));
-                $('#totalAllocated').text(formatNumberWithComma(total.toString()));
-                $('#remainingAmount').text(formatNumberWithComma(remaining.toString()));
-
-                if (remaining < 0) $('#remainingAmount').addClass('text-danger');
-                else $('#remainingAmount').removeClass('text-danger');
+                $('#totalAmount, #totalAmountMobile').text(formatNumberWithComma(amount.toString()));
+                $('#totalAllocated, #totalAllocatedMobile').text(formatNumberWithComma(total.toString()));
+                $('#remainingAmount, #remainingAmountMobile').text(formatNumberWithComma(remaining.toString()))
+                    .toggleClass('text-danger', remaining < 0);
             }
             // ============================================
             // پرداخت با چک
@@ -150,25 +154,19 @@
             // ============================================
             // ۴. syncAmount
             // ============================================
+            // همگام‌سازی مبلغ بدون بازسازی تخصیص‌های دستی
             function syncAmount() {
                 var displayVal = $('#Amount_Display').val();
                 var hiddenVal = toEnglishNumber(displayVal).replace(/,/g, '').split('.')[0];
                 $('#Amount_Hidden').val(hiddenVal);
-
-                // 🆕 اگه بارگذاری اولیه نیست و فاکتورها لود شدن → دوباره تخصیص بده
-                if (!isInitialLoad && currentInvoices.length > 0) {
-                    renderAllocations(currentInvoices);
-                } else {
-                    updateTotals();
-                }
+                updateTotals();
             }
 
             // ============================================
             // ۵. renderAllocations (خودکار تخصیص می‌ده)
             // ============================================
             function renderAllocations(invoices) {
-                currentInvoices = invoices;
-                const tbody = $('#allocationsBody');
+const tbody = $('#allocationsBody');
                 tbody.empty();
 
                 if (invoices.length === 0) {
@@ -214,7 +212,6 @@
 
             // 🆕 تایپ مبلغ کل
             $(document).on('input', '#Amount_Display', function () {
-                isInitialLoad = false;   // 🆕 دیگه بارگذاری اولیه نیست
                 var val = $(this).val();
                 if (val) {
                     var formatted = formatNumberWithComma(toEnglishNumber(val).replace(/,/g, '').split('.')[0]);
@@ -239,8 +236,7 @@
 
                 if (!contactId) {
                     $('#allocationsBody').empty();
-                    currentInvoices = [];
-                    updateTotals();
+updateTotals();
                     return;
                 }
 
@@ -250,7 +246,6 @@
                     data: { contactId: contactId, paymentType: paymentType },
                     success: function (r) {
                         if (r.success) {
-                            isInitialLoad = false;   // 🆕
                             renderAllocations(r.data);
                         }
                     }
@@ -261,6 +256,9 @@
             // ۷. Submit
             // ============================================
             $('#paymentForm').on('submit', function () {
+                // مقدار عددی پرداخت را بدون دست‌زدن به ردیف‌های تخصیص همگام کن.
+                syncAmount();
+
                 $('.persian-number').each(function () {
                     const $input = $(this);
                     let val = $input.val();
@@ -269,6 +267,14 @@
                         $input.val(val);
                     }
                 });
+
+                // فقط ورودی‌های نسخه قابل مشاهده ارسال شوند؛ نسخه دیگر
+                // فیلدهای تکراری Allocations با همان index دارد.
+                if (window.matchMedia('(min-width: 768px)').matches) {
+                    $('#allocationsMobile').find('input').prop('disabled', true);
+                } else {
+                    $('#allocationsBody').find('input').prop('disabled', true);
+                }
             });
 
             // ============================================
@@ -276,30 +282,9 @@
             // ============================================
             // مقادیر اولیه از _Form.cshtml اومدن
             // فقط updateTotals صدا بزن
-            isInitialLoad = true;
-            updateTotals();
+updateTotals();
 
-            // 🆕 بعد از ۱۰۰ میلی‌ثانیه، مقادیر فعلی رو ذخیره کن (برای رندر مجدد)
-            setTimeout(function () {
-                // مقادیر فعلی جدول رو ذخیره کن
-                $('#allocationsBody tr.allocation-row').each(function () {
-                    const invId = $(this).data('invoice-id');
-                    const amountText = $(this).find('.allocation-amount').val();
-                    const amount = parseFloat(toEnglishNumber(amountText).replace(/,/g, '')) || 0;
-                    const invoiceNumberText = $(this).find('td:eq(1)').text().trim();
-                    const invoiceNumber = parseInt(invoiceNumberText.replace(/\D/g, '')) || 0;
-                    const invoiceTotal = parseFloat(toEnglishNumber($(this).find('td:eq(3)').text()).replace(/,/g, '')) || 0;
-                    const invoiceRemaining = parseFloat(toEnglishNumber($(this).find('td:eq(4)').text()).replace(/,/g, '')) || 0;
 
-                    currentInvoices.push({
-                        id: invId,
-                        number: invoiceNumber,
-                        total: invoiceTotal,
-                        remaining: invoiceRemaining,
-                        date: new Date().toISOString()
-                    });
-                });
-            }, 100);
 
         });
     </script>
