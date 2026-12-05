@@ -71,6 +71,7 @@
 
             let currentInvoices = [];
             let allocationsManuallyEdited = false;
+            let initialInvoiceId = @((int)(ViewBag.InitialInvoiceId ?? 0));
 
             // ============================================
             // ۱. DatePicker
@@ -271,7 +272,15 @@
                     type: 'GET',
                     data: { contactId: contactId, paymentType: paymentType },
                     success: function (r) {
-                        if (r.success) renderAllocations(r.data);
+                        if (!r.success) return;
+
+                        // هنگام ورود از فاکتور، تخصیص فقط برای همان فاکتور انجام شود.
+                        const targetInvoiceId = initialInvoiceId;
+                        initialInvoiceId = 0;
+                        const rows = targetInvoiceId > 0
+                            ? r.data.filter(inv => Number(inv.id) === targetInvoiceId)
+                            : r.data;
+                        renderAllocations(rows);
                     }
                 });
             });
@@ -349,6 +358,12 @@
 
             toggleChequeUi();
             loadCheques();
+
+            // اگر فرم از داخل فاکتور باز شده باشد، طرف حساب از قبل انتخاب شده است.
+            // بارگذاری اولیه فقط همان فاکتور را در تخصیص‌ها نمایش می‌دهد.
+            if ($('#ContactId').val()) {
+                $('#ContactId').trigger('change');
+            }
 
             // ============================================
             // ۸. بارگذاری اولیه
