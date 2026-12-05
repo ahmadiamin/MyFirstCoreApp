@@ -166,21 +166,22 @@
             // ۵. renderAllocations (خودکار تخصیص می‌ده)
             // ============================================
             function renderAllocations(invoices) {
-const tbody = $('#allocationsBody');
-                tbody.empty();
+                const desktopBody = $('#allocationsBody');
+                const mobileBody = $('#allocationsMobile');
+                desktopBody.empty();
+                mobileBody.empty();
 
                 if (invoices.length === 0) {
-                    tbody.append('<tr><td colspan="7" class="text-center text-muted">فاکتور بازی وجود ندارد.</td></tr>');
+                    desktopBody.append('<tr><td colspan="7" class="text-center text-muted">فاکتور بازی وجود ندارد.</td></tr>');
+                    mobileBody.append('<div class="text-center text-muted py-3">فاکتور بازی وجود ندارد.</div>');
                     updateTotals();
                     return;
                 }
 
-                // 🆕 تخصیص خودکار از صفر
-                let amountToAllocate = parseFloat($('#Amount_Hidden').val()) || 0;
-                if (isNaN(amountToAllocate)) amountToAllocate = 0;
-
-                let remainingToAllocate = amountToAllocate;
-                let html = '';
+                // تخصیص اولیه هنگام انتخاب طرف حساب؛ پس از آن مقادیر دستی حفظ می‌شوند.
+                let remainingToAllocate = parseFloat($('#Amount_Hidden').val()) || 0;
+                let desktopHtml = '';
+                let mobileHtml = '';
 
                 invoices.forEach(function (inv, idx) {
                     let allocate = 0;
@@ -189,20 +190,36 @@ const tbody = $('#allocationsBody');
                         remainingToAllocate -= allocate;
                     }
 
-                    html += '<tr class="allocation-row" data-invoice-id="' + inv.id + '">';
-                    html += '  <td class="text-center">' + (idx + 1) + '</td>';
-                    html += '  <td>فاکتور شماره ' + inv.number;
-                    html += '    <input type="hidden" name="Allocations[' + idx + '].InvoiceId" value="' + inv.id + '" />';
-                    html += '  </td>';
-                    html += '  <td>' + (inv.dateShamsi || '—') + '</td>';
-                    html += '  <td class="persian-number-comma">' + Number(inv.total).toLocaleString('en-US') + '</td>';
-                    html += '  <td class="persian-number-comma text-warning">' + Number(inv.remaining).toLocaleString('en-US') + '</td>';
-                    html += '  <td><input type="text" name="Allocations[' + idx + '].Amount" class="form-control form-control-sm allocation-amount persian-number persian-number-comma" data-remaining="' + inv.remaining + '" value="' + (allocate > 0 ? formatNumberWithComma(allocate.toString()) : '0') + '" /></td>';
-                    html += '  <td class="invoice-remaining-after persian-number-comma text-success">' + Number(inv.remaining - allocate).toLocaleString('en-US') + '</td>';
-                    html += '</tr>';
+                    const displayDate = inv.dateShamsi || '—';
+                    const allocateStr = allocate > 0 ? formatNumberWithComma(allocate.toString()) : '0';
+                    const remainingAfter = Number(inv.remaining - allocate).toLocaleString('en-US');
+
+                    desktopHtml += '<tr class="allocation-row" data-invoice-id="' + inv.id + '">';
+                    desktopHtml += '  <td class="text-center">' + (idx + 1) + '</td>';
+                    desktopHtml += '  <td>فاکتور شماره ' + inv.number;
+                    desktopHtml += '    <input type="hidden" name="Allocations[' + idx + '].InvoiceId" value="' + inv.id + '" />';
+                    desktopHtml += '  </td>';
+                    desktopHtml += '  <td>' + displayDate + '</td>';
+                    desktopHtml += '  <td class="persian-number-comma">' + Number(inv.total).toLocaleString('en-US') + '</td>';
+                    desktopHtml += '  <td class="persian-number-comma text-warning">' + Number(inv.remaining).toLocaleString('en-US') + '</td>';
+                    desktopHtml += '  <td><input type="text" name="Allocations[' + idx + '].Amount" class="form-control form-control-sm allocation-amount persian-number persian-number-comma" data-remaining="' + inv.remaining + '" value="' + allocateStr + '" /></td>';
+                    desktopHtml += '  <td class="invoice-remaining-after persian-number-comma text-success">' + remainingAfter + '</td>';
+                    desktopHtml += '</tr>';
+
+                    mobileHtml += '<div class="alloc-card allocation-row-mobile" data-invoice-id="' + inv.id + '">';
+                    mobileHtml += '  <div class="d-flex justify-content-between align-items-start"><strong><span class="badge badge-secondary ml-1">' + (idx + 1) + '</span>فاکتور شماره ' + inv.number + '</strong></div>';
+                    mobileHtml += '  <input type="hidden" name="Allocations[' + idx + '].InvoiceId" value="' + inv.id + '" />';
+                    mobileHtml += '  <div class="row-line">تاریخ: <span dir="ltr">' + displayDate + '</span></div>';
+                    mobileHtml += '  <div class="row-line">مبلغ کل: <span class="persian-number-comma" dir="ltr">' + Number(inv.total).toLocaleString('en-US') + '</span></div>';
+                    mobileHtml += '  <div class="row-line">باقی‌مانده: <span class="persian-number-comma text-warning" dir="ltr">' + Number(inv.remaining).toLocaleString('en-US') + '</span></div>';
+                    mobileHtml += '  <div class="amount-input"><label class="small text-muted">مبلغ تخصیص</label>';
+                    mobileHtml += '    <input type="text" name="Allocations[' + idx + '].Amount" class="form-control form-control-sm mobile-allocation-amount allocation-amount persian-number persian-number-comma" data-remaining="' + inv.remaining + '" value="' + allocateStr + '" /></div>';
+                    mobileHtml += '  <div class="remaining-after">باقی‌مانده پس از تخصیص: <span class="invoice-remaining-after-mobile persian-number-comma text-success" dir="ltr">' + remainingAfter + '</span></div>';
+                    mobileHtml += '</div>';
                 });
 
-                tbody.html(html);
+                desktopBody.html(desktopHtml);
+                mobileBody.html(mobileHtml);
                 updateTotals();
             }
 
@@ -235,8 +252,8 @@ const tbody = $('#allocationsBody');
                 const paymentType = $('#PaymentType_Hidden').val();
 
                 if (!contactId) {
-                    $('#allocationsBody').empty();
-updateTotals();
+                    $('#allocationsBody, #allocationsMobile').empty();
+                    updateTotals();
                     return;
                 }
 
