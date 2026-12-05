@@ -605,6 +605,26 @@
             <i class="fa-solid fa-arrow-right"></i> بازگشت
         </a>
 
+        @if (Model.Status == MyFirstCoreApp.Domain.Enums.InvoiceStatus.Posted
+            && !isPreInvoice
+            && remaining > 0
+            && (Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale
+                || Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Purchase))
+        {
+            var isSaleInvoice = Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale;
+            <a asp-area="Banking"
+               asp-controller="Payments"
+               asp-action="Create"
+               asp-route-paymentType="@((int)(isSaleInvoice
+                    ? MyFirstCoreApp.Domain.Enums.PaymentType.Received
+                    : MyFirstCoreApp.Domain.Enums.PaymentType.Paid))"
+               asp-route-invoiceId="@Model.Id"
+               class="btn btn-success">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                @(isSaleInvoice ? "ثبت دریافت" : "ثبت پرداخت")
+            </a>
+        }
+
         @if (canCreateReturn)
         {
             <a asp-action="Return"
