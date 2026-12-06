@@ -31,8 +31,9 @@ public sealed class SqlServerTestDatabase : IDisposable
 
     public SqlServerTestDatabase()
     {
-        _serverConnectionString = Environment.GetEnvironmentVariable(EnvironmentVariable)
-            ?? throw new InvalidOperationException($"متغیر محیطی {EnvironmentVariable} تنظیم نشده است.");
+        _serverConnectionString = GetServerConnectionString()
+            ?? throw new InvalidOperationException(
+                $"اتصال SQL Server تنظیم نشده است. متغیر {EnvironmentVariable} یا ConnectionStrings:TestConnection را در appsettings.json تنظیم کنید.");
 
         _databaseName = "MFCA_ReportTests_" + Guid.NewGuid().ToString("N");
         _connectionString = new SqlConnectionStringBuilder(_serverConnectionString)
@@ -175,15 +176,35 @@ public sealed class SqlServerTestDatabase : IDisposable
     }
 }
 
-/// <summary>[Fact] که بدون متغیر محیطی سرور SQL، Skip می‌شود.</summary>
+/// <summary>
+/// اتصال تست را با اولویت متغیر محیطی و سپس appsettings.json پیدا می‌کند.
+/// InitialCatalog در زمان ساخت دیتابیس موقت توسط SqlServerTestDatabase جایگزین می‌شود.
+/// </summary>
+internal static string? GetServerConnectionString()
+{
+    var environmentConnection = Environment.GetEnvironmentVariable(SqlServerTestDatabase.EnvironmentVariable);
+    if (!string.IsNullOrWhiteSpace(environmentConnection))
+        return environmentConnection;
+
+    var configuration = new ConfigurationBuilder()
+        .SetBasePath(AppContext.BaseDirectory)
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+
+    var configuredConnection = configuration.GetConnectionString("TestConnection");
+    return string.IsNullOrWhiteSpace(configuredConnection) ? null : configuredConnection;
+}
+
+/// <summary>[Fact] که در صورت نبود تنظیم اتصال SQL Server، Skip می‌شود.</summary>
 public sealed class SqlServerFactAttribute : FactAttribute
 {
     public SqlServerFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(SqlServerTestDatabase.EnvironmentVariable)))
+        if (string.IsNullOrWhiteSpace(GetServerConnectionString()))
         {
-            Skip = $"برای اجرای این تست، متغیر محیطی {SqlServerTestDatabase.EnvironmentVariable} را " +
-                   "با Connection String سرور SQL (بدون نام دیتابیس) تنظیم کنید.";
+            Skip = $"برای اجرای این تست، {SqlServerTestDatabase.EnvironmentVariable} یا " +
+                   "ConnectionStrings:TestConnection در appsettings.json را تنظیم کنید.";
         }
     }
 }
