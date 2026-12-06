@@ -146,6 +146,18 @@ public sealed class BankFinancingsController : Controller
             .FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId.Value);
         if (entity == null) return NotFound();
 
+        var paymentSetting = await _context.TenantPaymentSettings
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId.Value);
+        if (paymentSetting is null)
+        {
+            paymentSetting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId.Value };
+            _context.TenantPaymentSettings.Add(paymentSetting);
+            await _context.SaveChangesAsync();
+        }
+        ViewBag.DefaultPaymentMethod = paymentSetting.DefaultOutgoingPaymentMethod == PaymentMethod.Cheque
+            ? PaymentMethod.BankTransfer
+            : paymentSetting.DefaultOutgoingPaymentMethod;
+
         var model = new BankFinancingDetailsViewModel
         {
             Entity = entity,
@@ -195,6 +207,7 @@ public sealed class BankFinancingsController : Controller
                     Id = p.Id,
                     Date = p.Date,
                     Amount = p.Amount,
+                    BankFee = p.BankFee,
                     Method = p.PaymentMethod switch
                     {
                         PaymentMethod.Cheque => "چک",
@@ -398,6 +411,7 @@ public sealed class BankFinancingsController : Controller
             {
                 Date = paymentDate,
                 Amount = model.Amount,
+                BankFee = model.BankFee,
                 PaymentMethod = model.PaymentMethod,
                 BankAccountId = model.BankAccountId,
                 ChequeId = model.ChequeId,
