@@ -271,10 +271,17 @@ public sealed class BankAccountTransfersController : Controller
     }
 
     private async Task<PaymentMethod> GetDefaultOutgoingPaymentMethodAsync(int tenantId)
-        => await _context.TenantPaymentSettings
-            .Where(x => x.TenantId == tenantId)
-            .Select(x => (PaymentMethod?)x.DefaultOutgoingPaymentMethod)
-            .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
+    {
+        var setting = await _context.TenantPaymentSettings
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
+        if (setting is null)
+        {
+            setting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId };
+            _context.TenantPaymentSettings.Add(setting);
+            await _context.SaveChangesAsync();
+        }
+        return setting.DefaultOutgoingPaymentMethod;
+    }
 
     private static string MethodName(PaymentMethod method) => method switch
     {
