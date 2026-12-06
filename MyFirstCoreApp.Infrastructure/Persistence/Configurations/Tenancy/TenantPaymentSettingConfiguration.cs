@@ -15,6 +15,11 @@ public sealed class TenantPaymentSettingConfiguration : IEntityTypeConfiguration
 
         builder.HasIndex(x => x.TenantId).IsUnique();
 
+        builder.HasOne(x => x.Tenant)
+            .WithMany()
+            .HasForeignKey(x => x.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
             .WithMany()
             .HasForeignKey(x => x.CashFeeExpenseAccountId)
