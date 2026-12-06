@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Interfaces;
@@ -28,7 +29,7 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
     }
 
     public Task<BankAccountTransfer> CreateAsync(BankAccountTransfer transfer)
-        => _context.ExecuteInTransactionAsync(async () =>
+        => _context.ExecuteInTransactionAsync(IsolationLevel.Serializable, async () =>
         {
             await ValidateAsync(transfer);
             transfer.Number = await GetNextNumberAsync(transfer.TenantId);
