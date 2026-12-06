@@ -14,7 +14,8 @@ public sealed class ProjectFinancialDetailsViewModel
     public decimal Sales => Invoices.Where(x => x.Type is InvoiceType.Sale or InvoiceType.SalesReturn).Sum(x => x.Amount);
     public decimal Purchases => Invoices.Where(x => x.Type is InvoiceType.Purchase or InvoiceType.PurchaseReturn).Sum(x => x.Amount);
     public decimal TotalExpenses => Expenses.Sum(x => x.Amount);
-    public decimal ProfitOrLoss => Sales - Purchases - TotalExpenses;
+    public decimal TotalCosts => Purchases + TotalExpenses;
+    public decimal ProfitOrLoss => Sales - TotalCosts;
     public decimal ReceivedFromCustomers => Invoices.Where(x => x.Type is InvoiceType.Sale or InvoiceType.SalesReturn).Sum(x => x.PaidAmount);
     public decimal PaidToSuppliers => Invoices.Where(x => x.Type is InvoiceType.Purchase or InvoiceType.PurchaseReturn).Sum(x => x.PaidAmount);
     public decimal PaidProjectExpenses => Expenses.Sum(x => x.PaidAmount);
