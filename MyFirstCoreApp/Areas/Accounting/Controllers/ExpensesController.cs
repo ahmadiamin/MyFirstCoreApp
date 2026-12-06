@@ -221,6 +221,9 @@ public class ExpensesController : Controller
             _db.TenantPaymentSettings.Add(paymentSetting);
             await _db.SaveChangesAsync();
         }
+        var defaultPaymentMethod = paymentSetting.DefaultOutgoingPaymentMethod == PaymentMethod.Cheque
+            ? PaymentMethod.BankTransfer
+            : paymentSetting.DefaultOutgoingPaymentMethod;
 
         ViewBag.CashAccounts = new SelectList(await _db.Accounts.Where(a => a.IsActive && (a.AccountType == AccountType.Cash || a.AccountType == AccountType.Bank)).OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync(), "Id", "Name");
         ViewBag.PaymentMethods = new SelectList(new[]
@@ -231,7 +234,7 @@ public class ExpensesController : Controller
             new { Id = (int)PaymentMethod.Pos, Name = "کارت‌خوان" },
             new { Id = (int)PaymentMethod.Internet, Name = "پرداخت اینترنتی" },
             new { Id = (int)PaymentMethod.Other, Name = "سایر" }
-        }, "Id", "Name", (int)paymentSetting.DefaultOutgoingPaymentMethod);
+        }, "Id", "Name", (int)defaultPaymentMethod);
         return View(dto);
     }
 
@@ -240,9 +243,10 @@ public class ExpensesController : Controller
     {
         if (!PersianDate.TryParse(model.DateText, out var date)) TempData["Error"] = "تاریخ شمسی معتبر نیست.";
         else if (!TryParseAmount(model.AmountText, out var amount)) TempData["Error"] = "مبلغ را به‌صورت عدد صحیح و بزرگ‌تر از صفر وارد کنید.";
+        else if (!TryParseOptionalAmount(model.BankFeeText, out var bankFee)) TempData["Error"] = "کارمزد باید عدد صحیح و غیرمنفی باشد.";
         else
         {
-            try { await _service.AddPaymentAsync(new ProjectExpensePaymentRequest { ProjectExpenseId = model.ProjectExpenseId, Date = date, Amount = amount, AccountId = model.AccountId,
+            try { await _service.AddPaymentAsync(new ProjectExpensePaymentRequest { ProjectExpenseId = model.ProjectExpenseId, Date = date, Amount = amount, BankFee = bankFee, AccountId = model.AccountId,
                 PaymentMethod = model.PaymentMethod, Reference = model.Reference, Description = model.Description }, RequireTenant()); TempData["Success"] = "پرداخت ثبت شد."; }
             catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
         }
@@ -282,6 +286,15 @@ public class ExpensesController : Controller
             options.Insert(0, new SelectListItem("هزینه‌های عمومی (حساب پیش‌فرض)", "0"));
         ViewBag.ExpenseAccounts = new SelectList(options, "Value", "Text", (selectedExpenseAccountId ?? defaultExpenseAccountId).ToString());
         return defaultExpenseAccountId;
+    }
+
+    private static bool TryParseOptionalAmount(string? text, out decimal amount)
+    {
+        amount = 0;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        var cleaned = PersianDate.NormalizeDigits(text).Replace(",", "").Replace("٬", "").Replace("،", "").Replace(" ", "");
+        return decimal.TryParse(cleaned, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out amount) && amount >= 0;
     }
 
     private static bool TryParseAmount(string? text, out decimal amount)
