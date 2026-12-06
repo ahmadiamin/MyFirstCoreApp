@@ -46,7 +46,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             ExpenseAccountName = e.ExpenseAccount.Name, Amount = e.Amount, PaidAmount = e.Payments.Sum(p => p.Amount),
             Description = e.Description, Reference = e.Reference,
             Payments = e.Payments.OrderByDescending(p => p.Date).Select(p => new ProjectExpensePaymentDto
-            { Id = p.Id, Date = p.Date, Amount = p.Amount, AccountName = p.Account.Name, PaymentMethod = p.PaymentMethod, Reference = p.Reference, Description = p.Description }).ToList()
+            { Id = p.Id, Date = p.Date, Amount = p.Amount, BankFee = p.BankFee, AccountName = p.Account.Name, PaymentMethod = p.PaymentMethod, Reference = p.Reference, Description = p.Description }).ToList()
         };
     }
 
@@ -99,6 +99,10 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         ValidateMoney(r.Amount, r.Date, "پرداخت");
         if (r.PaymentMethod == PaymentMethod.Cheque)
             throw new InvalidOperationException("برای پرداخت چکی، ابتدا گردش چک‌های پرداختنی باید به هزینه متصل شود؛ این روش در این مرحله در دسترس نیست.");
+        if (r.BankFee < 0 || decimal.Truncate(r.BankFee) != r.BankFee)
+            throw new InvalidOperationException("کارمزد بانکی باید عدد صحیح و غیرمنفی باشد.");
+        if (r.BankFee > 0)
+            await GetFeeExpenseAccountIdAsync(tenantId, r.PaymentMethod);
         var expense = await _db.ProjectExpenses.Include(x => x.Payments).Include(x => x.Contact)
             .FirstOrDefaultAsync(x => x.Id == r.ProjectExpenseId && x.TenantId == tenantId && x.IsPosted);
         if (expense == null) throw new InvalidOperationException("هزینه قطعی‌شده پیدا نشد.");
@@ -114,14 +118,12 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             TenantId = tenantId, Date = r.Date, Description = $"پرداخت هزینه شماره {expense.Number}",
             Reference = Clean(r.Reference) ?? expense.Number.ToString(), IsPosted = true,
             ReferenceType = "ProjectExpensePayment",
-            Lines = new List<TransactionLine>
-            {
-                new() { AccountId = payable.Id, ContactId = expense.ContactId, Debit = r.Amount, Description = $"تسویه هزینه {expense.Number}" },
-                new() { AccountId = account.Id, Credit = r.Amount, Description = Clean(r.Description) ?? $"پرداخت هزینه {expense.Number}" }
-            }
+            Lines = BuildExpensePaymentLines(
+                payable.Id, expense.ContactId, account.Id, r.Amount, r.BankFee,
+                r.PaymentMethod, tenantId, expense.Number, Clean(r.Description))
         });
         var payment = new ProjectExpensePayment { TenantId = tenantId, ProjectExpenseId = expense.Id, Date = r.Date, Amount = r.Amount,
-            AccountId = account.Id, PaymentMethod = r.PaymentMethod, Reference = Clean(r.Reference), Description = Clean(r.Description), TransactionId = journal.Id };
+            BankFee = r.BankFee, AccountId = account.Id, PaymentMethod = r.PaymentMethod, Reference = Clean(r.Reference), Description = Clean(r.Description), TransactionId = journal.Id };
         _db.ProjectExpensePayments.Add(payment);
         await _db.SaveChangesAsync();
         journal.ReferenceId = payment.Id;
@@ -177,6 +179,64 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             x.EntityType == AttachmentEntityType.ProjectExpensePayment && x.EntityId == payment.Id).ToListAsync();
         _db.Attachments.RemoveRange(attachments);
         await _db.SaveChangesAsync();
+    }
+
+    private List<TransactionLine> BuildExpensePaymentLines(
+        int payableAccountId, int? contactId, int paymentAccountId, decimal amount,
+        decimal bankFee, PaymentMethod method, int tenantId, int expenseNumber, string? description)
+    {
+        var lines = new List<TransactionLine>
+        {
+            new() { AccountId = payableAccountId, ContactId = contactId, Debit = amount, Description = $"تسویه هزینه {expenseNumber}" }
+        };
+
+        if (bankFee > 0)
+        {
+            // Account lookup is validated before the transaction is built; the helper returns the
+            // configured expense account for the selected payment method.
+            var feeAccountId = _feeExpenseAccountIdForCurrentOperation;
+            lines.Add(new TransactionLine
+            {
+                AccountId = feeAccountId,
+                Debit = bankFee,
+                Description = $"کارمزد پرداخت هزینه {expenseNumber}"
+            });
+        }
+
+        lines.Add(new TransactionLine
+        {
+            AccountId = paymentAccountId,
+            Credit = amount + bankFee,
+            Description = description ?? $"پرداخت هزینه {expenseNumber}"
+        });
+        return lines;
+    }
+
+    private int _feeExpenseAccountIdForCurrentOperation;
+
+    private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
+    {
+        var setting = await _db.TenantPaymentSettings.FirstOrDefaultAsync(x => x.TenantId == tenantId);
+        var accountId = setting is null ? null : method switch
+        {
+            PaymentMethod.Cash => setting.CashFeeExpenseAccountId,
+            PaymentMethod.BankTransfer => setting.BankTransferFeeExpenseAccountId,
+            PaymentMethod.Card => setting.CardFeeExpenseAccountId,
+            PaymentMethod.Pos => setting.PosFeeExpenseAccountId,
+            PaymentMethod.Internet => setting.InternetFeeExpenseAccountId,
+            PaymentMethod.Other => setting.OtherFeeExpenseAccountId,
+            _ => null
+        };
+        if (!accountId.HasValue)
+            throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را در تنظیمات پرداخت شرکت مشخص کنید.");
+
+        var valid = await _db.Accounts.AnyAsync(a => a.Id == accountId.Value &&
+            a.TenantId == tenantId && a.IsActive && a.AccountType == AccountType.Expense);
+        if (!valid)
+            throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
+
+        _feeExpenseAccountIdForCurrentOperation = accountId.Value;
+        return accountId.Value;
     }
 
     private static void ValidateMoney(decimal amount, DateOnly date, string description)
