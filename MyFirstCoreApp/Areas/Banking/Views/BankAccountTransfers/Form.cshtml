@@ -1,0 +1,79 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.Payment.BankAccountTransferFormViewModel
+@using MyFirstCoreApp.Domain.Enums
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "ویرایش انتقال بانکی" : "ثبت انتقال بانکی";
+}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">@ViewData["Title"]</h3>
+    </div>
+    <form asp-action="@ViewBag.FormAction" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row">
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="Number"></label>
+                    <input asp-for="Number" class="form-control" readonly />
+                </div>
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="Date"></label>
+                    <input asp-for="Date" class="form-control datepicker" autocomplete="off" dir="ltr" />
+                    <span asp-validation-for="Date" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-12">
+                    <label asp-for="FromBankAccountId"></label>
+                    <select asp-for="FromBankAccountId" asp-items="Model.BankAccountOptions" class="form-control select2">
+                        <option value="0">-- حساب مبدأ --</option>
+                    </select>
+                    <span asp-validation-for="FromBankAccountId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-12">
+                    <label asp-for="ToBankAccountId"></label>
+                    <select asp-for="ToBankAccountId" asp-items="Model.BankAccountOptions" class="form-control select2">
+                        <option value="0">-- حساب مقصد --</option>
+                    </select>
+                    <span asp-validation-for="ToBankAccountId" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="Amount"></label>
+                    <input asp-for="Amount" type="number" min="1" step="1" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="PaymentMethod"></label>
+                    <select asp-for="PaymentMethod" class="form-control">
+                        <option value="@((int)PaymentMethod.Pos)">کارت‌خوان</option>
+                        <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
+                        <option value="@((int)PaymentMethod.Card)">کارت‌به‌کارت</option>
+                        <option value="@((int)PaymentMethod.Cash)">نقد</option>
+                        <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
+                        <option value="@((int)PaymentMethod.Other)">سایر</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="BankFee"></label>
+                    <input asp-for="BankFee" type="number" min="0" step="1" class="form-control" />
+                    <span asp-validation-for="BankFee" class="text-danger"></span>
+                </div>
+                <div class="form-group col-md-3 col-6">
+                    <label asp-for="Reference"></label>
+                    <input asp-for="Reference" class="form-control" />
+                </div>
+                <div class="form-group col-12">
+                    <label asp-for="Description"></label>
+                    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="alert alert-info mb-0">
+                کارمزد، در صورت ثبت، به‌عنوان هزینه بانکی ثبت می‌شود و از مبلغ واریزی به حساب مقصد کم نمی‌شود؛ خروج واقعی از حساب مبدأ برابر مبلغ انتقال به‌علاوه کارمزد است.
+            </div>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره</button>
+            <a asp-action="Index" class="btn btn-secondary">انصراف</a>
+        </div>
+    </form>
+</div>
