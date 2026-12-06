@@ -31,7 +31,7 @@ public sealed class SqlServerTestDatabase : IDisposable
 
     public SqlServerTestDatabase()
     {
-        _serverConnectionString = GetServerConnectionString()
+        _serverConnectionString = SqlServerTestConnection.GetServerConnectionString()
             ?? throw new InvalidOperationException(
                 $"اتصال SQL Server تنظیم نشده است. متغیر {EnvironmentVariable} یا ConnectionStrings:TestConnection را در appsettings.json تنظیم کنید.");
 
@@ -180,8 +180,10 @@ public sealed class SqlServerTestDatabase : IDisposable
 /// اتصال تست را با اولویت متغیر محیطی و سپس appsettings.json پیدا می‌کند.
 /// InitialCatalog در زمان ساخت دیتابیس موقت توسط SqlServerTestDatabase جایگزین می‌شود.
 /// </summary>
-internal static string? GetServerConnectionString()
+internal static class SqlServerTestConnection
 {
+    public static string? GetServerConnectionString()
+    {
     var environmentConnection = Environment.GetEnvironmentVariable(SqlServerTestDatabase.EnvironmentVariable);
     if (!string.IsNullOrWhiteSpace(environmentConnection))
         return environmentConnection;
@@ -193,7 +195,8 @@ internal static string? GetServerConnectionString()
         .Build();
 
     var configuredConnection = configuration.GetConnectionString("TestConnection");
-    return string.IsNullOrWhiteSpace(configuredConnection) ? null : configuredConnection;
+        return string.IsNullOrWhiteSpace(configuredConnection) ? null : configuredConnection;
+    }
 }
 
 /// <summary>[Fact] که در صورت نبود تنظیم اتصال SQL Server، Skip می‌شود.</summary>
@@ -201,7 +204,7 @@ public sealed class SqlServerFactAttribute : FactAttribute
 {
     public SqlServerFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(GetServerConnectionString()))
+        if (string.IsNullOrWhiteSpace(SqlServerTestConnection.GetServerConnectionString()))
         {
             Skip = $"برای اجرای این تست، {SqlServerTestDatabase.EnvironmentVariable} یا " +
                    "ConnectionStrings:TestConnection در appsettings.json را تنظیم کنید.";
