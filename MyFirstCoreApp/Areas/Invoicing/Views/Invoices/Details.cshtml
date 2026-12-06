@@ -263,7 +263,8 @@
                     </h5>
                 </div>
                 <div class="card-body p-0">
-                    <div class="table-responsive">
+                    @* دسکتاپ: جدول برگشت‌ها *@
+                    <div class="table-responsive d-none d-md-block">
                         <table class="table table-sm table-bordered table-hover mb-0">
                             <thead>
                                 <tr>
@@ -307,6 +308,47 @@
                                 }
                             </tbody>
                         </table>
+                    </div>
+
+                    @* موبایل: کارت‌های برگشت، بدون نیاز به اسکرول افقی *@
+                    <div class="d-md-none p-2">
+                        @foreach (var returnInvoice in relatedReturnInvoices)
+                        {
+                            <div class="border rounded p-2 mb-2">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                                    <strong>
+                                        <span class="text-muted">شماره</span>
+                                        <span class="persian-number">@returnInvoice.Number</span>
+                                    </strong>
+                                    @if (returnInvoice.Status == MyFirstCoreApp.Domain.Enums.InvoiceStatus.Posted)
+                                    {
+                                        <span class="badge badge-success">قطعی</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">@GetStatusName(returnInvoice.Status)</span>
+                                    }
+                                </div>
+                                <div class="d-flex justify-content-between flex-wrap small mb-2">
+                                    <span>
+                                        @(returnInvoice.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn
+                                            ? "برگشت از فروش"
+                                            : "برگشت از خرید")
+                                    </span>
+                                    <span>@PersianDate.Format(returnInvoice.Date)</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <strong class="persian-number-comma">
+                                        @returnInvoice.TotalAmount.ToString("N0")
+                                        <small class="text-muted">ریال</small>
+                                    </strong>
+                                    <a asp-action="Details" asp-route-id="@returnInvoice.Id"
+                                       class="btn btn-sm btn-outline-info mt-1">
+                                        <i class="fa fa-eye"></i> مشاهده
+                                    </a>
+                                </div>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
