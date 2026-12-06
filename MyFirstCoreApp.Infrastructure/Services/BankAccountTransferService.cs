@@ -153,6 +153,8 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
     {
         if (transfer.Date == default)
             throw new InvalidOperationException("تاریخ انتقال الزامی است.");
+        if (!Enum.IsDefined(transfer.PaymentMethod))
+            throw new InvalidOperationException("روش پرداخت کارمزد معتبر نیست.");
         if (transfer.Amount <= 0 || !IsWhole(transfer.Amount))
             throw new InvalidOperationException("مبلغ انتقال باید عدد صحیح و بیشتر از صفر باشد.");
         if (transfer.BankFee < 0 || !IsWhole(transfer.BankFee))
