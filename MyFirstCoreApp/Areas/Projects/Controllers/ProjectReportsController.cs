@@ -62,6 +62,9 @@ public sealed class ProjectReportsController : Controller
                 x.Invoice.Date,
                 x.Invoice.InvoiceType,
                 x.Invoice.PaidAmount,
+                x.Invoice.TotalAmount,
+                x.Invoice.DiscountAmount,
+                x.Invoice.SettlementDiscount,
                 InvoiceLineTotal = x.Invoice.Items.Sum(i => (decimal?)i.LineTotal) ?? 0m,
                 x.LineTotal
             })
@@ -71,20 +74,27 @@ public sealed class ProjectReportsController : Controller
             .GroupBy(x => new
             {
                 x.InvoiceId, x.Number, x.Date, x.InvoiceType,
-                x.PaidAmount, x.InvoiceLineTotal
+                x.PaidAmount, x.TotalAmount, x.DiscountAmount,
+                x.SettlementDiscount, x.InvoiceLineTotal
             })
             .Select(group =>
             {
-                var amount = group.Sum(x => x.LineTotal);
+                var projectLineTotal = group.Sum(x => x.LineTotal);
+                var allocationRatio = group.Key.InvoiceLineTotal > 0
+                    ? projectLineTotal / group.Key.InvoiceLineTotal
+                    : 0m;
+                // TotalAmount already includes ordinary invoice discounts.
+                // SettlementDiscount is a separate final discount and must reduce project revenue/cost.
+                var allocatedTotal = group.Key.TotalAmount * allocationRatio;
+                var allocatedInvoiceDiscount = group.Key.DiscountAmount * allocationRatio;
+                var allocatedSettlementDiscount = group.Key.SettlementDiscount * allocationRatio;
+                var allocatedPaid = group.Key.PaidAmount * allocationRatio;
                 var sign = group.Key.InvoiceType switch
                 {
                     InvoiceType.Sale or InvoiceType.Purchase => 1m,
                     InvoiceType.SalesReturn or InvoiceType.PurchaseReturn => -1m,
                     _ => 0m
                 };
-                var allocatedPaid = group.Key.InvoiceLineTotal > 0
-                    ? group.Key.PaidAmount * amount / group.Key.InvoiceLineTotal
-                    : 0m;
 
                 return new ProjectFinancialInvoiceRow
                 {
@@ -92,7 +102,9 @@ public sealed class ProjectReportsController : Controller
                     Number = group.Key.Number,
                     Date = group.Key.Date,
                     Type = group.Key.InvoiceType,
-                    Amount = amount * sign,
+                    Amount = allocatedTotal * sign,
+                    InvoiceDiscountAmount = allocatedInvoiceDiscount * sign,
+                    SettlementDiscount = allocatedSettlementDiscount * sign,
                     PaidAmount = allocatedPaid * sign
                 };
             })
@@ -178,32 +190,52 @@ public sealed class ProjectReportsController : Controller
             .Select(x => new
             {
                 ProjectId = x.ProjectId ?? x.Invoice.ProjectId!.Value,
+                InvoiceId = x.InvoiceId,
                 x.Invoice.InvoiceType,
+                x.Invoice.TotalAmount,
+                x.Invoice.SettlementDiscount,
+                InvoiceLineTotal = x.Invoice.Items.Sum(i => (decimal?)i.LineTotal) ?? 0m,
                 x.LineTotal
             })
             .ToListAsync();
 
-        foreach (var line in invoiceLines)
+        foreach (var invoiceProjectGroup in invoiceLines.GroupBy(x => new
+                 {
+                     x.ProjectId,
+                     x.InvoiceId,
+                     x.InvoiceType,
+                     x.TotalAmount,
+                     x.SettlementDiscount,
+                     x.InvoiceLineTotal
+                 }))
         {
-            if (!projectLookup.TryGetValue(line.ProjectId, out var project))
+            if (!projectLookup.TryGetValue(invoiceProjectGroup.Key.ProjectId, out var project))
                 continue;
 
-            switch (line.InvoiceType)
+            var projectLineTotal = invoiceProjectGroup.Sum(x => x.LineTotal);
+            var allocationRatio = invoiceProjectGroup.Key.InvoiceLineTotal > 0
+                ? projectLineTotal / invoiceProjectGroup.Key.InvoiceLineTotal
+                : 0m;
+            var projectNetAmount =
+                (invoiceProjectGroup.Key.TotalAmount - invoiceProjectGroup.Key.SettlementDiscount) *
+                allocationRatio;
+
+            switch (invoiceProjectGroup.Key.InvoiceType)
             {
                 case InvoiceType.Sale:
-                    project.Sales += line.LineTotal;
+                    project.Sales += projectNetAmount;
                     break;
 
                 case InvoiceType.SalesReturn:
-                    project.Sales -= line.LineTotal;
+                    project.Sales -= projectNetAmount;
                     break;
 
                 case InvoiceType.Purchase:
-                    project.Purchases += line.LineTotal;
+                    project.Purchases += projectNetAmount;
                     break;
 
                 case InvoiceType.PurchaseReturn:
-                    project.Purchases -= line.LineTotal;
+                    project.Purchases -= projectNetAmount;
                     break;
             }
         }
