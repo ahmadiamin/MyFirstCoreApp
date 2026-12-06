@@ -11,7 +11,6 @@ public class ProjectExpenseConfiguration : IEntityTypeConfiguration<ProjectExpen
         b.ToTable("ProjectExpenses");
         b.HasKey(x => x.Id);
         b.Property(x => x.Amount).HasPrecision(18, 2);
-        b.Property(x => x.BankFee).HasPrecision(18, 2);
         b.Property(x => x.Description).HasMaxLength(1000).IsRequired();
         b.Property(x => x.Reference).HasMaxLength(100);
         b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
@@ -30,6 +29,7 @@ public class ProjectExpensePaymentConfiguration : IEntityTypeConfiguration<Proje
         b.ToTable("ProjectExpensePayments");
         b.HasKey(x => x.Id);
         b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.Property(x => x.BankFee).HasPrecision(18, 2);
         b.Property(x => x.Reference).HasMaxLength(100);
         b.Property(x => x.Description).HasMaxLength(500);
         b.HasOne(x => x.Account).WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
