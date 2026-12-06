@@ -12,9 +12,9 @@ namespace MyFirstCoreApp.Tests.TestSupport;
 /// <summary>
 /// دیتابیس موقتِ واقعی SQL Server برای تست Stored Procedureها (T-SQL روی SQLite اجرا نمی‌شود).
 ///
-/// اجرا: متغیر محیطی MYFIRSTCOREAPP_TEST_SQLSERVER را با Connection String «سرور» (بدون نام دیتابیس) تنظیم کن، مثلاً
-///   Server=(localdb)\MSSQLLocalDB;Integrated Security=true;TrustServerCertificate=true
-/// اگر تنظیم نباشد، تست‌های [SqlServerFact] «Skip» می‌شوند (و سبز/قرمز نمی‌شوند).
+/// اتصال از متغیر محیطی MYFIRSTCOREAPP_TEST_SQLSERVER خوانده می‌شود؛ اگر تنظیم نشده باشد،
+/// مقدار ConnectionStrings:TestConnection از appsettings.json کنار خروجی تست خوانده می‌شود.
+/// اگر هیچ‌کدام موجود نباشد، تست‌های [SqlServerFact] «Skip» می‌شوند.
 ///
 /// هر نمونه یک دیتابیس تازه می‌سازد (EnsureCreated + نصب پروسیجرها از همان فایل‌های .sql) و در پایان حذفش می‌کند.
 /// </summary>
