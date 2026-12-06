@@ -121,6 +121,7 @@ public class PaymentService : IPaymentService
         existing.ContactId = payment.ContactId;
         existing.BankAccountId = payment.BankAccountId;
         existing.Amount = payment.Amount;
+        existing.BankFee = payment.BankFee;
         existing.Reference = payment.Reference;
         existing.Description = payment.Description;
         existing.ImagePath = payment.ImagePath ?? existing.ImagePath;
