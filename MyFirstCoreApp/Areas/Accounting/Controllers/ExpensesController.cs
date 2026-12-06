@@ -210,6 +210,7 @@ public class ExpensesController : Controller
         var dto = await _service.GetByIdAsync(id, RequireTenant());
         if (dto == null) return NotFound();
         ViewBag.CanDeleteExpense = (await _authorization.AuthorizeAsync(User, null, "ProjectExpense.Delete")).Succeeded;
+        ViewBag.PaymentDate = PersianDate.Format(_timeProvider.Today(), true);
         ViewBag.CashAccounts = new SelectList(await _db.Accounts.Where(a => a.IsActive && (a.AccountType == AccountType.Cash || a.AccountType == AccountType.Bank)).OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync(), "Id", "Name");
         ViewBag.PaymentMethods = new SelectList(new[]
         {
