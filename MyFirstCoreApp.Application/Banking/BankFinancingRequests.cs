@@ -32,6 +32,7 @@ public sealed class RegisterBankFinancingPaymentRequest
 {
     public DateOnly Date { get; set; }
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public PaymentMethod PaymentMethod { get; set; }
     public int? BankAccountId { get; set; }
     public int? ChequeId { get; set; }
