@@ -702,6 +702,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "دریافت‌ها", Url = "/Banking/Payments?paymentType=1", Icon = "fa-solid fa-hand-holding-dollar", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 3, IsActive = true },
                 new Menu { Title = "پرداخت‌ها", Url = "/Banking/Payments?paymentType=2", Icon = "fa-solid fa-credit-card", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 4, IsActive = true },
                 new Menu { Title = "تسهیلات بانکی", Url = "/Banking/BankFinancings", Icon = "fa-solid fa-landmark", Permission = "BankFinancing.View", ParentId = bankingParent.Id, SortOrder = 5, IsActive = true },
+                new Menu { Title = "انتقال بین حساب‌های بانکی", Url = "/Banking/BankAccountTransfers", Icon = "fa-solid fa-right-left", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 6, IsActive = true },
             
                 // Projects
                 new Menu
