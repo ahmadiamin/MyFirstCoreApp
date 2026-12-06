@@ -2,13 +2,14 @@
 @using MyFirstCoreApp.Domain.Enums
 @{
     var isEdit = Model.Id > 0;
+    var formAction = (string)ViewBag.FormAction;
     ViewData["Title"] = isEdit ? "ویرایش انتقال بانکی" : "ثبت انتقال بانکی";
 }
 <div class="card">
     <div class="card-header">
         <h3 class="card-title">@ViewData["Title"]</h3>
     </div>
-    <form asp-action="@ViewBag.FormAction" asp-route-id="@Model.Id" method="post">
+    <form asp-action="@formAction" asp-route-id="@Model.Id" method="post">
         @Html.AntiForgeryToken()
         <input asp-for="Id" type="hidden" />
         <div class="card-body">
