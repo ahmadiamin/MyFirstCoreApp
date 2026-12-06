@@ -11,10 +11,21 @@
     <div class="col-md-3">
         <div class="form-group">
             <label asp-for="Direction"></label>
-            <select asp-for="Direction" class="form-control" id="Direction">
-                <option value="1">دریافتنی</option>
-                <option value="2">پرداختنی</option>
-            </select>
+            @if (Model.InvoiceId.HasValue)
+            {
+                <input type="hidden" asp-for="Direction" />
+                <select class="form-control" id="Direction" disabled>
+                    <option value="1" selected="@(Model.Direction == MyFirstCoreApp.Domain.Enums.ChequeDirection.Received)">دریافتنی</option>
+                    <option value="2" selected="@(Model.Direction == MyFirstCoreApp.Domain.Enums.ChequeDirection.Issued)">پرداختنی</option>
+                </select>
+            }
+            else
+            {
+                <select asp-for="Direction" class="form-control" id="Direction">
+                    <option value="1">دریافتنی</option>
+                    <option value="2">پرداختنی</option>
+                </select>
+            }
         </div>
     </div>
     <div class="col-md-3">
