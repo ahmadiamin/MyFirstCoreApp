@@ -1,0 +1,67 @@
+@model MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer
+@using MyFirstCoreApp.Application.Common.Utilities
+@using MyFirstCoreApp.Domain.Enums
+@{
+    ViewData["Title"] = $"انتقال بانکی {Model.Number}";
+    var isPosted = Model.Status == PaymentStatus.Posted;
+}
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <h3 class="card-title">انتقال شماره @Model.Number</h3>
+        <span class="badge badge-@(isPosted ? "success" : "warning")">@(isPosted ? "قطعی" : "پیش‌نویس")</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">تاریخ</small><div>@PersianDate.Format(Model.Date)</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">حساب مبدأ</small><div>@Model.FromBankAccount.Name</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">حساب مقصد</small><div>@Model.ToBankAccount.Name</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">روش</small><div>@Model.PaymentMethod</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">مبلغ انتقال</small><div class="font-weight-bold">@Model.Amount.ToString("N0") ریال</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">کارمزد</small><div>@Model.BankFee.ToString("N0") ریال</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">خروج از حساب مبدأ</small><div class="font-weight-bold">@((Model.Amount + Model.BankFee).ToString("N0")) ریال</div></div>
+            @if (!string.IsNullOrWhiteSpace(Model.Reference))
+            {
+                <div class="col-md-3 col-6 mb-3"><small class="text-muted">شماره پیگیری</small><div>@Model.Reference</div></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="col-12"><small class="text-muted">توضیحات</small><div>@Model.Description</div></div>
+            }
+        </div>
+        @if (Model.TransactionId.HasValue)
+        {
+            <div class="alert alert-success mb-0">
+                سند حسابداری:
+                <a asp-area="Accounting" asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionId">مشاهده سند</a>
+            </div>
+        }
+    </div>
+    <div class="card-footer d-flex flex-wrap" style="gap:6px;">
+        <a asp-action="Index" class="btn btn-secondary">بازگشت</a>
+        @if (!isPosted)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">ویرایش</a>
+            <form asp-action="Post" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-success">قطعی کردن</button>
+            </form>
+            <form asp-action="Delete" method="post" onsubmit="return confirm('انتقال حذف شود؟');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-outline-danger">حذف</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="Unpost" method="post" onsubmit="return confirm('انتقال به پیش‌نویس برگردد؟ سند حسابداری آن حذف خواهد شد.');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-warning">برگشت به پیش‌نویس</button>
+            </form>
+        }
+    </div>
+</div>
