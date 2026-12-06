@@ -61,6 +61,7 @@ public sealed class BankFinancingPaymentRow
     public int Id { get; set; }
     public DateOnly Date { get; set; }
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public string Method { get; set; } = "";
     public string Status { get; set; } = "";
     public string? ChequeNumber { get; set; }
@@ -115,6 +116,7 @@ public sealed class BankFinancingPaymentAllocationFormViewModel
 {
     public int InstallmentId { get; set; }
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public decimal PrincipalAmount { get; set; }
     public decimal InterestAmount { get; set; }
     public decimal LateFeeAmount { get; set; }
