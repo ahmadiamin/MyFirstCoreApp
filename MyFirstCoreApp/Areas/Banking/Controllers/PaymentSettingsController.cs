@@ -28,7 +28,7 @@ public sealed class PaymentSettingsController : Controller
         _currentUser = currentUser;
     }
 
-    [Authorize(Policy = "Payment.View")]
+    [Authorize(Policy = "Payment.Edit")]
     public async Task<IActionResult> Index()
     {
         var tenantId = _currentTenant.TenantId;
