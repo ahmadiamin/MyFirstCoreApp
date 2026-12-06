@@ -116,7 +116,6 @@ public sealed class BankFinancingPaymentAllocationFormViewModel
 {
     public int InstallmentId { get; set; }
     public decimal Amount { get; set; }
-    public decimal BankFee { get; set; }
     public decimal PrincipalAmount { get; set; }
     public decimal InterestAmount { get; set; }
     public decimal LateFeeAmount { get; set; }
@@ -130,6 +129,7 @@ public sealed class BankFinancingPaymentFormViewModel
     [Required(ErrorMessage = "تاریخ پرداخت الزامی است.")]
     public string Date { get; set; } = "";
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public decimal PrincipalAmount { get; set; }
     public decimal InterestAmount { get; set; }
     public decimal LateFeeAmount { get; set; }
