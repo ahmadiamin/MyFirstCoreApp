@@ -815,7 +815,7 @@ public class ChequeService : IChequeService
             if (invoice.Status != InvoiceStatus.Posted)
                 throw new InvalidOperationException("فقط فاکتور قطعی را می‌توان به چک متصل کرد.");
 
-            if (request.ContactId is > 0 && invoice.ContactId != request.ContactId)
+            if (invoice.ContactId != request.ContactId)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده متعلق به این طرف حساب نیست.");
 
             var remaining = invoice.TotalAmount - invoice.PaidAmount -
