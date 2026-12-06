@@ -172,6 +172,21 @@
         </div>
     </div>
 
+    <div class="row" id="bankFeeRow" style="display:@(Model.PaymentType == MyFirstCoreApp.Domain.Enums.PaymentType.Paid ? "flex" : "none")">
+        <div class="col-md-3 col-6">
+            <div class="form-group">
+                <label asp-for="BankFee"></label>
+                <input type="text" id="BankFee_Display"
+                       class="form-control ltr persian-number persian-number-comma"
+                       data-target="BankFee_Hidden"
+                       value="@Model.BankFee" autocomplete="off" />
+                <input asp-for="BankFee" type="hidden" id="BankFee_Hidden" />
+                <small class="form-text text-muted">این مبلغ به بدهی فاکتور اضافه نمی‌شود و جداگانه به‌عنوان هزینه بانکی ثبت خواهد شد.</small>
+                <span asp-validation-for="BankFee" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
     <!-- ==========================================
          انتخاب چک
          ========================================== -->
@@ -303,4 +318,25 @@
         </div>
     </div>
 
+    <script>
+        (function () {
+            var paymentType = document.getElementById('PaymentType');
+            var feeRow = document.getElementById('bankFeeRow');
+            var feeInput = document.getElementById('BankFee_Hidden');
+            if (!paymentType || !feeRow) return;
+
+            function syncBankFeeVisibility() {
+                var isOutgoing = paymentType.value === '2';
+                feeRow.style.display = isOutgoing ? '' : 'none';
+                if (!isOutgoing && feeInput) {
+                    feeInput.value = '0';
+                    var display = document.getElementById('BankFee_Display');
+                    if (display) display.value = '0';
+                }
+            }
+
+            paymentType.addEventListener('change', syncBankFeeVisibility);
+            syncBankFeeVisibility();
+        })();
+    </script>
 </div>
