@@ -283,6 +283,12 @@ public sealed class BankAccountTransfersController : Controller
         return setting.DefaultOutgoingPaymentMethod;
     }
 
+    private async Task<PaymentMethod> GetTransferDefaultMethodAsync(int tenantId)
+    {
+        var method = await GetDefaultOutgoingPaymentMethodAsync(tenantId);
+        return method == PaymentMethod.Cheque ? PaymentMethod.BankTransfer : method;
+    }
+
     private static string MethodName(PaymentMethod method) => method switch
     {
         PaymentMethod.Cash => "نقد",
