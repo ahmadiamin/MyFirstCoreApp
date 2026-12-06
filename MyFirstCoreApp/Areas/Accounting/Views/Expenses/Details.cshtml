@@ -32,8 +32,8 @@
             <hr /><h4>ثبت پرداخت</h4>
             <form asp-action="AddPayment" method="post" class="row">
                 <input type="hidden" name="ProjectExpenseId" value="@Model.Id" />
-                <div class="form-group col-md-2"><label>تاریخ</label><input name="DateText" type="text" class="form-control datepicker" autocomplete="off" placeholder="۱۴۰۵/۰۱/۱۵" dir="ltr" required /></div>
-                <div class="form-group col-md-2"><label>مبلغ (ریال)</label><input name="AmountText" type="text" inputmode="numeric" autocomplete="off" placeholder="مثلاً ۱,۵۰۰,۰۰۰" dir="ltr" class="form-control persian-number persian-number-comma" required /></div>
+                <div class="form-group col-md-2"><label>تاریخ</label><input name="DateText" type="text" class="form-control datepicker" value="@ViewBag.PaymentDate" autocomplete="off" placeholder="۱۴۰۵/۰۱/۱۵" dir="ltr" required /></div>
+                <div class="form-group col-md-2"><label>مبلغ (ریال)</label><input name="AmountText" type="text" inputmode="numeric" value="@Model.RemainingAmount.ToString("N0")" autocomplete="off" placeholder="مثلاً ۱,۵۰۰,۰۰۰" dir="ltr" class="form-control persian-number persian-number-comma" required /></div>
                 <div class="form-group col-md-3"><label>پرداخت از کدام صندوق/بانک؟</label><select name="AccountId" asp-items="ViewBag.CashAccounts" class="form-control select2" required><option value="">انتخاب کنید</option></select></div>
                 <div class="form-group col-md-2"><label>روش پرداخت</label>
                     <select name="PaymentMethod" asp-items="ViewBag.PaymentMethods" class="form-control select2"></select></div>
