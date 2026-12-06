@@ -98,6 +98,10 @@
             لیست @pageTitle
         </h3>
         <div class="card-tools">
+            <a asp-area="Banking" asp-controller="PaymentSettings" asp-action="Index"
+               class="btn btn-outline-secondary btn-sm ml-1" title="تنظیمات روش پرداخت و کارمزد">
+                <i class="fa-solid fa-gear"></i> تنظیمات پرداخت
+            </a>
             @if (isReceived)
             {
                 <a asp-action="Create" asp-route-paymentType="1" class="btn btn-success btn-sm">
