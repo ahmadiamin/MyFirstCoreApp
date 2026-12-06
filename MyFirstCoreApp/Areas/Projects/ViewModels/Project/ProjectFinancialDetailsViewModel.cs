@@ -11,8 +11,9 @@ public sealed class ProjectFinancialDetailsViewModel
     public List<ProjectFinancialInvoiceRow> Invoices { get; set; } = [];
     public List<ProjectFinancialExpenseRow> Expenses { get; set; } = [];
 
-    public decimal Sales => Invoices.Where(x => x.Type is InvoiceType.Sale or InvoiceType.SalesReturn).Sum(x => x.Amount);
-    public decimal Purchases => Invoices.Where(x => x.Type is InvoiceType.Purchase or InvoiceType.PurchaseReturn).Sum(x => x.Amount);
+    public decimal Sales => Invoices.Where(x => x.Type is InvoiceType.Sale or InvoiceType.SalesReturn).Sum(x => x.NetAmount);
+    public decimal Purchases => Invoices.Where(x => x.Type is InvoiceType.Purchase or InvoiceType.PurchaseReturn).Sum(x => x.NetAmount);
+    public decimal TotalSettlementDiscounts => Invoices.Sum(x => x.SettlementDiscount);
     public decimal TotalExpenses => Expenses.Sum(x => x.Amount);
     public decimal TotalCosts => Purchases + TotalExpenses;
     public decimal ProfitOrLoss => Sales - TotalCosts;
@@ -31,9 +32,15 @@ public sealed class ProjectFinancialInvoiceRow
     public int Number { get; set; }
     public DateOnly Date { get; set; }
     public InvoiceType Type { get; set; }
+    /// <summary>Allocated final invoice amount, after ordinary invoice discount and tax.</summary>
     public decimal Amount { get; set; }
+    /// <summary>Allocated invoice header discount; already included in Amount.</summary>
+    public decimal InvoiceDiscountAmount { get; set; }
+    /// <summary>Allocated final settlement discount, deducted from project result.</summary>
+    public decimal SettlementDiscount { get; set; }
+    public decimal NetAmount => Amount - SettlementDiscount;
     public decimal PaidAmount { get; set; }
-    public decimal RemainingAmount => Amount - PaidAmount;
+    public decimal RemainingAmount => NetAmount - PaidAmount;
 }
 
 public sealed class ProjectFinancialExpenseRow
