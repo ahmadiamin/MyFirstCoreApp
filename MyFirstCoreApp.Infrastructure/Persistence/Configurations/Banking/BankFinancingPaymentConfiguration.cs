@@ -12,6 +12,7 @@ public class BankFinancingPaymentConfiguration : IEntityTypeConfiguration<BankFi
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Amount).HasPrecision(18, 0);
+        builder.Property(x => x.BankFee).HasPrecision(18, 0);
         builder.Property(x => x.Reference).HasMaxLength(200);
         builder.Property(x => x.Description).HasMaxLength(2000);
 
