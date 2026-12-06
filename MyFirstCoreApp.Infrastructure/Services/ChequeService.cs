@@ -823,9 +823,9 @@ public class ChequeService : IChequeService
             if (remaining <= 0)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده مانده قابل پرداخت ندارد.");
 
-            if (request.Amount > remaining)
-                throw new InvalidOperationException(
-                    $"مبلغ چک ({request.Amount:N0}) بیشتر از مانده فاکتور {invoice.Number} ({remaining:N0}) است.");
+            // چک در زمان ثبت هنوز وصول نشده است؛ ممکن است تا زمان پاس شدن
+            // مانده فاکتور تغییر کند. کنترل مبلغ نهایی در ApplyInvoicePaymentAsync
+            // و هنگام پاس/نقد شدن چک انجام می‌شود.
         }
     }
 
