@@ -40,6 +40,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         public DbSet<TenantDashboardWidget> TenantDashboardWidgets { get; set; }
         public DbSet<UserTenant> UserTenants { get; set; }
         public DbSet<TenantSmsSetting> TenantSmsSettings { get; set; }
+        public DbSet<TenantPaymentSetting> TenantPaymentSettings { get; set; }
         public DbSet<SystemSmsSetting> SystemSmsSettings { get; set; }
         public DbSet<TenantRole> TenantRoles { get; set; }
         public DbSet<TenantRolePermission> TenantRolePermissions { get; set; }
