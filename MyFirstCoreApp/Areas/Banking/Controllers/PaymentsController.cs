@@ -104,6 +104,7 @@ public class PaymentsController : Controller
                 ContactName = x.Contact != null ? x.Contact.Name : null,
                 BankAccountName = x.BankAccount != null ? x.BankAccount.Name : null,
                 x.Amount,
+                x.BankFee,
                 x.AllocatedAmount,
                 x.Reference,
                 x.Status
@@ -121,6 +122,7 @@ public class PaymentsController : Controller
             contactName = x.ContactName,
             bankAccountName = x.BankAccountName,
             amount = x.Amount,
+            bankFee = x.BankFee,
             allocatedAmount = x.AllocatedAmount,
             unallocatedAmount = x.Amount - x.AllocatedAmount,
             reference = x.Reference,
@@ -148,6 +150,9 @@ public class PaymentsController : Controller
             // فقط نمایشی؛ شماره‌ی نهایی هنگام ذخیره تعیین می‌شود
             Number = await _paymentService.GetNextNumberAsync(tenantId.Value),
             PaymentType = paymentType,
+            PaymentMethod = paymentType == PaymentType.Paid
+                ? await GetDefaultOutgoingPaymentMethodAsync(tenantId.Value)
+                : PaymentMethod.BankTransfer,
             Date = PersianDate.Format(_timeProvider.Today()),
             ContactOptions = await GetContactOptionsAsync(paymentType),
             BankAccountOptions = await GetBankAccountOptionsAsync()
@@ -216,6 +221,7 @@ public class PaymentsController : Controller
             ChequeId = model.ChequeId,
             PaymentMethod = model.PaymentMethod,
             Amount = model.Amount,
+            BankFee = model.BankFee,
             Reference = model.Reference?.Trim(),
             Description = model.Description?.Trim(),
             Allocations = BuildAllocations(model, tenantId.Value)
@@ -268,6 +274,7 @@ public class PaymentsController : Controller
             ChequeId = entity.ChequeId,
             PaymentMethod = entity.PaymentMethod,
             Amount = entity.Amount,
+            BankFee = entity.BankFee,
             Reference = entity.Reference,
             Description = entity.Description,
             ImagePath = entity.ImagePath,
@@ -579,6 +586,14 @@ public class PaymentsController : Controller
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name })
             .ToListAsync();
+    }
+
+    private async Task<PaymentMethod> GetDefaultOutgoingPaymentMethodAsync(int tenantId)
+    {
+        return await _context.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => (PaymentMethod?)x.DefaultOutgoingPaymentMethod)
+            .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
     }
 
     private async Task<List<SelectListItem>> GetBankAccountOptionsAsync()
