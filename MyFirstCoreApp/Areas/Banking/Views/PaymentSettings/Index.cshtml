@@ -1,12 +1,12 @@
 @model MyFirstCoreApp.Areas.Banking.ViewModels.Payment.PaymentSettingsViewModel
 @using MyFirstCoreApp.Domain.Enums
 @{
-    ViewData["Title"] = "تنظیمات پرداخت";
+    ViewData["Title"] = "تنظیمات مالی شرکت";
 }
 
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title"><i class="fa-solid fa-sliders"></i> تنظیمات پرداخت شرکت</h3>
+        <h3 class="card-title"><i class="fa-solid fa-sliders"></i> تنظیمات مالی شرکت</h3>
     </div>
     <form asp-action="Index" method="post">
         @Html.AntiForgeryToken()
