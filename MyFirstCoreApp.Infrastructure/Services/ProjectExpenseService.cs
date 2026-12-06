@@ -97,6 +97,8 @@ public sealed class ProjectExpenseService : IProjectExpenseService
     public async Task<int> AddPaymentAsync(ProjectExpensePaymentRequest r, int tenantId)
     {
         ValidateMoney(r.Amount, r.Date, "پرداخت");
+        if (!Enum.IsDefined(r.PaymentMethod))
+            throw new InvalidOperationException("روش پرداخت معتبر نیست.");
         if (r.PaymentMethod == PaymentMethod.Cheque)
             throw new InvalidOperationException("برای پرداخت چکی، ابتدا گردش چک‌های پرداختنی باید به هزینه متصل شود؛ این روش در این مرحله در دسترس نیست.");
         if (r.BankFee < 0 || decimal.Truncate(r.BankFee) != r.BankFee)
