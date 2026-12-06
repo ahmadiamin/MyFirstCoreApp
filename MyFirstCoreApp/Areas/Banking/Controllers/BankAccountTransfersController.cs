@@ -89,7 +89,7 @@ public sealed class BankAccountTransfersController : Controller
         {
             Number = await _service.GetNextNumberAsync(tenantId.Value),
             Date = PersianDate.Format(_timeProvider.Today()),
-            PaymentMethod = await GetDefaultOutgoingPaymentMethodAsync(tenantId.Value)
+            PaymentMethod = await GetTransferDefaultMethodAsync(tenantId.Value)
         };
         await PopulateOptionsAsync(model, tenantId.Value);
         ViewBag.FormAction = nameof(Create);
