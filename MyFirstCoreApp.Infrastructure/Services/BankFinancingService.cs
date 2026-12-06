@@ -477,6 +477,7 @@ public sealed class BankFinancingService : IBankFinancingService
             var financing = await GetFinancingAsync(financingId, tenantId);
             if (financing.IsClosed) throw new InvalidOperationException("تسهیلات بسته شده است.");
             ValidateAmount(request.Amount, "مبلغ پرداخت");
+            ValidateNonNegative(request.BankFee, "کارمزد بانکی");
             if (request.Date == default) throw new InvalidOperationException("تاریخ پرداخت الزامی است.");
             if (!Enum.IsDefined(request.PaymentMethod)) throw new InvalidOperationException("روش پرداخت معتبر نیست.");
             if (request.Allocations.Count == 0) throw new InvalidOperationException("حداقل یک قسط برای پرداخت باید انتخاب شود.");
@@ -490,6 +491,10 @@ public sealed class BankFinancingService : IBankFinancingService
                 throw new InvalidOperationException("جمع تخصیص اقساط باید با مبلغ پرداخت برابر باشد.");
 
             var isCheque = request.PaymentMethod == PaymentMethod.Cheque;
+            if (isCheque && request.BankFee > 0)
+                throw new InvalidOperationException("برای پرداخت چکی امکان ثبت کارمزد بانکی وجود ندارد.");
+            if (!isCheque && request.BankFee > 0)
+                await GetFeeExpenseAccountIdAsync(tenantId, request.PaymentMethod);
             if (isCheque != request.ChequeId.HasValue)
                 throw new InvalidOperationException("برای روش چک، انتخاب چک الزامی است و برای سایر روش‌ها نباید چک تعیین شود.");
             if (isCheque)
@@ -556,6 +561,7 @@ public sealed class BankFinancingService : IBankFinancingService
                 BankFinancingId = financingId,
                 Date = request.Date,
                 Amount = request.Amount,
+                BankFee = request.BankFee,
                 PaymentMethod = request.PaymentMethod,
                 Status = isCheque ? BankFinancingPaymentStatus.Pending : BankFinancingPaymentStatus.Settled,
                 BankAccountId = request.BankAccountId,
@@ -709,7 +715,18 @@ public sealed class BankFinancingService : IBankFinancingService
             }
         }
 
-        lines.Add(new TransactionLine { AccountId = bankAccountId, Credit = payment.Amount });
+        if (payment.BankFee > 0)
+        {
+            var bankFeeExpenseAccountId = await GetFeeExpenseAccountIdAsync(payment.TenantId, payment.PaymentMethod);
+            lines.Add(new TransactionLine
+            {
+                AccountId = bankFeeExpenseAccountId,
+                Debit = payment.BankFee,
+                Description = $"کارمزد بانکی پرداخت قسط تسهیلات"
+            });
+        }
+
+        lines.Add(new TransactionLine { AccountId = bankAccountId, Credit = payment.Amount + payment.BankFee });
 
         var document = NewDocument(payment.TenantId, date,
             $"تسویه قسط تسهیلات {financing.Title}", PaymentReferenceType, payment.Id, lines.ToArray());
@@ -717,6 +734,29 @@ public sealed class BankFinancingService : IBankFinancingService
         payment.TransactionId = saved.Id;
         payment.Status = BankFinancingPaymentStatus.Settled;
         await _context.SaveChangesAsync();
+    }
+
+    private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
+    {
+        var setting = await _context.TenantPaymentSettings
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
+        var accountId = setting is null ? null : method switch
+        {
+            PaymentMethod.Cash => setting.CashFeeExpenseAccountId,
+            PaymentMethod.BankTransfer => setting.BankTransferFeeExpenseAccountId,
+            PaymentMethod.Card => setting.CardFeeExpenseAccountId,
+            PaymentMethod.Pos => setting.PosFeeExpenseAccountId,
+            PaymentMethod.Internet => setting.InternetFeeExpenseAccountId,
+            PaymentMethod.Other => setting.OtherFeeExpenseAccountId,
+            _ => null
+        };
+        if (!accountId.HasValue)
+            throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را در تنظیمات پرداخت شرکت مشخص کنید.");
+        var valid = await _context.Accounts.AnyAsync(a => a.Id == accountId.Value &&
+            a.TenantId == tenantId && a.IsActive && a.AccountType == AccountType.Expense);
+        if (!valid)
+            throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
+        return accountId.Value;
     }
 
     private async Task<BankFinancing> GetFinancingAsync(int id, int tenantId)
