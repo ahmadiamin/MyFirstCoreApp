@@ -44,6 +44,7 @@
     var canChangeStageStatus = (await AuthorizationService.AuthorizeAsync(User, null, "ProjectStage.Status.Change")).Succeeded;
     var canReportStage = (await AuthorizationService.AuthorizeAsync(User, null, "ProjectStage.Report")).Succeeded;
     var canViewInvoices = (await AuthorizationService.AuthorizeAsync(User, null, "Invoice.View")).Succeeded;
+    var canViewProjectFinancials = (await AuthorizationService.AuthorizeAsync(User, null, "Project.Report.View")).Succeeded;
     var canViewProjectExpenses = (await AuthorizationService.AuthorizeAsync(User, null, "ProjectExpense.View")).Succeeded;
     var canViewProjectMaterials = (await AuthorizationService.AuthorizeAsync(User, null, "StockMovement.View")).Succeeded;
 
@@ -70,6 +71,13 @@
             {
                 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm ml-1 mb-1">
                     <i class="fa fa-edit"></i> ویرایش
+                </a>
+            }
+            @if (canViewProjectFinancials)
+            {
+                <a asp-area="Projects" asp-controller="ProjectReports" asp-action="Financial"
+                   asp-route-id="@Model.Id" class="btn btn-success btn-sm ml-1 mb-1">
+                    <i class="fa fa-chart-pie"></i> سود و زیان پروژه
                 </a>
             }
             @if ((await AuthorizationService.AuthorizeAsync(User, null, "ProjectExpense.View")).Succeeded)
