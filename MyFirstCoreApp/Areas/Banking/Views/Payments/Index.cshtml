@@ -102,6 +102,13 @@
                class="btn btn-outline-secondary btn-sm ml-1" title="تنظیمات روش پرداخت و کارمزد">
                 <i class="fa-solid fa-gear"></i> تنظیمات پرداخت
             </a>
+            @if (!isReceived)
+            {
+                <a asp-area="Banking" asp-controller="BankAccountTransfers" asp-action="Index"
+                   class="btn btn-outline-info btn-sm ml-1">
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i> انتقال بین حساب‌ها
+                </a>
+            }
             @if (isReceived)
             {
                 <a asp-action="Create" asp-route-paymentType="1" class="btn btn-success btn-sm">
