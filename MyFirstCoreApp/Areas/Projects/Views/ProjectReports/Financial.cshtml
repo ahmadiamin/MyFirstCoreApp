@@ -27,7 +27,8 @@
     <div class="card-body">
         <div class="alert alert-info">
             سود مدیریتی از فروش خالص، منهای خرید خالص و هزینه‌های ثبت‌شده محاسبه می‌شود.
-            دریافتی‌ها و پرداختی‌ها جداگانه نمایش داده می‌شوند و برگشت از خرید و فروش نیز لحاظ شده‌اند.
+            تخفیف عادی فاکتور در مبلغ نهایی فاکتور لحاظ شده است؛ تخفیف تسویه نیز جداگانه از درآمد/هزینه پروژه کسر می‌شود.
+            دریافتی‌ها و پرداختی‌ها مستقل از سود نمایش داده می‌شوند و برگشت از خرید و فروش نیز لحاظ شده‌اند.
         </div>
 
         <h5 class="mb-3">نتیجه سود و زیان</h5>
@@ -37,8 +38,9 @@
             <div class="col-12 col-lg-4 mb-3"><div class="small-box @(Model.ProfitOrLoss >= 0 ? "bg-primary" : "bg-danger")"><div class="inner"><h4 class="persian-number-comma">@Math.Abs(Model.ProfitOrLoss).ToString("N0")</h4><p>@(Model.ProfitOrLoss >= 0 ? "سود پروژه (ریال)" : "زیان پروژه (ریال)")</p></div><div class="icon"><i class="fa fa-chart-line"></i></div></div></div>
         </div>
         <div class="row mb-2">
-            <div class="col-md-6 mb-2"><div class="border rounded p-3"><span class="text-muted">خرید خالص:</span> <strong class="persian-number-comma">@Model.Purchases.ToString("N0") ریال</strong></div></div>
-            <div class="col-md-6 mb-2"><div class="border rounded p-3"><span class="text-muted">هزینه‌های ثبت‌شده:</span> <strong class="persian-number-comma">@Model.TotalExpenses.ToString("N0") ریال</strong></div></div>
+            <div class="col-md-4 mb-2"><div class="border rounded p-3"><span class="text-muted">خرید خالص پس از تخفیف تسویه:</span> <strong class="persian-number-comma">@Model.Purchases.ToString("N0") ریال</strong></div></div>
+            <div class="col-md-4 mb-2"><div class="border rounded p-3"><span class="text-muted">هزینه‌های ثبت‌شده:</span> <strong class="persian-number-comma">@Model.TotalExpenses.ToString("N0") ریال</strong></div></div>
+            <div class="col-md-4 mb-2"><div class="border rounded p-3"><span class="text-muted">تخفیف‌های تسویه:</span> <strong class="persian-number-comma">@Model.TotalSettlementDiscounts.ToString("N0") ریال</strong></div></div>
         </div>
 
         <h5 class="mt-3 mb-3">وضعیت دریافت و پرداخت</h5>
@@ -72,17 +74,21 @@
                 {
                     <div class="border rounded p-3 mb-2">
                         <div class="d-flex justify-content-between"><strong>@InvoiceTypeName(invoice.Type) شماره @invoice.Number</strong><span class="small text-muted">@PersianDate.Format(invoice.Date)</span></div>
-                        <div class="small mt-2">مبلغ خالص: <span class="persian-number-comma">@invoice.Amount.ToString("N0")</span> ریال</div>
+                        <div class="small mt-2">مبلغ نهایی فاکتور: <span class="persian-number-comma">@invoice.Amount.ToString("N0")</span> ریال</div>
+                        @if (invoice.InvoiceDiscountAmount != 0) { <div class="small">تخفیف فاکتور (در مبلغ نهایی لحاظ شده): <span class="persian-number-comma">@invoice.InvoiceDiscountAmount.ToString("N0")</span> ریال</div> }
+                        @if (invoice.SettlementDiscount != 0) { <div class="small">تخفیف تسویه: <span class="persian-number-comma">@invoice.SettlementDiscount.ToString("N0")</span> ریال</div> }
+                        <div class="small">مبلغ مبنای سود/هزینه: <span class="persian-number-comma">@invoice.NetAmount.ToString("N0")</span> ریال</div>
                         <div class="small">پرداخت/دریافت تخصیص‌یافته: <span class="persian-number-comma">@invoice.PaidAmount.ToString("N0")</span> ریال</div>
+                        <div class="small">مانده واقعی: <span class="persian-number-comma">@invoice.RemainingAmount.ToString("N0")</span> ریال</div>
                         <a asp-area="Invoicing" asp-controller="Invoices" asp-action="Details" asp-route-id="@invoice.InvoiceId" class="btn btn-sm btn-outline-primary mt-2">مشاهده فاکتور</a>
                     </div>
                 }
             </div>
             <div class="table-responsive d-none d-md-block">
-                <table class="table table-bordered table-hover"><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>مبلغ خالص (ریال)</th><th>پرداخت/دریافت تخصیص‌یافته (ریال)</th><th>مانده (ریال)</th><th></th></tr></thead><tbody>
+                <table class="table table-bordered table-hover"><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>مبلغ نهایی فاکتور (ریال)</th><th>تخفیف فاکتور (ریال)</th><th>تخفیف تسویه (ریال)</th><th>مبلغ مبنای سود/هزینه (ریال)</th><th>دریافت/پرداخت (ریال)</th><th>مانده واقعی (ریال)</th><th></th></tr></thead><tbody>
                 @foreach (var invoice in Model.Invoices)
                 {
-                    <tr><td>@InvoiceTypeName(invoice.Type)</td><td>@invoice.Number</td><td>@PersianDate.Format(invoice.Date)</td><td class="persian-number-comma">@invoice.Amount.ToString("N0")</td><td class="persian-number-comma">@invoice.PaidAmount.ToString("N0")</td><td class="persian-number-comma">@invoice.RemainingAmount.ToString("N0")</td><td><a asp-area="Invoicing" asp-controller="Invoices" asp-action="Details" asp-route-id="@invoice.InvoiceId" class="btn btn-xs btn-outline-primary">جزئیات</a></td></tr>
+                    <tr><td>@InvoiceTypeName(invoice.Type)</td><td>@invoice.Number</td><td>@PersianDate.Format(invoice.Date)</td><td class="persian-number-comma">@invoice.Amount.ToString("N0")</td><td class="persian-number-comma">@invoice.InvoiceDiscountAmount.ToString("N0")</td><td class="persian-number-comma">@invoice.SettlementDiscount.ToString("N0")</td><td class="persian-number-comma">@invoice.NetAmount.ToString("N0")</td><td class="persian-number-comma">@invoice.PaidAmount.ToString("N0")</td><td class="persian-number-comma">@invoice.RemainingAmount.ToString("N0")</td><td><a asp-area="Invoicing" asp-controller="Invoices" asp-action="Details" asp-route-id="@invoice.InvoiceId" class="btn btn-xs btn-outline-primary">جزئیات</a></td></tr>
                 }
                 </tbody></table>
             </div>
