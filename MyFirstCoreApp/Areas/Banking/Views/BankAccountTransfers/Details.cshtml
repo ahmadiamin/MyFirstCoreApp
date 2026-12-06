@@ -18,7 +18,14 @@
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">تاریخ</small><div>@PersianDate.Format(Model.Date)</div></div>
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">حساب مبدأ</small><div>@Model.FromBankAccount.Name</div></div>
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">حساب مقصد</small><div>@Model.ToBankAccount.Name</div></div>
-            <div class="col-md-3 col-6 mb-3"><small class="text-muted">روش</small><div>@Model.PaymentMethod</div></div>
+            <div class="col-md-3 col-6 mb-3"><small class="text-muted">روش</small><div>@(Model.PaymentMethod switch {
+            PaymentMethod.Cash => "نقد",
+            PaymentMethod.BankTransfer => "انتقال بانکی",
+            PaymentMethod.Card => "کارت‌به‌کارت",
+            PaymentMethod.Pos => "کارت‌خوان",
+            PaymentMethod.Internet => "اینترنتی",
+            _ => "سایر"
+        })</div></div>
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">مبلغ انتقال</small><div class="font-weight-bold">@Model.Amount.ToString("N0") ریال</div></div>
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">کارمزد</small><div>@Model.BankFee.ToString("N0") ریال</div></div>
             <div class="col-md-3 col-6 mb-3"><small class="text-muted">خروج از حساب مبدأ</small><div class="font-weight-bold">@((Model.Amount + Model.BankFee).ToString("N0")) ریال</div></div>
