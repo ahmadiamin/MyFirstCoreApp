@@ -324,6 +324,7 @@ public class PaymentsController : Controller
             ChequeId = model.ChequeId,
             PaymentMethod = model.PaymentMethod,
             Amount = model.Amount,
+            BankFee = model.BankFee,
             Reference = model.Reference?.Trim(),
             Description = model.Description?.Trim(),
             ImagePath = model.ImagePath,
