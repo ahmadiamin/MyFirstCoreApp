@@ -1,0 +1,83 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.Payment.PaymentSettingsViewModel
+@using MyFirstCoreApp.Domain.Enums
+@{
+    ViewData["Title"] = "تنظیمات پرداخت";
+}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-sliders"></i> تنظیمات پرداخت شرکت</h3>
+    </div>
+    <form asp-action="Index" method="post">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+
+            <div class="form-group">
+                <label asp-for="DefaultOutgoingPaymentMethod"></label>
+                <select asp-for="DefaultOutgoingPaymentMethod" class="form-control">
+                    <option value="@((int)PaymentMethod.Pos)">کارت‌خوان</option>
+                    <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
+                    <option value="@((int)PaymentMethod.Card)">کارت‌به‌کارت</option>
+                    <option value="@((int)PaymentMethod.Cash)">نقد</option>
+                    <option value="@((int)PaymentMethod.Cheque)">چک</option>
+                    <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
+                    <option value="@((int)PaymentMethod.Other)">سایر</option>
+                </select>
+                <small class="form-text text-muted">این انتخاب فقط به‌صورت پیش‌فرض در فرم پرداخت‌های خروجی اعمال می‌شود و هنگام ثبت قابل تغییر است.</small>
+            </div>
+
+            <hr />
+            <h5>حساب هزینه کارمزد بانکی</h5>
+            <p class="text-muted small">برای هر روش پرداخت، حسابی از نوع «هزینه» انتخاب کنید. اگر کارمزد صفر باشد نیازی به انتخاب حساب نیست.</p>
+
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label asp-for="PosFeeExpenseAccountId"></label>
+                    <select asp-for="PosFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="BankTransferFeeExpenseAccountId"></label>
+                    <select asp-for="BankTransferFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="CardFeeExpenseAccountId"></label>
+                    <select asp-for="CardFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="CashFeeExpenseAccountId"></label>
+                    <select asp-for="CashFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="InternetFeeExpenseAccountId"></label>
+                    <select asp-for="InternetFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="OtherFeeExpenseAccountId"></label>
+                    <select asp-for="OtherFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
+                        <option value="">-- انتخاب حساب هزینه --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> ذخیره تنظیمات</button>
+            <a asp-area="Banking" asp-controller="Payments" asp-action="Index" asp-route-paymentType="2" class="btn btn-secondary">بازگشت به پرداخت‌ها</a>
+        </div>
+    </form>
+</div>
