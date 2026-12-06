@@ -103,6 +103,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         public DbSet<BankFinancingInstallmentSmsReminderDispatch> BankFinancingInstallmentSmsReminderDispatches { get; set; }
         public DbSet<ChequeHistory> ChequeHistories { get; set; }
         public DbSet<Payment> Payments { get; set; }
+        public DbSet<BankAccountTransfer> BankAccountTransfers { get; set; }
         public DbSet<PaymentAllocation> PaymentAllocations { get; set; }
         public DbSet<PaymentHistory> PaymentHistories { get; set; }
         public DbSet<BankFinancing> BankFinancings { get; set; }
