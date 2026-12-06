@@ -146,17 +146,13 @@ public sealed class BankFinancingsController : Controller
             .FirstOrDefaultAsync(x => x.Id == id && x.TenantId == tenantId.Value);
         if (entity == null) return NotFound();
 
-        var paymentSetting = await _context.TenantPaymentSettings
-            .FirstOrDefaultAsync(x => x.TenantId == tenantId.Value);
-        if (paymentSetting is null)
-        {
-            paymentSetting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId.Value };
-            _context.TenantPaymentSettings.Add(paymentSetting);
-            await _context.SaveChangesAsync();
-        }
-        ViewBag.DefaultPaymentMethod = paymentSetting.DefaultOutgoingPaymentMethod == PaymentMethod.Cheque
+        var configuredPaymentMethod = await _context.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId.Value)
+            .Select(x => (PaymentMethod?)x.DefaultOutgoingPaymentMethod)
+            .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
+        ViewBag.DefaultPaymentMethod = configuredPaymentMethod == PaymentMethod.Cheque
             ? PaymentMethod.BankTransfer
-            : paymentSetting.DefaultOutgoingPaymentMethod;
+            : configuredPaymentMethod;
 
         var model = new BankFinancingDetailsViewModel
         {
