@@ -17,7 +17,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "9.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -676,156 +676,496 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.ToTable("Attachments", (string)null);
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("BankFee")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("FromBankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToBankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromBankAccountId");
+
+                    b.HasIndex("ToBankAccountId");
+
+                    b.HasIndex("TransactionId");
+
+                    b.HasIndex("TenantId", "Date");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("BankAccountTransfers", (string)null);
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int?>("BankContactId").HasColumnType("int");
-                    b.Property<DateOnly>("ContractDate").HasColumnType("date");
-                    b.Property<string>("ContractNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<int>("DisbursementAccountId").HasColumnType("int");
-                    b.Property<DateOnly?>("DisbursementDate").HasColumnType("date");
-                    b.Property<int?>("DisbursementTransactionId").HasColumnType("int");
-                    b.Property<string>("Description").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<int?>("InterestExpenseAccountId").HasColumnType("int");
-                    b.Property<bool>("IsClosed").HasColumnType("bit");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<int?>("LateFeeExpenseAccountId").HasColumnType("int");
-                    b.Property<int>("LiabilityAccountId").HasColumnType("int");
-                    b.Property<decimal>("OriginalPrincipalAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("BankContactId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("ContractDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DisbursementAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("DisbursementDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("DisbursementTransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InterestExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LateFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LiabilityAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OriginalPrincipalAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("BankContactId");
+
                     b.HasIndex("DisbursementAccountId");
+
                     b.HasIndex("DisbursementTransactionId");
+
                     b.HasIndex("InterestExpenseAccountId");
+
                     b.HasIndex("LateFeeExpenseAccountId");
+
                     b.HasIndex("LiabilityAccountId");
+
                     b.HasIndex("TenantId", "ContractDate");
+
                     b.HasIndex("TenantId", "ContractNumber");
+
                     b.ToTable("BankFinancings", (string)null);
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<decimal>("Amount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int>("BankFinancingId").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateOnly>("DueDate").HasColumnType("date");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<decimal?>("InterestAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<bool>("IsGenerated").HasColumnType("bit");
-                    b.Property<int>("InstallmentNumber").HasColumnType("int");
-                    b.Property<decimal>("LateFeeAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<string>("Notes").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<decimal?>("PrincipalAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("BankFinancingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InstallmentNumber")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("InterestAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsGenerated")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("LateFeeAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal?>("PrincipalAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("BankFinancingId");
-                    b.HasIndex("TenantId", "BankFinancingId", "InstallmentNumber").IsUnique();
+
                     b.HasIndex("TenantId", "DueDate");
+
+                    b.HasIndex("TenantId", "BankFinancingId", "InstallmentNumber")
+                        .IsUnique();
+
                     b.ToTable("BankFinancingInstallments", (string)null);
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallmentSmsReminderDispatch", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<int>("AttemptCount").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateOnly>("DueDate").HasColumnType("date");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<int>("InstallmentId").HasColumnType("int");
-                    b.Property<int>("Kind").HasColumnType("int");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<DateTime>("LastAttemptAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("LastError").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<string>("ProviderRequestId").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("RecipientMobile").HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<DateTime?>("NextAttemptAtUtc").HasColumnType("datetime2");
-                    b.Property<DateTime?>("ScheduledAtLocal").HasColumnType("datetime2");
-                    b.Property<int>("Status").HasColumnType("int");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
-                    b.HasKey("Id");
-                    b.HasIndex("Status", "NextAttemptAtUtc");
-                    b.HasIndex("TenantId", "InstallmentId", "DueDate", "Kind").IsUnique();
-                    b.ToTable("BankFinancingInstallmentSmsReminderDispatches", (string)null);
-                });
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
 
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<decimal>("Amount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int>("BankFinancingInstallmentId").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<string>("Description").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<decimal>("InterestAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<decimal>("LateFeeAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<decimal>("PrincipalAmount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int>("BankFinancingPaymentId").HasColumnType("int");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InstallmentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ProviderRequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RecipientMobile")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("ScheduledAtLocal")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
-                    b.HasIndex("BankFinancingInstallmentId");
-                    b.HasIndex("BankFinancingPaymentId");
-                    b.HasIndex("TenantId", "BankFinancingInstallmentId");
-                    b.HasIndex("TenantId", "BankFinancingPaymentId");
-                    b.ToTable("BankFinancingPaymentAllocations", (string)null);
+
+                    b.HasIndex("Status", "NextAttemptAtUtc");
+
+                    b.HasIndex("TenantId", "InstallmentId", "DueDate", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("BankFinancingInstallmentSmsReminderDispatches", (string)null);
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<decimal>("Amount").HasPrecision(18).HasColumnType("decimal(18,0)");
-                    b.Property<int?>("BankAccountId").HasColumnType("int");
-                    b.Property<int>("BankFinancingId").HasColumnType("int");
-                    b.Property<int?>("ChequeId").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateOnly>("Date").HasColumnType("date");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<string>("Description").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<int>("PaymentMethod").HasColumnType("int");
-                    b.Property<string>("Reference").HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<int>("Status").HasColumnType("int");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<int?>("TransactionId").HasColumnType("int");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("BankAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("BankFee")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("BankFinancingId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ChequeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("BankAccountId");
+
                     b.HasIndex("BankFinancingId");
+
                     b.HasIndex("ChequeId");
+
                     b.HasIndex("TransactionId");
+
                     b.HasIndex("TenantId", "BankFinancingId", "Date");
+
                     b.ToTable("BankFinancingPayments", (string)null);
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("BankFinancingInstallmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BankFinancingPaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("InterestAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("LateFeeAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("PrincipalAmount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankFinancingInstallmentId");
+
+                    b.HasIndex("BankFinancingPaymentId");
+
+                    b.HasIndex("TenantId", "BankFinancingInstallmentId");
+
+                    b.HasIndex("TenantId", "BankFinancingPaymentId");
+
+                    b.ToTable("BankFinancingPaymentAllocations", (string)null);
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.Cheque", b =>
@@ -1129,6 +1469,9 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.Property<int?>("BankAccountId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("BankFee")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ChequeId")
                         .HasColumnType("int");
@@ -1621,6 +1964,148 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.HasIndex("TenantId", "ContactId", "RevokedAtUtc");
 
                     b.ToTable("CustomerPortalShares", (string)null);
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultSize")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OutputType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("RequiredPermission")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("DashboardWidgetDefinitions");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IconOverride")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OutputTypeOverride")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TitleOverride")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("WidgetDefinitionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WidgetDefinitionId");
+
+                    b.HasIndex("TenantId", "SortOrder");
+
+                    b.HasIndex("TenantId", "WidgetDefinitionId")
+                        .IsUnique();
+
+                    b.ToTable("TenantDashboardWidgets");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Identity.ApplicationUser", b =>
@@ -3389,6 +3874,10 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("BankFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -3891,6 +4380,79 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.ToTable("Tenants");
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BankTransferFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CardFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CashFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DefaultOutgoingPaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("InternetFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("OtherFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PosFeeExpenseAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankTransferFeeExpenseAccountId");
+
+                    b.HasIndex("CardFeeExpenseAccountId");
+
+                    b.HasIndex("CashFeeExpenseAccountId");
+
+                    b.HasIndex("InternetFeeExpenseAccountId");
+
+                    b.HasIndex("OtherFeeExpenseAccountId");
+
+                    b.HasIndex("PosFeeExpenseAccountId");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("TenantPaymentSettings", (string)null);
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Tenancy.TenantRole", b =>
                 {
                     b.Property<int>("Id")
@@ -4000,13 +4562,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.Property<bool>("ChequeReminderEnabled")
                         .HasColumnType("bit");
-                    b.Property<bool>("InstallmentReminderDayBeforeEnabled").HasColumnType("bit");
-                    b.Property<bool>("InstallmentReminderDueDayEnabled").HasColumnType("bit");
-                    b.Property<bool>("InstallmentReminderEnabled").HasColumnType("bit");
-                    b.Property<string>("InstallmentReminderMobile").HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("InstallmentReminderPatternCode").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<TimeOnly>("InstallmentReminderTime").ValueGeneratedOnAdd().HasColumnType("time").HasDefaultValue(new TimeOnly(9, 0, 0));
-
 
                     b.Property<string>("ChequeReminderMobile")
                         .HasMaxLength(30)
@@ -4032,6 +4587,28 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.Property<string>("DeletedBy")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("InstallmentReminderDayBeforeEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("InstallmentReminderDueDayEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("InstallmentReminderEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("InstallmentReminderMobile")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("InstallmentReminderPatternCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeOnly>("InstallmentReminderTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(9, 0, 0));
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -4309,46 +4886,139 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Navigation("Transaction");
                 });
 
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", b =>
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer", b =>
                 {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing").WithMany().HasForeignKey("BankFinancingId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "BankAccount").WithMany().HasForeignKey("BankAccountId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.Cheque", "Cheque").WithMany().HasForeignKey("ChequeId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "Transaction").WithMany().HasForeignKey("TransactionId").OnDelete(DeleteBehavior.Restrict);
-                    b.Navigation("BankFinancing");
-                    b.Navigation("BankAccount");
-                    b.Navigation("Cheque");
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "FromBankAccount")
+                        .WithMany()
+                        .HasForeignKey("FromBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "ToBankAccount")
+                        .WithMany()
+                        .HasForeignKey("ToBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "Transaction")
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FromBankAccount");
+
+                    b.Navigation("ToBankAccount");
+
                     b.Navigation("Transaction");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", b =>
                 {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Contacts.Contact", "BankContact").WithMany().HasForeignKey("BankContactId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "DisbursementAccount").WithMany().HasForeignKey("DisbursementAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LiabilityAccount").WithMany().HasForeignKey("LiabilityAccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "InterestExpenseAccount").WithMany().HasForeignKey("InterestExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LateFeeExpenseAccount").WithMany().HasForeignKey("LateFeeExpenseAccountId").OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "DisbursementTransaction").WithMany().HasForeignKey("DisbursementTransactionId").OnDelete(DeleteBehavior.Restrict);
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Contacts.Contact", "BankContact")
+                        .WithMany()
+                        .HasForeignKey("BankContactId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "DisbursementAccount")
+                        .WithMany()
+                        .HasForeignKey("DisbursementAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "DisbursementTransaction")
+                        .WithMany()
+                        .HasForeignKey("DisbursementTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "InterestExpenseAccount")
+                        .WithMany()
+                        .HasForeignKey("InterestExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LateFeeExpenseAccount")
+                        .WithMany()
+                        .HasForeignKey("LateFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "LiabilityAccount")
+                        .WithMany()
+                        .HasForeignKey("LiabilityAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("BankContact");
+
                     b.Navigation("DisbursementAccount");
-                    b.Navigation("LiabilityAccount");
-                    b.Navigation("InterestExpenseAccount");
-                    b.Navigation("LateFeeExpenseAccount");
+
                     b.Navigation("DisbursementTransaction");
+
+                    b.Navigation("InterestExpenseAccount");
+
+                    b.Navigation("LateFeeExpenseAccount");
+
+                    b.Navigation("LiabilityAccount");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", b =>
                 {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing").WithMany("Installments").HasForeignKey("BankFinancingId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing")
+                        .WithMany("Installments")
+                        .HasForeignKey("BankFinancingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("BankFinancing");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "BankAccount")
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancing", "BankFinancing")
+                        .WithMany()
+                        .HasForeignKey("BankFinancingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.Cheque", "Cheque")
+                        .WithMany()
+                        .HasForeignKey("ChequeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "Transaction")
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BankAccount");
+
+                    b.Navigation("BankFinancing");
+
+                    b.Navigation("Cheque");
+
+                    b.Navigation("Transaction");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPaymentAllocation", b =>
                 {
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", "Installment").WithMany("PaymentAllocations").HasForeignKey("BankFinancingInstallmentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", "BankFinancingPayment").WithMany("Allocations").HasForeignKey("BankFinancingPaymentId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Installment");
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingInstallment", "Installment")
+                        .WithMany("PaymentAllocations")
+                        .HasForeignKey("BankFinancingInstallmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment", "BankFinancingPayment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("BankFinancingPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("BankFinancingPayment");
+
+                    b.Navigation("Installment");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Banking.Cheque", b =>
@@ -4490,6 +5160,17 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Contact");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", "WidgetDefinition")
+                        .WithMany("TenantWidgets")
+                        .HasForeignKey("WidgetDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WidgetDefinition");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Identity.Menu", b =>
@@ -4959,6 +5640,47 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransferFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("CardFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("CashFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("InternetFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OtherFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", null)
+                        .WithMany()
+                        .HasForeignKey("PosFeeExpenseAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Tenancy.TenantRolePermission", b =>
                 {
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.TenantRole", "TenantRole")
@@ -5062,6 +5784,11 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Navigation("Numbers");
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
+                {
+                    b.Navigation("TenantWidgets");
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Identity.ApplicationUser", b =>
                 {
                     b.Navigation("ProfileImages");
@@ -5151,70 +5878,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                 {
                     b.Navigation("Permissions");
                 });
-            
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<string>("DefaultSize").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
-                    b.Property<string>("Icon").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<bool>("IsActive").HasColumnType("bit");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<string>("Key").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("OutputType").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("RequiredPermission").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<int>("SortOrder").HasColumnType("int");
-                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
-                    b.HasKey("Id");
-                    b.HasIndex("Key").IsUnique();
-                    b.ToTable("DashboardWidgetDefinitions");
-                });
-
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
-                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
-                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
-                    b.Property<int>("TenantId").HasColumnType("int");
-                    b.Property<int>("WidgetDefinitionId").HasColumnType("int");
-                    b.Property<string>("TitleOverride").HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<string>("IconOverride").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("OutputTypeOverride").HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("Size").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
-                    b.Property<int>("SortOrder").HasColumnType("int");
-                    b.Property<bool>("IsEnabled").HasColumnType("bit");
-                    b.Property<bool>("IsDeleted").HasColumnType("bit");
-                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
-                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
-                    b.HasKey("Id");
-                    b.HasIndex("TenantId", "WidgetDefinitionId").IsUnique();
-                    b.HasIndex("WidgetDefinitionId");
-                    b.HasIndex("TenantId", "SortOrder");
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", "WidgetDefinition")
-                        .WithMany("TenantWidgets").HasForeignKey("WidgetDefinitionId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.ToTable("TenantDashboardWidgets");
-                });
-
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.DashboardWidgetDefinition", b =>
-                {
-                    b.Navigation("TenantWidgets");
-                });
-
-            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Dashboard.TenantDashboardWidget", b =>
-                {
-                    b.Navigation("WidgetDefinition");
-                });
-
 #pragma warning restore 612, 618
         }
     }
