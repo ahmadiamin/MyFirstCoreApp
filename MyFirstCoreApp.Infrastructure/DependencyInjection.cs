@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyFirstCoreApp.Application.Attachments;
+using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Application.Inventory;
 using MyFirstCoreApp.Application.Projects;
