@@ -132,18 +132,23 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
                 return;
             }
         }
-        var recipientChanged = dispatch is not null &&
-            !string.Equals(dispatch.RecipientMobile, setting.InstallmentReminderMobile, StringComparison.Ordinal);
-        if (dispatch.Status == InstallmentSmsReminderStatus.Accepted && !recipientChanged)
+        // در این نقطه رکورد یا از قبل وجود داشته یا در بالا ساخته و ذخیره شده است.
+        // این بررسی صریح، قرارداد غیر null بودن رکورد را برای ادامه متد تضمین می‌کند.
+        var activeDispatch = dispatch
+            ?? throw new InvalidOperationException("رکورد پیگیری ارسال یادآور قسط ایجاد نشد.");
+
+        var recipientChanged = !string.Equals(activeDispatch.RecipientMobile,
+            setting.InstallmentReminderMobile, StringComparison.Ordinal);
+        if (activeDispatch.Status == InstallmentSmsReminderStatus.Accepted && !recipientChanged)
             return;
-        if (!recipientChanged && (dispatch.AttemptCount >= 3 ||
-                 (dispatch.Status == InstallmentSmsReminderStatus.Pending && dispatch.LastAttemptAtUtc > utcNow.AddMinutes(-10)) ||
-                 (dispatch.NextAttemptAtUtc.HasValue && dispatch.NextAttemptAtUtc > utcNow)))
+        if (!recipientChanged && (activeDispatch.AttemptCount >= 3 ||
+                 (activeDispatch.Status == InstallmentSmsReminderStatus.Pending && activeDispatch.LastAttemptAtUtc > utcNow.AddMinutes(-10)) ||
+                 (activeDispatch.NextAttemptAtUtc.HasValue && activeDispatch.NextAttemptAtUtc > utcNow)))
             return;
         if (recipientChanged)
         {
-            dispatch.AttemptCount = 0;
-            dispatch.NextAttemptAtUtc = null;
+            activeDispatch.AttemptCount = 0;
+            activeDispatch.NextAttemptAtUtc = null;
         }
 
         var localNow = _timeProvider.GetLocalNow();
@@ -151,22 +156,22 @@ public sealed class BankFinancingInstallmentReminderHostedService : BackgroundSe
         var targetTime = DateOnly.FromDateTime(localNow.DateTime).ToDateTime(setting.InstallmentReminderTime);
         var scheduledFor = targetTime > localNow.DateTime.AddMinutes(5) ? targetTime : (DateTime?)null;
 
-        dispatch.Status = InstallmentSmsReminderStatus.Pending;
-        dispatch.RecipientMobile = setting.InstallmentReminderMobile;
-        dispatch.AttemptCount++;
-        dispatch.LastAttemptAtUtc = utcNow;
-        dispatch.NextAttemptAtUtc = null;
+        activeDispatch.Status = InstallmentSmsReminderStatus.Pending;
+        activeDispatch.RecipientMobile = setting.InstallmentReminderMobile;
+        activeDispatch.AttemptCount++;
+        activeDispatch.LastAttemptAtUtc = utcNow;
+        activeDispatch.NextAttemptAtUtc = null;
         await context.SaveChangesAsync(cancellationToken);
 
         var result = await sms.SendInstallmentReminderAsync(installment.TenantId,
             setting.InstallmentReminderMobile!, installment.FinancingTitle, installment.InstallmentNumber,
             remaining, installment.DueDate, label, scheduledFor, cancellationToken);
 
-        dispatch.Status = result.IsAccepted ? InstallmentSmsReminderStatus.Accepted : InstallmentSmsReminderStatus.Failed;
-        dispatch.ProviderRequestId = result.RequestId;
-        dispatch.ScheduledAtLocal = scheduledFor;
-        dispatch.LastError = result.IsAccepted ? null : result.Message;
-        dispatch.NextAttemptAtUtc = result.IsAccepted || dispatch.AttemptCount >= 3 ? null : utcNow.AddHours(1);
+        activeDispatch.Status = result.IsAccepted ? InstallmentSmsReminderStatus.Accepted : InstallmentSmsReminderStatus.Failed;
+        activeDispatch.ProviderRequestId = result.RequestId;
+        activeDispatch.ScheduledAtLocal = scheduledFor;
+        activeDispatch.LastError = result.IsAccepted ? null : result.Message;
+        activeDispatch.NextAttemptAtUtc = result.IsAccepted || activeDispatch.AttemptCount >= 3 ? null : utcNow.AddHours(1);
         await context.SaveChangesAsync(cancellationToken);
     }
 
