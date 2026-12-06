@@ -623,6 +623,17 @@
                 <i class="fa-solid fa-money-bill-transfer"></i>
                 @(isSaleInvoice ? "ثبت دریافت" : "ثبت پرداخت")
             </a>
+            <a asp-area="Banking"
+               asp-controller="Cheques"
+               asp-action="Create"
+               asp-route-direction="@(isSaleInvoice
+                    ? (int)MyFirstCoreApp.Domain.Enums.ChequeDirection.Received
+                    : (int)MyFirstCoreApp.Domain.Enums.ChequeDirection.Issued)"
+               asp-route-invoiceId="@Model.Id"
+               class="btn btn-outline-primary">
+                <i class="fa-solid fa-money-check"></i>
+                @(isSaleInvoice ? "دریافت چک" : "پرداخت با چک")
+            </a>
         }
 
         @if (canCreateReturn)
