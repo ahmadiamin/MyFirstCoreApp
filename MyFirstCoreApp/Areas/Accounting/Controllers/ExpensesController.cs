@@ -211,6 +211,17 @@ public class ExpensesController : Controller
         if (dto == null) return NotFound();
         ViewBag.CanDeleteExpense = (await _authorization.AuthorizeAsync(User, null, "ProjectExpense.Delete")).Succeeded;
         ViewBag.PaymentDate = PersianDate.Format(_timeProvider.Today(), true);
+
+        var tenantId = RequireTenant();
+        var paymentSetting = await _db.TenantPaymentSettings
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
+        if (paymentSetting is null)
+        {
+            paymentSetting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId };
+            _db.TenantPaymentSettings.Add(paymentSetting);
+            await _db.SaveChangesAsync();
+        }
+
         ViewBag.CashAccounts = new SelectList(await _db.Accounts.Where(a => a.IsActive && (a.AccountType == AccountType.Cash || a.AccountType == AccountType.Bank)).OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync(), "Id", "Name");
         ViewBag.PaymentMethods = new SelectList(new[]
         {
@@ -220,7 +231,7 @@ public class ExpensesController : Controller
             new { Id = (int)PaymentMethod.Pos, Name = "کارت‌خوان" },
             new { Id = (int)PaymentMethod.Internet, Name = "پرداخت اینترنتی" },
             new { Id = (int)PaymentMethod.Other, Name = "سایر" }
-        }, "Id", "Name");
+        }, "Id", "Name", (int)paymentSetting.DefaultOutgoingPaymentMethod);
         return View(dto);
     }
 
