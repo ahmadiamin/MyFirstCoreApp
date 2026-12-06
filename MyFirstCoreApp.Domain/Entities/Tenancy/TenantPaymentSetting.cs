@@ -8,6 +8,7 @@ namespace MyFirstCoreApp.Domain.Entities.Tenancy;
 /// </summary>
 public sealed class TenantPaymentSetting : TenantEntity
 {
+    public Tenant Tenant { get; set; } = null!;
     /// <summary>روش پیش‌فرض پرداخت‌های خروجی شرکت.</summary>
     public PaymentMethod DefaultOutgoingPaymentMethod { get; set; } = PaymentMethod.Pos;
 
