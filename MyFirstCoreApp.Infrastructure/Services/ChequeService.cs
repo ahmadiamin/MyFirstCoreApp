@@ -57,7 +57,7 @@ public class ChequeService : IChequeService
     {
         return _context.ExecuteInTransactionAsync(async () =>
         {
-            await ValidateRequestAsync(request);
+            await ValidateRequestAsync(request, tenantId);
 
             var cheque = new Cheque
             {
@@ -88,7 +88,7 @@ public class ChequeService : IChequeService
             if (!ChequeRules.IsEditable(cheque.Status))
                 throw new InvalidOperationException("چک در وضعیت فعلی قابل ویرایش نیست.");
 
-            await ValidateRequestAsync(request);
+            await ValidateRequestAsync(request, tenantId);
 
             // سندهای چک به جهت وابسته‌اند؛ تغییر جهت، دفتر را خراب می‌کرد
             if (request.Direction != cheque.Direction)
@@ -744,7 +744,7 @@ public class ChequeService : IChequeService
     // اعتبارسنجی و نگاشت درخواست
     // ============================================
 
-    private async Task ValidateRequestAsync(ChequeRequest request)
+    private async Task ValidateRequestAsync(ChequeRequest request, int tenantId)
     {
         if (string.IsNullOrWhiteSpace(request.ChequeNumber))
             throw new InvalidOperationException("شماره چک الزامی است.");
@@ -773,14 +773,15 @@ public class ChequeService : IChequeService
         if (request.ContactId is > 0)
         {
             var contactId = request.ContactId.Value;
-            if (!await _context.Contacts.AnyAsync(c => c.Id == contactId))
+            if (!await _context.Contacts.AnyAsync(c => c.Id == contactId && c.TenantId == tenantId))
                 throw new InvalidOperationException("طرف حساب معتبر نیست.");
         }
 
         if (request.BankAccountId is > 0)
         {
             var bankId = request.BankAccountId.Value;
-            if (!await _context.Accounts.AnyAsync(a => a.Id == bankId && a.AccountType == AccountType.Bank))
+            if (!await _context.Accounts.AnyAsync(a =>
+                    a.Id == bankId && a.TenantId == tenantId && a.AccountType == AccountType.Bank))
                 throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر نیست.");
         }
 
@@ -789,8 +790,18 @@ public class ChequeService : IChequeService
             var invoiceId = request.InvoiceId.Value;
             var invoice = await _context.Invoices
                 .AsNoTracking()
-                .Where(i => i.Id == invoiceId)
-                .Select(i => new { i.InvoiceType, i.ContactId })
+                .Where(i => i.Id == invoiceId && i.TenantId == tenantId)
+                .Select(i => new
+                {
+                    i.InvoiceType,
+                    i.ContactId,
+                    i.Status,
+                    i.Number,
+                    i.TotalAmount,
+                    i.PaidAmount,
+                    i.SettlementDiscount,
+                    i.AppliedCreditAmount
+                })
                 .FirstOrDefaultAsync()
                 ?? throw new InvalidOperationException("فاکتور انتخاب‌شده معتبر نیست.");
 
@@ -801,8 +812,20 @@ public class ChequeService : IChequeService
             if (invoice.InvoiceType != expectedType)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده با جهت چک سازگار نیست.");
 
+            if (invoice.Status != InvoiceStatus.Posted)
+                throw new InvalidOperationException("فقط فاکتور قطعی را می‌توان به چک متصل کرد.");
+
             if (request.ContactId is > 0 && invoice.ContactId != request.ContactId)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده متعلق به این طرف حساب نیست.");
+
+            var remaining = invoice.TotalAmount - invoice.PaidAmount -
+                invoice.SettlementDiscount - invoice.AppliedCreditAmount;
+            if (remaining <= 0)
+                throw new InvalidOperationException("فاکتور انتخاب‌شده مانده قابل پرداخت ندارد.");
+
+            if (request.Amount > remaining)
+                throw new InvalidOperationException(
+                    $"مبلغ چک ({request.Amount:N0}) بیشتر از مانده فاکتور {invoice.Number} ({remaining:N0}) است.");
         }
     }
 
