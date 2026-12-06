@@ -18,6 +18,7 @@ public sealed class ProjectExpensePaymentRequest
     public int ProjectExpenseId { get; set; }
     public DateOnly Date { get; set; }
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public int AccountId { get; set; }
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.BankTransfer;
     public string? Reference { get; set; }
@@ -48,6 +49,7 @@ public sealed class ProjectExpensePaymentDto
     public int Id { get; set; }
     public DateOnly Date { get; set; }
     public decimal Amount { get; set; }
+    public decimal BankFee { get; set; }
     public string AccountName { get; set; } = string.Empty;
     public PaymentMethod PaymentMethod { get; set; }
     public string? Reference { get; set; }
