@@ -101,8 +101,9 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             throw new InvalidOperationException("برای پرداخت چکی، ابتدا گردش چک‌های پرداختنی باید به هزینه متصل شود؛ این روش در این مرحله در دسترس نیست.");
         if (r.BankFee < 0 || decimal.Truncate(r.BankFee) != r.BankFee)
             throw new InvalidOperationException("کارمزد بانکی باید عدد صحیح و غیرمنفی باشد.");
-        if (r.BankFee > 0)
-            await GetFeeExpenseAccountIdAsync(tenantId, r.PaymentMethod);
+        var feeExpenseAccountId = r.BankFee > 0
+            ? await GetFeeExpenseAccountIdAsync(tenantId, r.PaymentMethod)
+            : (int?)null;
         var expense = await _db.ProjectExpenses.Include(x => x.Payments).Include(x => x.Contact)
             .FirstOrDefaultAsync(x => x.Id == r.ProjectExpenseId && x.TenantId == tenantId && x.IsPosted);
         if (expense == null) throw new InvalidOperationException("هزینه قطعی‌شده پیدا نشد.");
@@ -120,7 +121,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             ReferenceType = "ProjectExpensePayment",
             Lines = BuildExpensePaymentLines(
                 payable.Id, expense.ContactId, account.Id, r.Amount, r.BankFee,
-                r.PaymentMethod, tenantId, expense.Number, Clean(r.Description))
+                feeExpenseAccountId, expense.Number, Clean(r.Description))
         });
         var payment = new ProjectExpensePayment { TenantId = tenantId, ProjectExpenseId = expense.Id, Date = r.Date, Amount = r.Amount,
             BankFee = r.BankFee, AccountId = account.Id, PaymentMethod = r.PaymentMethod, Reference = Clean(r.Reference), Description = Clean(r.Description), TransactionId = journal.Id };
@@ -183,7 +184,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
 
     private List<TransactionLine> BuildExpensePaymentLines(
         int payableAccountId, int? contactId, int paymentAccountId, decimal amount,
-        decimal bankFee, PaymentMethod method, int tenantId, int expenseNumber, string? description)
+        decimal bankFee, int? feeExpenseAccountId, int expenseNumber, string? description)
     {
         var lines = new List<TransactionLine>
         {
@@ -192,9 +193,8 @@ public sealed class ProjectExpenseService : IProjectExpenseService
 
         if (bankFee > 0)
         {
-            // Account lookup is validated before the transaction is built; the helper returns the
-            // configured expense account for the selected payment method.
-            var feeAccountId = _feeExpenseAccountIdForCurrentOperation;
+            var feeAccountId = feeExpenseAccountId
+                ?? throw new InvalidOperationException("حساب هزینه کارمزد مشخص نشده است.");
             lines.Add(new TransactionLine
             {
                 AccountId = feeAccountId,
@@ -211,8 +211,6 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         });
         return lines;
     }
-
-    private int _feeExpenseAccountIdForCurrentOperation;
 
     private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
     {
@@ -235,7 +233,6 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         if (!valid)
             throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
 
-        _feeExpenseAccountIdForCurrentOperation = accountId.Value;
         return accountId.Value;
     }
 
