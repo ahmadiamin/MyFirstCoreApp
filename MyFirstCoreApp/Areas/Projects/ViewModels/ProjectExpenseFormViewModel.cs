@@ -25,6 +25,7 @@ public sealed class ProjectExpensePaymentFormViewModel
     public string DateText { get; set; } = string.Empty;
     [Required(ErrorMessage = "مبلغ الزامی است.")]
     public string AmountText { get; set; } = string.Empty;
+    public string BankFeeText { get; set; } = "0";
     public int AccountId { get; set; }
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.BankTransfer;
     public string? Reference { get; set; }
