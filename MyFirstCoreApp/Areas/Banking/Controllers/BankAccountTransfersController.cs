@@ -89,7 +89,7 @@ public sealed class BankAccountTransfersController : Controller
         {
             Number = await _service.GetNextNumberAsync(tenantId.Value),
             Date = PersianDate.Format(_timeProvider.Today()),
-            PaymentMethod = await GetTransferDefaultMethodAsync(tenantId.Value)
+            PaymentMethod = PaymentMethod.BankTransfer
         };
         await PopulateOptionsAsync(model, tenantId.Value);
         ViewBag.FormAction = nameof(Create);
@@ -268,25 +268,6 @@ public sealed class BankAccountTransfersController : Controller
             .OrderBy(a => a.Name)
             .Select(a => new SelectListItem { Value = a.Id.ToString(), Text = a.Name })
             .ToListAsync();
-    }
-
-    private async Task<PaymentMethod> GetDefaultOutgoingPaymentMethodAsync(int tenantId)
-    {
-        var setting = await _context.TenantPaymentSettings
-            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
-        if (setting is null)
-        {
-            setting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId };
-            _context.TenantPaymentSettings.Add(setting);
-            await _context.SaveChangesAsync();
-        }
-        return setting.DefaultOutgoingPaymentMethod;
-    }
-
-    private async Task<PaymentMethod> GetTransferDefaultMethodAsync(int tenantId)
-    {
-        var method = await GetDefaultOutgoingPaymentMethodAsync(tenantId);
-        return method == PaymentMethod.Cheque ? PaymentMethod.BankTransfer : method;
     }
 
     private static string MethodName(PaymentMethod method) => method switch
