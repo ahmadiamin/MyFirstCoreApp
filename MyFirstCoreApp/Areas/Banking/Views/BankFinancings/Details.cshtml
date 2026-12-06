@@ -14,12 +14,13 @@
     var installmentGridJson = JsonSerializer.Serialize(installmentGridRows);
     var paymentGridRows = Model.Payments.Select(x => new {
         id = x.Id, date = PersianDate.Format(x.Date), installmentNumber = x.InstallmentNumber,
-        method = x.Method, chequeNumber = x.ChequeNumber ?? "—", amount = x.Amount,
+        method = x.Method, chequeNumber = x.ChequeNumber ?? "—", amount = x.Amount, bankFee = x.BankFee,
         status = x.Status, canDelete = x.CanDelete
     }).ToList();
     var paymentGridJson = JsonSerializer.Serialize(paymentGridRows);
     ViewData["Title"] = "جزئیات تسهیلات";
     var financing = Model.Entity;
+    var defaultPaymentMethod = (PaymentMethod)(ViewBag.DefaultPaymentMethod ?? PaymentMethod.BankTransfer);
     var settledPrincipal = Model.Payments.Where(x => x.Status == "تسویه‌شده").Sum(x => x.Amount);
     var installmentTotal = Model.Installments.Sum(x => x.Amount + x.LateFeeAmount);
     var settledTotal = Model.Installments.Sum(x => x.SettledAmount);
@@ -407,13 +408,22 @@
                                 <div class="form-group">
                                     <label for="PaymentMethod">روش پرداخت</label>
                                     <select id="PaymentMethod" name="PaymentMethod" class="form-control">
-                                        <option value="@((int)PaymentMethod.BankTransfer)">انتقال بانکی</option>
-                                        <option value="@((int)PaymentMethod.Cash)">نقد</option>
-                                        <option value="@((int)PaymentMethod.Card)">کارت به کارت</option>
-                                        <option value="@((int)PaymentMethod.Pos)">کارتخوان</option>
-                                        <option value="@((int)PaymentMethod.Internet)">اینترنتی</option>
-                                        <option value="@((int)PaymentMethod.Other)">سایر</option>
+                                        <option value="@((int)PaymentMethod.BankTransfer)" selected="@(defaultPaymentMethod == PaymentMethod.BankTransfer)">انتقال بانکی</option>
+                                        <option value="@((int)PaymentMethod.Cash)" selected="@(defaultPaymentMethod == PaymentMethod.Cash)">نقد</option>
+                                        <option value="@((int)PaymentMethod.Card)" selected="@(defaultPaymentMethod == PaymentMethod.Card)">کارت به کارت</option>
+                                        <option value="@((int)PaymentMethod.Pos)" selected="@(defaultPaymentMethod == PaymentMethod.Pos)">کارتخوان</option>
+                                        <option value="@((int)PaymentMethod.Internet)" selected="@(defaultPaymentMethod == PaymentMethod.Internet)">اینترنتی</option>
+                                        <option value="@((int)PaymentMethod.Other)" selected="@(defaultPaymentMethod == PaymentMethod.Other)">سایر</option>
                                     </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="BankFeeDisplay">کارمزد بانکی (ریال)</label>
+                                    <input id="BankFeeDisplay" type="text" class="form-control money-display" data-target="BankFee" inputmode="numeric" dir="ltr" />
+                                    <input id="BankFee" name="BankFee" type="hidden" value="0" />
                                 </div>
                             </div>
                         </div>
@@ -558,7 +568,7 @@
                 if (!paymentRows.length) { $('#mobileBankFinancingPayments').html('<div class="text-center text-muted py-4">پرداختی برای این تسهیلات ثبت نشده است.</div>'); return; }
                 $('#mobileBankFinancingPayments').html(paymentRows.map(function(r) {
                     return '<div class="bf-mobile-card"><div class="d-flex justify-content-between"><strong>' + esc(r.installmentNumber) + '</strong><span>' + esc(r.date) + '</span></div>' +
-                    '<div class="bf-mobile-amount">' + money(r.amount) + '</div><div class="bf-mobile-meta">روش: ' + esc(r.method) + ' · چک: ' + esc(r.chequeNumber) + '</div>' +
+                    '<div class="bf-mobile-amount">' + money(r.amount) + '</div><div class="bf-mobile-meta">کارمزد: ' + money(r.bankFee) + ' · روش: ' + esc(r.method) + ' · چک: ' + esc(r.chequeNumber) + '</div>' +
                     '<div class="bf-mobile-meta">وضعیت: ' + esc(r.status) + '</div>' + (r.canDelete ? '<div class="mt-2">' + deletePaymentForm(r.id) + '</div>' : '') + '</div>';
                 }).join(''));
             }
@@ -583,6 +593,7 @@
                     {field:'method',headerName:'روش پرداخت',minWidth:130,flex:1},
                     {field:'chequeNumber',headerName:'شماره چک',width:130},
                     {field:'amount',headerName:'مبلغ',width:145,valueFormatter:p=>money(p.value)},
+                    {field:'bankFee',headerName:'کارمزد بانکی',width:130,valueFormatter:p=>money(p.value)},
                     {field:'status',headerName:'وضعیت',width:150,cellRenderer:p=>'<span class="badge ' + (p.value==='تسویه‌شده'?'badge-success':p.value==='در انتظار پاس چک'?'badge-warning':'badge-secondary') + '">' + esc(p.value) + '</span>'},
                     {headerName:'عملیات',width:95,sortable:false,filter:false,cellRenderer:p=>p.data.canDelete?deletePaymentForm(p.data.id):'—'}
                 ];
