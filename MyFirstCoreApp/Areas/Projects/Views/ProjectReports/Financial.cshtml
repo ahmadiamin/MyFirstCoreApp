@@ -32,10 +32,13 @@
 
         <h5 class="mb-3">نتیجه سود و زیان</h5>
         <div class="row">
-            <div class="col-6 col-lg-3 mb-3"><div class="small-box bg-success"><div class="inner"><h4 class="persian-number-comma">@Model.Sales.ToString("N0")</h4><p>فروش خالص (ریال)</p></div><div class="icon"><i class="fa fa-file-invoice-dollar"></i></div></div></div>
-            <div class="col-6 col-lg-3 mb-3"><div class="small-box bg-info"><div class="inner"><h4 class="persian-number-comma">@Model.Purchases.ToString("N0")</h4><p>خرید خالص (ریال)</p></div><div class="icon"><i class="fa fa-cart-shopping"></i></div></div></div>
-            <div class="col-6 col-lg-3 mb-3"><div class="small-box bg-warning"><div class="inner"><h4 class="persian-number-comma">@Model.TotalExpenses.ToString("N0")</h4><p>هزینه پروژه (ریال)</p></div><div class="icon"><i class="fa fa-money-bill-wave"></i></div></div></div>
-            <div class="col-6 col-lg-3 mb-3"><div class="small-box @(Model.ProfitOrLoss >= 0 ? "bg-primary" : "bg-danger")"><div class="inner"><h4 class="persian-number-comma">@Math.Abs(Model.ProfitOrLoss).ToString("N0")</h4><p>@(Model.ProfitOrLoss >= 0 ? "سود پروژه (ریال)" : "زیان پروژه (ریال)")</p></div><div class="icon"><i class="fa fa-chart-line"></i></div></div></div>
+            <div class="col-6 col-lg-4 mb-3"><div class="small-box bg-success"><div class="inner"><h4 class="persian-number-comma">@Model.Sales.ToString("N0")</h4><p>فروش خالص (ریال)</p></div><div class="icon"><i class="fa fa-file-invoice-dollar"></i></div></div></div>
+            <div class="col-6 col-lg-4 mb-3"><div class="small-box bg-info"><div class="inner"><h4 class="persian-number-comma">@Model.TotalCosts.ToString("N0")</h4><p>کل هزینه‌ها؛ خرید + مخارج (ریال)</p></div><div class="icon"><i class="fa fa-calculator"></i></div></div></div>
+            <div class="col-12 col-lg-4 mb-3"><div class="small-box @(Model.ProfitOrLoss >= 0 ? "bg-primary" : "bg-danger")"><div class="inner"><h4 class="persian-number-comma">@Math.Abs(Model.ProfitOrLoss).ToString("N0")</h4><p>@(Model.ProfitOrLoss >= 0 ? "سود پروژه (ریال)" : "زیان پروژه (ریال)")</p></div><div class="icon"><i class="fa fa-chart-line"></i></div></div></div>
+        </div>
+        <div class="row mb-2">
+            <div class="col-md-6 mb-2"><div class="border rounded p-3"><span class="text-muted">خرید خالص:</span> <strong class="persian-number-comma">@Model.Purchases.ToString("N0") ریال</strong></div></div>
+            <div class="col-md-6 mb-2"><div class="border rounded p-3"><span class="text-muted">هزینه‌های ثبت‌شده:</span> <strong class="persian-number-comma">@Model.TotalExpenses.ToString("N0") ریال</strong></div></div>
         </div>
 
         <h5 class="mt-3 mb-3">وضعیت دریافت و پرداخت</h5>
