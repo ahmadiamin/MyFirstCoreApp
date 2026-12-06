@@ -275,6 +275,9 @@ public class PaymentService : IPaymentService
         if (payment.Date == default)
             throw new InvalidOperationException("تاریخ پرداخت الزامی است.");
 
+        if (!Enum.IsDefined(payment.PaymentMethod))
+            throw new InvalidOperationException("روش پرداخت معتبر نیست.");
+
         if (payment.Amount <= 0)
             throw new InvalidOperationException("مبلغ باید بیشتر از صفر باشد.");
 
