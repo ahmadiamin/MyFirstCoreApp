@@ -15,8 +15,16 @@
             {
                 <input type="hidden" asp-for="Direction" />
                 <select class="form-control" id="Direction" disabled>
-                    <option value="1" selected="@(Model.Direction == MyFirstCoreApp.Domain.Enums.ChequeDirection.Received)">دریافتنی</option>
-                    <option value="2" selected="@(Model.Direction == MyFirstCoreApp.Domain.Enums.ChequeDirection.Issued)">پرداختنی</option>
+                    @if (Model.Direction == MyFirstCoreApp.Domain.Enums.ChequeDirection.Received)
+                    {
+                        <option value="1" selected>دریافتنی</option>
+                        <option value="2">پرداختنی</option>
+                    }
+                    else
+                    {
+                        <option value="1">دریافتنی</option>
+                        <option value="2" selected>پرداختنی</option>
+                    }
                 </select>
             }
             else
