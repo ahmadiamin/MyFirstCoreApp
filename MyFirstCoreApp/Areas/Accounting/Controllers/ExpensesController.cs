@@ -213,17 +213,13 @@ public class ExpensesController : Controller
         ViewBag.PaymentDate = PersianDate.Format(_timeProvider.Today(), true);
 
         var tenantId = RequireTenant();
-        var paymentSetting = await _db.TenantPaymentSettings
-            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
-        if (paymentSetting is null)
-        {
-            paymentSetting = new MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting { TenantId = tenantId };
-            _db.TenantPaymentSettings.Add(paymentSetting);
-            await _db.SaveChangesAsync();
-        }
-        var defaultPaymentMethod = paymentSetting.DefaultOutgoingPaymentMethod == PaymentMethod.Cheque
+        var configuredPaymentMethod = await _db.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => (PaymentMethod?)x.DefaultOutgoingPaymentMethod)
+            .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
+        var defaultPaymentMethod = configuredPaymentMethod == PaymentMethod.Cheque
             ? PaymentMethod.BankTransfer
-            : paymentSetting.DefaultOutgoingPaymentMethod;
+            : configuredPaymentMethod;
 
         ViewBag.CashAccounts = new SelectList(await _db.Accounts.Where(a => a.IsActive && (a.AccountType == AccountType.Cash || a.AccountType == AccountType.Bank)).OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync(), "Id", "Name");
         ViewBag.PaymentMethods = new SelectList(new[]
