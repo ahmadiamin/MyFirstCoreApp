@@ -76,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<ILoanService, LoanService>();
         services.AddScoped<IBankFinancingService, BankFinancingService>();
+        services.AddScoped<IBankAccountTransferService, BankAccountTransferService>();
 
         // دسترسی چندشرکتی: نقش‌ها و افرادِ مخصوص هر شرکت
         services.AddScoped<IPlatformPermissionChecker, PlatformPermissionChecker>();
