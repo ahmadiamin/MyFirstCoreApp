@@ -27,6 +27,114 @@ public sealed class ProjectReportsController : Controller
         _timeProvider = timeProvider;
     }
 
+
+    [Authorize(Policy = "Project.Report.View")]
+    public async Task<IActionResult> Financial(int id)
+    {
+        if (!_tenant.TenantId.HasValue)
+            return Forbid();
+
+        var tenantId = _tenant.TenantId.Value;
+        var project = await _db.Projects.AsNoTracking()
+            .Where(x => x.Id == id && x.TenantId == tenantId)
+            .Select(x => new { x.Id, x.Title, x.Code, x.Status })
+            .FirstOrDefaultAsync();
+
+        if (project is null)
+            return NotFound();
+
+        // ردیف به پروژه‌ی خودش منتسب است؛ در غیر این صورت پروژه‌ی سربرگ فاکتور ملاک است.
+        var invoiceLines = await _db.InvoiceItems
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.Invoice.TenantId == tenantId &&
+                x.Invoice.Status == InvoiceStatus.Posted &&
+                (
+                    (x.ProjectId == id && x.Project != null && x.Project.TenantId == tenantId) ||
+                    (!x.ProjectId.HasValue && x.Invoice.ProjectId == id &&
+                     x.Invoice.Project != null && x.Invoice.Project.TenantId == tenantId)
+                ))
+            .Select(x => new
+            {
+                InvoiceId = x.InvoiceId,
+                x.Invoice.Number,
+                x.Invoice.Date,
+                x.Invoice.InvoiceType,
+                x.Invoice.PaidAmount,
+                InvoiceLineTotal = x.Invoice.Items.Sum(i => (decimal?)i.LineTotal) ?? 0m,
+                x.LineTotal
+            })
+            .ToListAsync();
+
+        var invoiceRows = invoiceLines
+            .GroupBy(x => new
+            {
+                x.InvoiceId, x.Number, x.Date, x.InvoiceType,
+                x.PaidAmount, x.InvoiceLineTotal
+            })
+            .Select(group =>
+            {
+                var amount = group.Sum(x => x.LineTotal);
+                var sign = group.Key.InvoiceType switch
+                {
+                    InvoiceType.Sale or InvoiceType.Purchase => 1m,
+                    InvoiceType.SalesReturn or InvoiceType.PurchaseReturn => -1m,
+                    _ => 0m
+                };
+                var allocatedPaid = group.Key.InvoiceLineTotal > 0
+                    ? group.Key.PaidAmount * amount / group.Key.InvoiceLineTotal
+                    : 0m;
+
+                return new ProjectFinancialInvoiceRow
+                {
+                    InvoiceId = group.Key.InvoiceId,
+                    Number = group.Key.Number,
+                    Date = group.Key.Date,
+                    Type = group.Key.InvoiceType,
+                    Amount = amount * sign,
+                    PaidAmount = allocatedPaid * sign
+                };
+            })
+            .Where(x => x.Type is InvoiceType.Sale or InvoiceType.SalesReturn or
+                                   InvoiceType.Purchase or InvoiceType.PurchaseReturn)
+            .OrderByDescending(x => x.Date)
+            .ThenByDescending(x => x.Number)
+            .ToList();
+
+        var expenses = await _db.ProjectExpenses
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId &&
+                        x.ProjectId == id &&
+                        x.IsPosted &&
+                        x.Project != null &&
+                        x.Project.TenantId == tenantId)
+            .OrderByDescending(x => x.Date)
+            .ThenByDescending(x => x.Number)
+            .Select(x => new ProjectFinancialExpenseRow
+            {
+                ExpenseId = x.Id,
+                Number = x.Number,
+                Date = x.Date,
+                Description = x.Description,
+                Amount = x.Amount,
+                PaidAmount = x.Payments
+                    .Where(p => p.TenantId == tenantId)
+                    .Sum(p => (decimal?)p.Amount) ?? 0m
+            })
+            .ToListAsync();
+
+        return View(new ProjectFinancialDetailsViewModel
+        {
+            ProjectId = project.Id,
+            ProjectTitle = project.Title,
+            ProjectCode = project.Code,
+            Status = project.Status,
+            Invoices = invoiceRows,
+            Expenses = expenses
+        });
+    }
+
     public async Task<IActionResult> Index()
     {
         if (!_tenant.TenantId.HasValue)
