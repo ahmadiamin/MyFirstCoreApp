@@ -218,6 +218,16 @@
                     }
                 },
                 {
+                    field: 'bankFee',
+                    headerName: 'کارمزد بانکی',
+                    width: 120,
+                    cellStyle: { textAlign: 'left', direction: 'ltr' },
+                    valueFormatter: function (p) {
+                        return p.value != null && Number(p.value) > 0
+                            ? toPersianDigits(Number(p.value).toLocaleString('en-US')) : '۰';
+                    }
+                },
+                {
                     field: 'allocatedAmount',
                     headerName: 'تخصیص‌یافته',
                     width: 130,
