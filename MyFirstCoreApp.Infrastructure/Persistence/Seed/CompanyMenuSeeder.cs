@@ -39,7 +39,8 @@ public static class CompanyMenuSeeder
             new Menu { Title = "کارکنان", Url = "/Company/Staff", Icon = "fa-solid fa-users", Permission = "User.View", SortOrder = 1 },
             new Menu { Title = "سمت‌ها و دسترسی‌ها", Url = "/Company/Positions", Icon = "fa-solid fa-user-shield", Permission = "Role.View", SortOrder = 2 },
             // بدون دسترسی: هر عضو شرکت (و حتی بدون سمت) دفترچه‌ی تلفن داخلی را می‌بیند
-            new Menu { Title = "دفترچه‌ی تلفن داخلی", Url = "/Company/Staff/Directory", Icon = "fa-solid fa-phone", Permission = null, SortOrder = 3 }
+            new Menu { Title = "دفترچه‌ی تلفن داخلی", Url = "/Company/Staff/Directory", Icon = "fa-solid fa-phone", Permission = null, SortOrder = 3 },
+            new Menu { Title = "تنظیمات مالی", Url = "/Banking/PaymentSettings", Icon = "fa-solid fa-money-check-dollar", Permission = "Payment.Edit", SortOrder = 4 }
         };
 
         foreach (var child in children)
