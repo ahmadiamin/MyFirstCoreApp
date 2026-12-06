@@ -266,7 +266,8 @@
                 }
 
                 // در جریان (Status=1)
-                if (d.status === 1) {
+                // در جریان یا مجدداً ارائه‌شده: هر دو وضعیت در انتظار وصول هستند.
+                if (d.status === 1 || d.status === 5) {
                     html += '<a href="javascript:void(0)" ' +
                             'class="btn btn-sm btn-outline-success action-icon-btn wf-btn" ' +
                             'data-id="' + d.id + '" data-action="cleared" title="پاس شد">' +
