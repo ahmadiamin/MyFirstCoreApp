@@ -45,6 +45,7 @@ public sealed class CustomerPortalInvoiceRow
 public sealed class CustomerPortalInvoiceItem
 {
     public string Description { get; init; } = string.Empty;
+    public bool IsDecimalQuantity { get; init; }
     public decimal Quantity { get; init; }
     public decimal UnitPrice { get; init; }
     public decimal LineTotal { get; init; }
