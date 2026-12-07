@@ -1202,3 +1202,21 @@ html[data-vira-theme="dark"][dir="rtl"] body .ms-ctn .ms-trigger .ms-trigger-ico
     }
 }
 
+/* Dark theme: Bootstrap progress tracks (including the monthly cash-flow
+   dashboard widget) must not retain the default light-gray/white surface. */
+html[data-vira-theme="dark"] body .progress {
+    color: #e5e7eb !important;
+    background-color: #263545 !important;
+    border: 1px solid #344252;
+}
+
+html[data-vira-theme="dark"] body .progress .progress-bar {
+    color: #fff;
+}
+
+/* Keep track surfaces dark even when nested in dashboard cards/widgets. */
+html[data-vira-theme="dark"] .content-wrapper .progress,
+html[data-vira-theme="dark"] .dashboard-card .progress {
+    background-color: #263545 !important;
+}
+
