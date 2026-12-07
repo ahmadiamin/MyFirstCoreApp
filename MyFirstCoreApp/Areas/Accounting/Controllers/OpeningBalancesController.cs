@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -145,15 +146,16 @@ public class OpeningBalancesController : Controller
             return View("Index", model);
         }
 
-        await using var dbTransaction = await _context.Database.BeginTransactionAsync();
+        await using var dbTransaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            var existing = await _context.Transactions
-                .FirstOrDefaultAsync(x => x.TenantId == tenantId.Value
+            var existingOpenings = await _context.Transactions
+                .Where(x => x.TenantId == tenantId.Value
                     && x.ReferenceType == OpeningReferenceType
-                    && x.ReferenceId == tenantId.Value);
+                    && x.ReferenceId == tenantId.Value)
+                .ToListAsync();
 
-            if (existing != null)
+            foreach (var existing in existingOpenings)
                 await _transactionService.DeleteAsync(existing.Id, tenantId.Value);
 
             var entries = normalizedRows.Where(x => x.Amount > 0).ToList();
