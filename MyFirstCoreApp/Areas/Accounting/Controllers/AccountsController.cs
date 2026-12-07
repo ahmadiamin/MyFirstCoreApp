@@ -106,7 +106,6 @@ public class AccountsController : Controller
             AccountNumber = model.AccountNumber?.Trim(),
             CardNumber = model.CardNumber?.Trim(),
             ShebaNumber = model.ShebaNumber?.Replace("IR","").Trim(),
-            CurrentBalance = model.CurrentBalance,
             IsDefault = model.IsDefault,
             IsActive = model.IsActive
         };
@@ -142,7 +141,6 @@ public class AccountsController : Controller
             AccountNumber = entity.AccountNumber,
             CardNumber = entity.CardNumber,
             ShebaNumber = entity.ShebaNumber?.Replace("IR", "").Trim(),
-            CurrentBalance = entity.CurrentBalance,
             IsDefault = entity.IsDefault,
             IsActive = entity.IsActive,
             CategoryOptions = await GetCategoryOptionsAsync(),
@@ -196,7 +194,6 @@ public class AccountsController : Controller
         entity.AccountNumber = model.AccountNumber?.Trim();
         entity.CardNumber = model.CardNumber?.Trim();
         entity.ShebaNumber = model.ShebaNumber?.Replace(" ", "").Trim();
-        entity.CurrentBalance = model.CurrentBalance;
         entity.IsDefault = model.IsDefault;
         entity.IsActive = model.IsActive;
         entity.UpdatedAt = DateTime.UtcNow;
