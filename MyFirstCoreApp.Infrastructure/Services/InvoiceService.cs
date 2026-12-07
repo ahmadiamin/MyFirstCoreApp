@@ -1447,6 +1447,13 @@ public class InvoiceService : IInvoiceService
 
                     var remaining = originalItem.Quantity - alreadyReturned;
 
+                    if (originalItem.Product?.IsDecimalQuantity != true &&
+                        requestedItem.Quantity != decimal.Truncate(requestedItem.Quantity))
+                    {
+                        throw new InvalidOperationException(
+                            $"برای کالای «{originalItem.Product?.Name ?? originalItem.ProductId.ToString()}» فقط مقدار صحیح مجاز است.");
+                    }
+
                     if (requestedItem.Quantity > remaining)
                     {
                         throw new InvalidOperationException(
