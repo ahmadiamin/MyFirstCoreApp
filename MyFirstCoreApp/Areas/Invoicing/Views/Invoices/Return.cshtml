@@ -257,7 +257,10 @@
 
                     if (Number.isFinite(value) && value > 0) hasQuantity = true;
 
-                    if (!Number.isFinite(value) || value < 0 || value > max) {
+                    const allowsDecimal = input.dataset.isDecimalQuantity === 'true';
+                    const hasFraction = Number.isFinite(value) && value !== Math.trunc(value);
+
+                    if (!Number.isFinite(value) || value < 0 || value > max || (!allowsDecimal && hasFraction)) {
                         hasInvalidQuantity = true;
                         input.classList.add('is-invalid');
                     } else {
