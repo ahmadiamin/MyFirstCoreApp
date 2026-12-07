@@ -1064,6 +1064,10 @@ public class StockMovementService : IStockMovementService
                     throw new InvalidOperationException(
                         "کالا پیدا نشد، غیرفعال است یا کنترل موجودی آن فعال نیست.");
 
+                if (!product.IsDecimalQuantity && targetQuantity != decimal.Truncate(targetQuantity))
+                    throw new InvalidOperationException(
+                        $"برای کالای «{product.Name}» فقط موجودی صحیح مجاز است.");
+
                 var warehouseExists = await _context.Warehouses.AnyAsync(x =>
                     x.Id == warehouseId &&
                     x.TenantId == tenantId &&
