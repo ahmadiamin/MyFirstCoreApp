@@ -32,17 +32,19 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         $(function () {
-            $('#AccountCategoryId').select2({
-                dir: 'rtl',
-                placeholder: '-- انتخاب دسته --',
-                allowClear: true,
-                width: '100%',
-                language: 'fa'
-            });
-            $('#AccountType').select2({
-                dir: 'rtl',
-                width: '100%',
-                language: 'fa'
+            if (!$.fn.select2) return;
+
+            $('#AccountCategoryId, #AccountType').each(function () {
+                var $select = $(this);
+                if ($select.hasClass('select2-hidden-accessible')) return;
+
+                $select.select2({
+                    dir: 'rtl',
+                    placeholder: $select.attr('id') === 'AccountCategoryId' ? '-- انتخاب دسته --' : '-- انتخاب کنید --',
+                    allowClear: $select.attr('id') === 'AccountCategoryId',
+                    width: '100%',
+                    language: 'fa'
+                });
             });
         });
     </script>
