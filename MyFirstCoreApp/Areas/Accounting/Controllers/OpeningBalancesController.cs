@@ -40,7 +40,7 @@ public class OpeningBalancesController : Controller
     }
 
     [HttpGet]
-    [Authorize(Policy = "Account.Edit")]
+    [Authorize(Policy = "Transaction.Post")]
     public async Task<IActionResult> Index()
     {
         var tenantId = _currentTenant.TenantId;
@@ -100,7 +100,7 @@ public class OpeningBalancesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Policy = "Account.Edit")]
+    [Authorize(Policy = "Transaction.Post")]
     public async Task<IActionResult> Save(OpeningBalancesViewModel model)
     {
         var tenantId = _currentTenant.TenantId;
