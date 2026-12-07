@@ -22,7 +22,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="AccountCategoryId"></label>
-            <select asp-for="AccountCategoryId" class="form-control"
+            <select asp-for="AccountCategoryId" class="form-control select2 account-select2"
                     asp-items="Model.CategoryOptions">
                 <option value="">-- انتخاب دسته --</option>
             </select>
@@ -33,7 +33,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="AccountType"></label>
-            <select asp-for="AccountType" class="form-control"
+            <select asp-for="AccountType" class="form-control select2 account-select2"
                     asp-items="Model.AccountTypeOptions">
             </select>
             <span asp-validation-for="AccountType" class="text-danger"></span>
