@@ -635,7 +635,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 // حسابداری
                 new Menu { Title = "دسته‌بندی حساب‌ها", Url = "/Accounting/AccountCategories", Icon = "fa-solid fa-folder", Permission = "AccountCategory.View", ParentId = accountingParent.Id, SortOrder = 1, IsActive = true },
                 new Menu { Title = "حساب‌ها", Url = "/Accounting/Accounts", Icon = "fa-solid fa-building-columns", Permission = "Account.View", ParentId = accountingParent.Id, SortOrder = 2, IsActive = true },
-                new Menu { Title = "مانده‌های افتتاحیه", Url = "/Accounting/OpeningBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Account.Edit", ParentId = accountingParent.Id, SortOrder = 3, IsActive = true },
+                new Menu { Title = "مانده‌های افتتاحیه", Url = "/Accounting/OpeningBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Transaction.Post", ParentId = accountingParent.Id, SortOrder = 3, IsActive = true },
                 new Menu { Title = "گروه تراکنش‌ها", Url = "/Accounting/TransactionGroups", Icon = "fa-solid fa-tags", Permission = "TransactionGroup.View", ParentId = accountingParent.Id, SortOrder = 3, IsActive = true },
                 new Menu { Title = "اسناد حسابداری", Url = "/Accounting/Transactions", Icon = "fa-solid fa-file-lines", Permission = "Transaction.View", ParentId = accountingParent.Id, SortOrder = 4, IsActive = true },
                 new Menu { Title = "سال‌های مالی", Url = "/Accounting/FiscalYears", Icon = "fa-solid fa-calendar-days", Permission = "FiscalYear.View", ParentId = accountingParent.Id, SortOrder = 5, IsActive = true },
