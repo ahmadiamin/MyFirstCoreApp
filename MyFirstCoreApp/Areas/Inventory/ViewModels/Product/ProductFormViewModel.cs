@@ -55,6 +55,9 @@ public class ProductFormViewModel
     [Display(Name = "قابل فروش")]
     public bool IsSaleable { get; set; } = true;
 
+    [Display(Name = "دارای مقدار اعشاری")]
+    public bool IsDecimalQuantity { get; set; }
+
     // Preserve existing invoice and stock workflows while classification is rolled out.
     public bool TrackInventory => ProductType != ProductType.Service;
 
