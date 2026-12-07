@@ -31,6 +31,7 @@ public sealed class InvoiceReturnItemViewModel
     public int OriginalInvoiceItemId { get; set; }
 
     public string ProductName { get; set; } = string.Empty;
+    public bool IsDecimalQuantity { get; set; }
 
     public decimal OriginalQuantity { get; set; }
 
