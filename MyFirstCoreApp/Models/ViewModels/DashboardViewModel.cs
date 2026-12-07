@@ -69,6 +69,7 @@ namespace MyFirstCoreApp.Models.ViewModels
         public string Name { get; set; } = string.Empty;
         public string? Code { get; set; }
         public decimal Balance { get; set; }
+        public string BalanceSide { get; set; } = "تسویه";
         public bool IsVisible { get; set; }
     }
 
