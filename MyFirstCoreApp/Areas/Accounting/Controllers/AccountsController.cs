@@ -48,7 +48,10 @@ public class AccountsController : Controller
                 AccountTypeName = GetAccountTypeName(x.AccountType),
                 BankName = x.BankName,
                 AccountNumber = x.AccountNumber,
-                CurrentBalance = x.CurrentBalance,
+                CurrentBalance = _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0,
                 IsActive = x.IsActive,
                 IsDefault = x.IsDefault
             })
@@ -326,7 +329,10 @@ public class AccountsController : Controller
                 accountTypeName = GetAccountTypeName(x.AccountType),
                 bankName = x.BankName,
                 accountNumber = x.AccountNumber,
-                currentBalance = x.CurrentBalance,
+                currentBalance = _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0,
                 isDefault = x.IsDefault,
                 isActive = x.IsActive
             })
