@@ -924,3 +924,138 @@ html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-picker-field-wrapper .ag-
         padding: 0 10px;
     }
 }
+
+/* Dark theme: Select2 and MagicSuggest dropdown surfaces.
+   Plugin result popups may be rendered outside their input container, so
+   target the popup classes directly rather than relying on parent selectors. */
+html[data-vira-theme="dark"] body .select2-container--open .select2-dropdown,
+html[data-vira-theme="dark"] body .select2-dropdown {
+    color: #e5e7eb !important;
+    background: #18212b !important;
+    border-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] body .select2-results,
+html[data-vira-theme="dark"] body .select2-results__options {
+    color: #e5e7eb !important;
+    background: #18212b !important;
+}
+
+html[data-vira-theme="dark"] body .select2-results__option {
+    color: #e5e7eb !important;
+    background: transparent;
+}
+
+html[data-vira-theme="dark"] body .select2-results__option--highlighted[aria-selected],
+html[data-vira-theme="dark"] body .select2-results__option--highlighted[aria-selected="true"] {
+    color: #fff !important;
+    background: #2b3a4b !important;
+}
+
+html[data-vira-theme="dark"] body .select2-results__option[aria-selected="true"] {
+    color: #fff !important;
+    background: #263545 !important;
+}
+
+html[data-vira-theme="dark"] body .select2-search--dropdown {
+    background: #18212b !important;
+}
+
+html[data-vira-theme="dark"] body .select2-search--dropdown .select2-search__field {
+    color: #e5e7eb !important;
+    background: #111a24 !important;
+    border-color: #3a4a5b !important;
+}
+
+/* MagicSuggest contact/product search results */
+html[data-vira-theme="dark"] body .ms-res-ctn {
+    color: #e5e7eb !important;
+    background: #18212b !important;
+    border: 1px solid #3a4a5b !important;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    z-index: 2100 !important;
+}
+
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item,
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item.ms-res-odd {
+    color: #e5e7eb !important;
+    background: #18212b !important;
+    border-color: #344252 !important;
+}
+
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-group {
+    color: #f1f5f9 !important;
+    background: #202c39 !important;
+    border-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item-active,
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item:hover {
+    color: #fff !important;
+    background: #2b3a4b !important;
+}
+
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item em {
+    color: #fff !important;
+    background: #40536a !important;
+}
+
+html[data-vira-theme="dark"] body .ms-res-ctn .ms-res-item small {
+    color: #aebdcd !important;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-item,
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-text,
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-item:hover,
+html[data-vira-theme="dark"] body .magicsuggest .ms-sel-text:hover {
+    color: #e5e7eb !important;
+    background: #263545 !important;
+    border-color: #40536a !important;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest input,
+html[data-vira-theme="dark"] body .magicsuggest input:focus {
+    color: #e5e7eb !important;
+    background: transparent !important;
+    caret-color: #e5e7eb;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest .ms-trigger {
+    background: #18212b !important;
+    border-left-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest .ms-trigger .ms-trigger-ico {
+    border-top-color: #cbd5e1 !important;
+}
+
+/* AG Grid page-size popup can be portalled outside the grid root. */
+html[data-vira-theme="dark"] body .ag-picker-field-wrapper,
+html[data-vira-theme="dark"] body .ag-picker-field-wrapper .ag-picker-field-display {
+    color: #e5e7eb !important;
+    background-color: #111a24 !important;
+    border-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] body .ag-picker-field-wrapper .ag-picker-field-icon {
+    color: #e5e7eb !important;
+    fill: currentColor !important;
+}
+
+/* Keep the Select2 clear (x) control above the selection text on touch screens. */
+.select2-container--default .select2-selection--single .select2-selection__clear {
+    z-index: 20 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        min-width: 42px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
