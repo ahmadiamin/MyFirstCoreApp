@@ -167,7 +167,7 @@
                                 <td>@row.WarehouseName</td>
                                 <td>@(row.ProductCode ?? "—")</td>
                                 <td>@row.ProductName</td>
-                                <td>@row.Quantity.ToString("N3") @row.UnitName</td>
+                                <td>@row.Quantity.ToString("0.###") @row.UnitName</td>
                                 <td>@(row.AverageUnitCost?.ToString("N2") ?? "نامشخص")</td>
                                 <td>@(row.TotalValue?.ToString("N0") ?? "نامشخص")</td>
                             </tr>
