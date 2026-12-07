@@ -190,6 +190,7 @@ public sealed class StockTransfersController : Controller
             .Where(x => x.TenantId == tenantId && x.IsActive && x.TrackInventory)
             .OrderBy(x => x.Name)
             .ToListAsync();
+        model.DecimalProductIds = products.Where(x => x.IsDecimalQuantity).Select(x => x.Id).ToList();
         model.Products = products
             .Select(x => new SelectListItem(
                 x.Code == null ? x.Name : x.Name + " (" + x.Code + ")",
