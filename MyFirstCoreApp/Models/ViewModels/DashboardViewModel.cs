@@ -36,6 +36,8 @@ namespace MyFirstCoreApp.Models.ViewModels
         public bool ShowInvoices { get; set; }     // Invoice.View
         public bool ShowProjectSummary { get; set; } // Project.Report.View
         public bool ShowBankFinancingSummary { get; set; } // BankFinancing.Report.View
+        public bool ShowAccountBalances { get; set; }
+        public List<DashboardAccountBalanceItem> AccountBalances { get; set; } = new();
         public int BankFinancingCount { get; set; }
         public decimal BankFinancingOutstandingPrincipal { get; set; }
         public int OverdueBankFinancingInstallmentCount { get; set; }
@@ -59,6 +61,15 @@ namespace MyFirstCoreApp.Models.ViewModels
 
         public bool ShowTenantSmsBalance { get; set; }
         public SmsBalanceResult? TenantSmsBalance { get; set; }
+    }
+
+    public sealed class DashboardAccountBalanceItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Code { get; set; }
+        public decimal Balance { get; set; }
+        public bool IsVisible { get; set; }
     }
 
     public sealed class DashboardMonthlyObligationItem
