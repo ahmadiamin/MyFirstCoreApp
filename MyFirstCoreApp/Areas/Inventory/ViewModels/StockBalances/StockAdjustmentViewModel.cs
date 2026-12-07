@@ -9,6 +9,7 @@ public sealed class StockAdjustmentViewModel
     public string ProductName { get; set; } = string.Empty;
     public string? ProductCode { get; set; }
     public string UnitName { get; set; } = string.Empty;
+    public bool IsDecimalQuantity { get; set; }
 
     [Required(ErrorMessage = "انتخاب انبار الزامی است.")]
     [Display(Name = "انبار")]
