@@ -135,6 +135,9 @@ public class ProductsController : Controller
                 "برای خدمات امکان ثبت موجودی اولیه وجود ندارد.");
         }
 
+        if (!model.IsDecimalQuantity && model.OpeningQuantity != decimal.Truncate(model.OpeningQuantity))
+            ModelState.AddModelError(nameof(model.OpeningQuantity), "برای این کالا فقط مقدار صحیح مجاز است.");
+
         if (model.OpeningQuantity > 0)
         {
             if (!model.OpeningWarehouseId.HasValue)
@@ -177,6 +180,7 @@ public class ProductsController : Controller
             TrackInventory = model.TrackInventory,
             ProductType = model.ProductType,
             IsSaleable = model.IsSaleable,
+            IsDecimalQuantity = model.IsDecimalQuantity,
             IsActive = model.IsActive
         };
 
@@ -286,6 +290,7 @@ public class ProductsController : Controller
             TaxRate = entity.TaxRate,
             ProductType = entity.ProductType,
             IsSaleable = entity.IsSaleable,
+            IsDecimalQuantity = entity.IsDecimalQuantity,
             IsActive = entity.IsActive,
             UnitOptions = await GetUnitOptionsAsync(),
             CategoryOptions = await GetCategoryOptionsAsync()
@@ -308,6 +313,9 @@ public class ProductsController : Controller
 
         if (!Enum.IsDefined(model.ProductType))
             ModelState.AddModelError(nameof(model.ProductType), "نوع قلم معتبر نیست.");
+
+        if (!model.IsDecimalQuantity && model.MinimumStock.HasValue && model.MinimumStock.Value != decimal.Truncate(model.MinimumStock.Value))
+            ModelState.AddModelError(nameof(model.MinimumStock), "برای این کالا حداقل موجودی باید عدد صحیح باشد.");
 
         if (model.Code != null &&
             await _context.Products
@@ -345,6 +353,7 @@ public class ProductsController : Controller
         entity.TrackInventory = model.TrackInventory;
         entity.ProductType = model.ProductType;
         entity.IsSaleable = model.IsSaleable;
+        entity.IsDecimalQuantity = model.IsDecimalQuantity;
 
         entity.IsActive = model.IsActive;
         entity.UpdatedAt = DateTime.UtcNow;
