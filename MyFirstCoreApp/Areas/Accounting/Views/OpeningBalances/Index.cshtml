@@ -45,38 +45,38 @@
                 <strong>فهرست حساب‌ها</strong>
                 <span class="text-muted small">مبالغ به ریال</span>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover table-sm mb-0 align-middle">
+            <div class="opening-balances-table-wrap">
+                <table class="table table-hover table-sm mb-0 align-middle opening-balances-table">
                     <thead>
                         <tr>
                             <th style="width:60px">ردیف</th>
                             <th>حساب</th>
                             <th>کد</th>
                             <th>نوع حساب</th>
-                            <th style="min-width:190px">مانده اولیه</th>
-                            <th style="min-width:150px">ماهیت</th>
+                            <th>مانده اولیه</th>
+                            <th>ماهیت</th>
                         </tr>
                     </thead>
                     <tbody>
                     @for (var i = 0; i < Model.Rows.Count; i++)
                     {
                         <tr>
-                            <td>@(i + 1)</td>
-                            <td>
+                            <td class="opening-row-number" data-label="ردیف">@(i + 1)</td>
+                            <td class="opening-account-cell" data-label="حساب">
                                 @Model.Rows[i].AccountName
                                 <input asp-for="Rows[i].AccountId" type="hidden" />
                                 <input asp-for="Rows[i].AccountName" type="hidden" />
                                 <input asp-for="Rows[i].AccountCode" type="hidden" />
                                 <input asp-for="Rows[i].AccountTypeName" type="hidden" />
                             </td>
-                            <td>@Model.Rows[i].AccountCode</td>
-                            <td>@Model.Rows[i].AccountTypeName</td>
-                            <td>
+                            <td data-label="کد">@Model.Rows[i].AccountCode</td>
+                            <td data-label="نوع حساب">@Model.Rows[i].AccountTypeName</td>
+                            <td data-label="مانده اولیه">
                                 <input asp-for="Rows[i].AmountText"
                                        class="form-control form-control-sm ltr text-end persian-number persian-number-comma"
                                        inputmode="numeric" autocomplete="off" />
                             </td>
-                            <td>
+                            <td data-label="ماهیت">
                                 <select asp-for="Rows[i].IsDebit" class="form-control form-control-sm">
                                     <option value="true">بدهکار</option>
                                     <option value="false">بستانکار</option>
@@ -96,6 +96,68 @@
         </div>
     </form>
 </div>
+
+
+<style>
+    .opening-balances-table-wrap { width: 100%; overflow-x: hidden; }
+    .opening-balances-table { width: 100%; table-layout: fixed; }
+    .opening-balances-table th, .opening-balances-table td {
+        overflow-wrap: anywhere;
+        vertical-align: middle;
+    }
+    .opening-balances-table .form-control { width: 100%; min-width: 0; }
+
+    @@media (max-width: 767.98px) {
+        .opening-balances-table, .opening-balances-table tbody,
+        .opening-balances-table tr, .opening-balances-table td {
+            display: block;
+            width: 100%;
+        }
+        .opening-balances-table { table-layout: auto; }
+        .opening-balances-table thead { display: none; }
+        .opening-balances-table tbody { padding: 8px; }
+        .opening-balances-table tbody tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 10px 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid var(--bs-border-color, #dee2e6);
+            border-radius: 10px;
+            background: var(--bs-card-bg, var(--bs-body-bg, #fff));
+        }
+        .opening-balances-table tbody td {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            text-align: right;
+        }
+        .opening-balances-table tbody td::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: 5px;
+            color: var(--bs-secondary-color, #6c757d);
+            font-size: .78rem;
+            font-weight: 600;
+        }
+        .opening-balances-table tbody td.opening-account-cell {
+            grid-column: 1 / -1;
+            padding-bottom: 9px;
+            border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+            font-weight: 700;
+        }
+        .opening-balances-table tbody td.opening-account-cell::before { content: "حساب"; }
+        .opening-balances-table tbody td.opening-row-number { display: none; }
+        .opening-balances-table .form-control {
+            max-width: 100%;
+            min-height: 40px;
+            font-size: .9rem;
+        }
+    }
+</style>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
