@@ -117,5 +117,6 @@ public sealed class InvoiceReturnableItemDto
     public decimal TaxRate { get; set; }
 
     public bool TrackInventory { get; set; }
+    public bool IsDecimalQuantity { get; set; }
 }
 
