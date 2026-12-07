@@ -189,6 +189,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
             builder.Entity<TenantDashboardWidget>().Property(x => x.IconOverride).HasMaxLength(100);
             builder.Entity<TenantDashboardWidget>().Property(x => x.OutputTypeOverride).HasMaxLength(30);
             builder.Entity<TenantDashboardWidget>().Property(x => x.Size).HasMaxLength(10).IsRequired();
+            builder.Entity<TenantDashboardWidget>().Property(x => x.ConfigurationJson).HasColumnType("nvarchar(max)");
             builder.Entity<TenantDashboardWidget>()
                 .HasOne(x => x.WidgetDefinition).WithMany(x => x.TenantWidgets)
                 .HasForeignKey(x => x.WidgetDefinitionId).OnDelete(DeleteBehavior.Restrict);
