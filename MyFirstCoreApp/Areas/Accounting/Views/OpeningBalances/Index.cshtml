@@ -1,0 +1,117 @@
+@using MyFirstCoreApp.Areas.Accounting.ViewModels.Account
+@model OpeningBalancesViewModel
+@{
+    ViewData["Title"] = "مانده‌های افتتاحیه";
+}
+
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-1">مانده‌های افتتاحیه حساب‌ها</h4>
+            <div class="text-muted small">مانده هر حساب را در تاریخ شروع فعالیت شرکت وارد کنید. سند حسابداری افتتاحیه به‌صورت خودکار و متوازن ثبت می‌شود.</div>
+        </div>
+        <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fa fa-arrow-right"></i> بازگشت به حساب‌ها
+        </a>
+    </div>
+
+    @if (Model.HasExistingOpening)
+    {
+        <div class="alert alert-info">
+            سند افتتاحیه قبلی ثبت شده است. با ذخیره مجدد، سند قبلی جایگزین می‌شود؛ مشروط به باز بودن سال مالی مربوط.
+        </div>
+    }
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <form asp-action="Save" method="post" id="openingBalancesForm">
+        @Html.AntiForgeryToken()
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row align-items-end">
+                    <div class="col-md-4 col-lg-3">
+                        <label asp-for="OpeningDate" class="form-label"></label>
+                        <input asp-for="OpeningDate" class="form-control datepicker" autocomplete="off" />
+                        <span asp-validation-for="OpeningDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-8 col-lg-9 text-muted small mt-2 mt-md-0">
+                        برای هر حساب، مبلغ و ماهیت مانده را مشخص کنید. حساب‌های بدون مانده را صفر بگذارید.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>فهرست حساب‌ها</strong>
+                <span class="text-muted small">مبالغ به ریال</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width:60px">ردیف</th>
+                            <th>حساب</th>
+                            <th>کد</th>
+                            <th>نوع حساب</th>
+                            <th style="min-width:190px">مانده اولیه</th>
+                            <th style="min-width:150px">ماهیت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td>
+                                @Model.Rows[i].AccountName
+                                <input asp-for="Rows[i].AccountId" type="hidden" />
+                                <input asp-for="Rows[i].AccountName" type="hidden" />
+                                <input asp-for="Rows[i].AccountCode" type="hidden" />
+                                <input asp-for="Rows[i].AccountTypeName" type="hidden" />
+                            </td>
+                            <td>@Model.Rows[i].AccountCode</td>
+                            <td>@Model.Rows[i].AccountTypeName</td>
+                            <td>
+                                <input asp-for="Rows[i].AmountText"
+                                       class="form-control form-control-sm ltr text-end persian-number persian-number-comma"
+                                       inputmode="numeric" autocomplete="off" />
+                            </td>
+                            <td>
+                                <select asp-for="Rows[i].IsDebit" class="form-control form-control-sm">
+                                    <option value="true">بدهکار</option>
+                                    <option value="false">بستانکار</option>
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center">
+                <small class="text-muted">سیستم اختلاف جمع بدهکار و بستانکار را در حساب «تراز افتتاحیه» ثبت می‌کند.</small>
+                <button type="submit" class="btn btn-primary mt-2 mt-md-0">
+                    <i class="fa fa-save"></i> ثبت و قطعی‌کردن سند افتتاحیه
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            if ($.fn.persianDatepicker) {
+                $('.datepicker').persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValueType: 'persian',
+                    initialValue: false,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+            }
+        });
+    </script>
+}
