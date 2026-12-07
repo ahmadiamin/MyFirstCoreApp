@@ -77,6 +77,9 @@ public class Product : TenantEntity
     public MyFirstCoreApp.Domain.Enums.ProductType ProductType { get; set; } = MyFirstCoreApp.Domain.Enums.ProductType.Goods;
     public bool IsSaleable { get; set; } = true;
 
+    /// <summary>آیا مقدار این کالا می‌تواند اعشاری باشد؟</summary>
+    public bool IsDecimalQuantity { get; set; }
+
     // ---- Navigation ----
 
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
