@@ -5,6 +5,11 @@
     ViewData["Title"] = "داشبورد";
 
     var summary = Model.Summary;
+    string PersianNumber(decimal value)
+    {
+        var formatted = value.ToString("N0", CultureInfo.InvariantCulture);
+        return string.Concat(formatted.Select(ch => ch >= '0' && ch <= '9' ? (char)('۰' + ch - '0') : ch));
+    }
     bool WidgetEnabled(string key) => Model.Widgets.ContainsKey(key);
     string WidgetTitle(string key, string fallback) => Model.Widgets.TryGetValue(key, out var w) ? w.Title : fallback;
     string WidgetIcon(string key, string fallback) => Model.Widgets.TryGetValue(key, out var w) ? w.Icon : fallback;
@@ -139,7 +144,7 @@
             else { <div class="account-balance-list">@foreach (var account in Model.AccountBalances) {
                 <div class="account-balance-row"><div class="account-balance-name"><strong>@account.Name</strong> @if (!string.IsNullOrWhiteSpace(account.Code)) { <small class="text-muted mr-1">(@account.Code)</small> }</div>
                     <button type="button" class="btn btn-link account-balance-toggle" data-account-id="@account.Id" data-visible="@account.IsVisible.ToString().ToLowerInvariant()" aria-label="نمایش یا مخفی کردن موجودی @account.Name">
-                        <span class="account-balance-value">@(account.IsVisible ? account.Balance.ToString("N0", CultureInfo.GetCultureInfo("fa-IR")) + " (" + account.BalanceSide + ")" : "********")</span><i class="fa @(account.IsVisible ? "fa-eye-slash" : "fa-eye") mr-2"></i><small>ریال</small></button>
+                        <span class="account-balance-value @(account.IsHealthy ? "text-success" : "text-danger")">@(account.IsVisible ? PersianNumber(account.Balance) : "********")</span><i class="fa @(account.IsVisible ? "fa-eye-slash" : "fa-eye") mr-2"></i><small>ریال</small></button>
                 </div> } </div> }
         </div>
     </div>
@@ -870,7 +875,13 @@
                     const body = new URLSearchParams({ accountId: button.dataset.accountId, visible: String(visible), __RequestVerificationToken: token || '' });
                     const response = await fetch('@Url.Action("SetAccountBalanceVisibility", "Dashboard")', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body });
                     if (!response.ok) throw new Error(); const result = await response.json(); if (!result.success) throw new Error();
-                    button.dataset.visible = String(result.visible); button.querySelector('.account-balance-value').textContent = result.visible ? Number(result.balance || 0).toLocaleString('fa-IR') + ' (' + result.balanceSide + ')' : '********';
+                    button.dataset.visible = String(result.visible);
+                    const valueElement = button.querySelector('.account-balance-value');
+                    valueElement.textContent = result.visible
+                        ? String(Number(result.balance || 0).toLocaleString('en-US')).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
+                        : '********';
+                    valueElement.classList.toggle('text-success', result.isHealthy);
+                    valueElement.classList.toggle('text-danger', !result.isHealthy);
                     button.querySelector('i').className = 'fa ' + (result.visible ? 'fa-eye-slash' : 'fa-eye') + ' mr-2';
                 } catch { if (window.toastr) toastr.error('تغییر وضعیت نمایش موجودی انجام نشد.'); }
                 finally { button.disabled = false; }
