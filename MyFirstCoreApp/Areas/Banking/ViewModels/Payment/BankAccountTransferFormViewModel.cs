@@ -7,6 +7,7 @@ namespace MyFirstCoreApp.Areas.Banking.ViewModels.Payment;
 public sealed class BankAccountTransferFormViewModel
 {
     public int Id { get; set; }
+    [Display(Name = "شماره")]
     public int Number { get; set; }
 
     [Required(ErrorMessage = "تاریخ الزامی است")]
