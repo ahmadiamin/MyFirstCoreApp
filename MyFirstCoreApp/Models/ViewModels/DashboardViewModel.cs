@@ -7,7 +7,6 @@ namespace MyFirstCoreApp.Models.ViewModels
     public class DashboardViewModel
     {
         public Dictionary<string, DashboardWidgetSettingItem> Widgets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-        public List<DashboardAccountBalanceItem> AccountBalances { get; set; } = new();
         // ---------- اطلاعات شرکت ----------
         public string TenantName { get; set; } = string.Empty;
         public string? TenantLegalName { get; set; }
@@ -94,13 +93,3 @@ namespace MyFirstCoreApp.Models.ViewModels
     }
 }
 
-
-public sealed class DashboardAccountBalanceItem
-{
-    public int AccountId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Code { get; set; }
-    public decimal Balance { get; set; }
-    public string BalanceSide { get; set; } = "تسویه";
-    public bool IsVisible { get; set; }
-}
