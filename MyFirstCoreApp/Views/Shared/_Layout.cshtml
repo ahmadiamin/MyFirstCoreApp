@@ -348,6 +348,27 @@
     <script src="~/plugins/select2/select2.full.min.js"></script>
     <script src="~/plugins/select2/i18n/fa.js"></script>
 
+    <script>
+        // Ensure accounting form selectors are initialized consistently,
+        // including when the shared form partial is rendered by Create/Edit.
+        $(function () {
+            if (!$.fn.select2) return;
+
+            $('.account-select2').each(function () {
+                var $select = $(this);
+                if ($select.hasClass('select2-hidden-accessible')) return;
+
+                $select.select2({
+                    dir: 'rtl',
+                    width: '100%',
+                    language: 'fa',
+                    placeholder: $select.attr('id') === 'AccountCategoryId' ? '-- انتخاب دسته --' : '-- انتخاب کنید --',
+                    allowClear: $select.attr('id') === 'AccountCategoryId'
+                });
+            });
+        });
+    </script>
+
     <!-- Persian Data Picker -->
     <script src="~/dist/js/persian-date.min.js"></script>
     <script src="~/dist/js/persian-datepicker.min.js"></script>
