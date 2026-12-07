@@ -919,7 +919,8 @@ public class InvoicesController : Controller
                     : p.SalePrice,
                 unitName = p.Unit != null ? p.Unit.Name : "عدد",
                 taxRate = p.TaxRate ?? 0,
-                trackInventory = p.TrackInventory
+                trackInventory = p.TrackInventory,
+                isDecimalQuantity = p.IsDecimalQuantity
             })
             .ToListAsync();
 
