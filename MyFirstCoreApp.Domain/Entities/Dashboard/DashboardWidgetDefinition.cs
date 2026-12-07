@@ -29,4 +29,5 @@ public sealed class TenantDashboardWidget : TenantEntity
     public string Size { get; set; } = "md";
     public int SortOrder { get; set; }
     public bool IsEnabled { get; set; } = true;
+    public string? ConfigurationJson { get; set; }
 }
