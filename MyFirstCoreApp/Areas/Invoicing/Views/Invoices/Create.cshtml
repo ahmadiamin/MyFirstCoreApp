@@ -280,7 +280,8 @@
                                     var $quantityInput = $row.find('.quantity-input');
                                     var allowsDecimalQuantity = item.isDecimalQuantity === true;
                                     $quantityInput.attr('step', allowsDecimalQuantity ? '0.001' : '1')
-                                        .attr('inputmode', allowsDecimalQuantity ? 'decimal' : 'numeric');
+                                        .attr('inputmode', allowsDecimalQuantity ? 'decimal' : 'numeric')
+                                        .attr('data-is-decimal-quantity', allowsDecimalQuantity ? 'true' : 'false');
 
                                     var productName = getProductName(item);
 
@@ -342,6 +343,7 @@
                                 } else {
                                     $('#ProductId_Hidden_' + index).val('');
                                     $('#ProductName_Hidden_' + index).val('');
+                                    $row.find('.quantity-input').attr('data-is-decimal-quantity', 'false').attr('step', '1');
 
                                     $serviceOption.hide();
                                     $serviceCheckbox.prop('checked', false);
@@ -411,6 +413,26 @@
             loadProducts(currentQuery);
         }
         $(document).ready(function () {
+            $('#invoiceForm').on('submit.decimalQuantity', function (event) {
+                var invalidProductName = null;
+                $('#itemsBody tr.item-row').each(function () {
+                    var $row = $(this);
+                    var raw = String(toEnglishNumber($row.find('.quantity-input').val() || '')).replace(/,/g, '').trim();
+                    if (!raw) return;
+                    var quantity = Number(raw);
+                    var allowsDecimal = $row.find('.quantity-input').attr('data-is-decimal-quantity') === 'true';
+                    var hasMoreThanThreeDecimals = Number.isFinite(quantity) && Math.abs(quantity * 1000 - Math.round(quantity * 1000)) > 0.000001;
+                    if (!Number.isFinite(quantity) || (!allowsDecimal && !Number.isInteger(quantity)) || (allowsDecimal && hasMoreThanThreeDecimals)) {
+                        invalidProductName = $row.find('input[id^="ProductName_Hidden_"]').val() || 'یکی از کالاها';
+                        return false;
+                    }
+                });
+                if (invalidProductName) {
+                    event.preventDefault();
+                    alert('مقدار «' + invalidProductName + '» با تنظیم تعداد کالا سازگار نیست. کالاهای عادی باید تعداد صحیح و کالاهای اعشاری حداکثر سه رقم اعشار داشته باشند.');
+                }
+            });
+
 
             // ============================================
             // ۱. Select2
@@ -599,7 +621,7 @@
                 <td data-label="تعداد">
                     <input type="text" name="Items[${newIndex}].Quantity"
                            class="form-control persian-number quantity-input" value="۱"
-                           step="1" inputmode="numeric" />
+                           step="1" inputmode="numeric" data-is-decimal-quantity="false" />
                 </td>
                 <td data-label="قیمت واحد">
                     <input type="text" name="Items[${newIndex}].UnitPrice"
