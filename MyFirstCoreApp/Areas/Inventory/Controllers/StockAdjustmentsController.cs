@@ -40,7 +40,7 @@ public sealed class StockAdjustmentsController : Controller
             .Select(x => new
             {
                 x.Id, x.Name, x.Code, UnitName = x.Unit.Name,
-                x.TrackInventory, x.IsActive
+                x.TrackInventory, x.IsActive, x.IsDecimalQuantity
             })
             .FirstOrDefaultAsync();
 
@@ -73,6 +73,7 @@ public sealed class StockAdjustmentsController : Controller
             ProductName = product.Name,
             ProductCode = product.Code,
             UnitName = product.UnitName,
+            IsDecimalQuantity = product.IsDecimalQuantity,
             WarehouseId = selectedWarehouseId,
             CurrentQuantity = currentQuantity,
             TargetQuantity = currentQuantity,
@@ -92,7 +93,7 @@ public sealed class StockAdjustmentsController : Controller
         var product = await _context.Products
             .AsNoTracking()
             .Where(x => x.Id == model.ProductId && x.TenantId == tenantId)
-            .Select(x => new { x.Id, x.Name, x.Code, UnitName = x.Unit.Name })
+            .Select(x => new { x.Id, x.Name, x.Code, UnitName = x.Unit.Name, x.IsDecimalQuantity })
             .FirstOrDefaultAsync();
 
         if (product is null) return NotFound();
@@ -100,6 +101,7 @@ public sealed class StockAdjustmentsController : Controller
         model.ProductName = product.Name;
         model.ProductCode = product.Code;
         model.UnitName = product.UnitName;
+        model.IsDecimalQuantity = product.IsDecimalQuantity;
 
         if (!ModelState.IsValid)
         {
