@@ -135,6 +135,9 @@ public class ProductsController : Controller
                 "برای خدمات امکان ثبت موجودی اولیه وجود ندارد.");
         }
 
+        if (model.OpeningQuantity != decimal.Round(model.OpeningQuantity, 3))
+            ModelState.AddModelError(nameof(model.OpeningQuantity), "موجودی اولیه حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
         if (!model.IsDecimalQuantity && model.OpeningQuantity != decimal.Truncate(model.OpeningQuantity))
             ModelState.AddModelError(nameof(model.OpeningQuantity), "برای این کالا فقط مقدار صحیح مجاز است.");
 
@@ -313,6 +316,9 @@ public class ProductsController : Controller
 
         if (!Enum.IsDefined(model.ProductType))
             ModelState.AddModelError(nameof(model.ProductType), "نوع قلم معتبر نیست.");
+
+        if (model.MinimumStock.HasValue && model.MinimumStock.Value != decimal.Round(model.MinimumStock.Value, 3))
+            ModelState.AddModelError(nameof(model.MinimumStock), "حداقل موجودی حداکثر می‌تواند سه رقم اعشار داشته باشد.");
 
         if (!model.IsDecimalQuantity && model.MinimumStock.HasValue && model.MinimumStock.Value != decimal.Truncate(model.MinimumStock.Value))
             ModelState.AddModelError(nameof(model.MinimumStock), "برای این کالا حداقل موجودی باید عدد صحیح باشد.");
