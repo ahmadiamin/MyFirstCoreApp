@@ -127,7 +127,7 @@
                                 <td>@row.WarehouseName</td>
                                 <td>@(row.ProductCode ?? "—")</td>
                                 <td>@row.ProductName</td>
-                                <td>@row.Quantity.ToString("N3")</td>
+                                <td>@(row.IsDecimalQuantity ? row.Quantity.ToString("0.###") : row.Quantity.ToString("0"))</td>
                                 <td>@row.UnitName</td>
                             </tr>
                         }
@@ -165,6 +165,7 @@
                     productName = r.ProductName,
                     productId = r.ProductId,
                     quantity = r.Quantity,
+                    isDecimalQuantity = r.IsDecimalQuantity,
                     unitName = r.UnitName
                 }),
                 new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null }));
@@ -207,7 +208,7 @@
                         var n = Number(p.value);
                         if (isNaN(n)) return p.value;
                         return toPersianDigits(n.toLocaleString('en-US', {
-                            minimumFractionDigits: 3,
+                            minimumFractionDigits: 0,
                             maximumFractionDigits: 3
                         }));
                     }
@@ -287,7 +288,7 @@
                         var n = Number(r.quantity);
                         if (!isNaN(n)) {
                             qtyStr = toPersianDigits(n.toLocaleString('en-US', {
-                                minimumFractionDigits: 3,
+                                minimumFractionDigits: 0,
                                 maximumFractionDigits: 3
                             }));
                         } else {
