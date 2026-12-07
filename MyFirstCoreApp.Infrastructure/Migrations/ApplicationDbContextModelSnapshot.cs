@@ -2627,6 +2627,11 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsDecimalQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsSaleable")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
