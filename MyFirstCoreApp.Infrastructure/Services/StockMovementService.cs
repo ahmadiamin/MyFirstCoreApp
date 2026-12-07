@@ -450,18 +450,32 @@ public class StockMovementService : IStockMovementService
             .Distinct()
             .ToList();
 
-        var validCount = await _context.Products
-            .CountAsync(x =>
+        var products = await _context.Products
+            .AsNoTracking()
+            .Where(x =>
                 x.TenantId == tenantId &&
                 x.IsActive &&
                 x.TrackInventory &&
-                productIds.Contains(x.Id));
+                productIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Name, x.IsDecimalQuantity })
+            .ToListAsync();
 
-        if (validCount != productIds.Count)
+        if (products.Count != productIds.Count)
         {
             throw new InvalidOperationException(
                 "یکی از کالاها وجود ندارد، غیرفعال است، " +
                 "متعلق به شرکت جاری نیست یا موجودی انبار آن کنترل نمی‌شود.");
+        }
+
+        var productById = products.ToDictionary(x => x.Id);
+        foreach (var item in items)
+        {
+            if (!productById[item.ProductId].IsDecimalQuantity &&
+                item.Quantity != decimal.Truncate(item.Quantity))
+            {
+                throw new InvalidOperationException(
+                    $"برای کالای «{productById[item.ProductId].Name}» فقط مقدار صحیح مجاز است.");
+            }
         }
     }
 
