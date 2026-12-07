@@ -314,6 +314,7 @@ public class InvoicesController : Controller
                 WarehouseId = it.WarehouseId,
                 ProjectId = it.ProjectId,
                 TrackInventory = it.Product?.TrackInventory,
+                IsDecimalQuantity = it.Product?.IsDecimalQuantity ?? false,
                 ProductName = it.Product?.Name,
                 Description = it.Description,
                 Quantity = it.Quantity,
@@ -611,6 +612,7 @@ public class InvoicesController : Controller
                 OriginalQuantity = x.OriginalQuantity,
                 ReturnedQuantity = x.ReturnedQuantity,
                 RemainingQuantity = x.RemainingQuantity,
+                IsDecimalQuantity = x.IsDecimalQuantity,
                 UnitPrice = x.UnitPrice,
                 DiscountPercent = x.DiscountPercent,
                 TaxRate = x.TaxRate,
@@ -973,6 +975,7 @@ public class InvoicesController : Controller
             p.unitName,
             p.taxRate,
             p.trackInventory,
+            p.isDecimalQuantity,
             imageUrl = productImageIds.TryGetValue(p.id, out var imageId)
                 ? Url.Action("Download", "Attachments", new { area = "", id = imageId })
                 : null,
