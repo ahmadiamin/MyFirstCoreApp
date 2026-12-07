@@ -123,11 +123,11 @@
                                         {
                                             if (Model.Items[i].ProductId.ToString() == product.Value)
                                             {
-                                                <option value="@product.Value" selected>@product.Text</option>
+                                                <option value="@product.Value" data-is-decimal="@Model.DecimalProductIds.Contains(int.Parse(product.Value!)).ToString().ToLowerInvariant()" selected>@product.Text</option>
                                             }
                                             else
                                             {
-                                                <option value="@product.Value">@product.Text</option>
+                                                <option value="@product.Value" data-is-decimal="@Model.DecimalProductIds.Contains(int.Parse(product.Value!)).ToString().ToLowerInvariant()">@product.Text</option>
                                             }
                                         }
                                     </select>
@@ -164,11 +164,11 @@
                             {
                                 if (Model.Items[i].ProductId.ToString() == product.Value)
                                 {
-                                    <option value="@product.Value" selected>@product.Text</option>
+                                    <option value="@product.Value" data-is-decimal="@Model.DecimalProductIds.Contains(int.Parse(product.Value!)).ToString().ToLowerInvariant()" selected>@product.Text</option>
                                 }
                                 else
                                 {
-                                    <option value="@product.Value">@product.Text</option>
+                                    <option value="@product.Value" data-is-decimal="@Model.DecimalProductIds.Contains(int.Parse(product.Value!)).ToString().ToLowerInvariant()">@product.Text</option>
                                 }
                             }
                         </select>
@@ -196,7 +196,7 @@
                         <option value="">-- انتخاب کالا --</option>
                         @foreach (var product in Model.Products)
                         {
-                            <option value="@product.Value">@product.Text</option>
+                            <option value="@product.Value" data-is-decimal="@Model.DecimalProductIds.Contains(int.Parse(product.Value!)).ToString().ToLowerInvariant()">@product.Text</option>
                         }
                     </select>
                     <div class="row-line mt-2">مقدار</div>
@@ -264,6 +264,20 @@
 
             initSelect2();
 
+            function applyQuantityStep(row) {
+                var select = row.querySelector(".product-select");
+                var quantity = row.querySelector(".qty-input");
+                if (!select || !quantity) return;
+                var allowsDecimal = select.selectedOptions.length > 0 && select.selectedOptions[0].dataset.isDecimal === "true";
+                quantity.step = allowsDecimal ? "0.001" : "1";
+                quantity.inputMode = allowsDecimal ? "decimal" : "numeric";
+            }
+            document.addEventListener("change", function (event) {
+                if (!event.target.matches(".product-select")) return;
+                applyQuantityStep(event.target.closest(".transfer-item"));
+            });
+            document.querySelectorAll(".transfer-item").forEach(applyQuantityStep);
+
             // ============================================
             // منطق add/remove ردیف‌ها
             // ============================================
@@ -327,6 +341,7 @@
 
                 // select2 برای ردیف جدید
                 initSelect2($(body.lastElementChild));
+                applyQuantityStep(body.lastElementChild);
 
                 reindex();
             });
