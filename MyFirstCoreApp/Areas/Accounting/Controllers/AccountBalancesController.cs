@@ -115,7 +115,8 @@ public class AccountBalancesController : Controller
             count = result.Count,
             totalDebit = result.Sum(x => x.totalDebit),
             totalCredit = result.Sum(x => x.totalCredit),
-            asOf = PersianDate.Format(reportDate)
+            asOf = PersianDate.Format(reportDate),
+            fromDate = PersianDate.Format(fiscalYearStart)
         });
     }
 }
