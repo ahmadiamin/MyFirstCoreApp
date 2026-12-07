@@ -187,9 +187,9 @@
                                 <td>@PersianDate.Format(row.Date)</td>
                                 <td>@row.DocumentNumber</td>
                                 <td>@row.Description</td>
-                                <td>@(row.Incoming != 0 ? row.Incoming.ToString("N2") : "")</td>
-                                <td>@(row.Outgoing != 0 ? row.Outgoing.ToString("N2") : "")</td>
-                                <td>@row.Balance.ToString("N2")</td>
+                                <td>@(row.Incoming != 0 ? (Model.IsDecimalQuantity ? row.Incoming.ToString("0.###") : row.Incoming.ToString("0")) : "")</td>
+                                <td>@(row.Outgoing != 0 ? (Model.IsDecimalQuantity ? row.Outgoing.ToString("0.###") : row.Outgoing.ToString("0")) : "")</td>
+                                <td>@(Model.IsDecimalQuantity ? row.Balance.ToString("0.###") : row.Balance.ToString("0"))</td>
                             </tr>
                         }
                     </tbody>
@@ -246,7 +246,8 @@
                     description = r.Description,
                     incoming = r.Incoming,
                     outgoing = r.Outgoing,
-                    balance = r.Balance
+                    balance = r.Balance,
+                    isDecimalQuantity = Model.IsDecimalQuantity
                 }),
                 new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null }));
 
@@ -269,7 +270,7 @@
                 if (isNaN(x)) return n;
                 return toPersianDigits(x.toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 2
+                    maximumFractionDigits: @(Model.IsDecimalQuantity ? 3 : 0)
                 }));
             }
 
