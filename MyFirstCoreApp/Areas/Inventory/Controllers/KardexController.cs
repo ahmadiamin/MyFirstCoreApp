@@ -94,7 +94,8 @@ public class KardexController : Controller
                     x.Id,
                     x.Name,
                     x.Code,
-                    UnitName = x.Unit.Name
+                    UnitName = x.Unit.Name,
+                    x.IsDecimalQuantity
                 })
                 .FirstOrDefaultAsync();
 
@@ -132,6 +133,7 @@ public class KardexController : Controller
             model.ProductName = product.Name;
             model.ProductCode = product.Code;
             model.UnitName = product.UnitName;
+            model.IsDecimalQuantity = product.IsDecimalQuantity;
             model.WarehouseName = warehouse.Name;
 
             model.Rows = await _stockMovementService.GetKardexAsync(
