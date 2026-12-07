@@ -143,6 +143,10 @@ namespace MyFirstCoreApp.Controllers
                         Id = a.Id, Name = a.Name, Code = a.Code,
                         Balance = Math.Abs(balances.TryGetValue(a.Id, out var value) ? value : 0m),
                         BalanceSide = !balances.TryGetValue(a.Id, out var sideValue) || sideValue == 0m ? "تسویه" : sideValue > 0m ? "بدهکار" : "بستانکار",
+                        IsHealthy = !balances.TryGetValue(a.Id, out var healthValue) || healthValue == 0m ||
+                            (a.AccountType is AccountType.Bank or AccountType.Cash or AccountType.Receivable or AccountType.Expense or AccountType.Contra
+                                ? healthValue > 0m
+                                : healthValue < 0m),
                         IsVisible = userClaims.Any(c => c.Type == $"DashboardAccountBalance:{tenantId}:{a.Id}" && c.Value == "visible")
                     }).ToList();
                 }
@@ -493,8 +497,9 @@ namespace MyFirstCoreApp.Controllers
                     ((account.AccountType != AccountType.Income && account.AccountType != AccountType.Expense) || l.Transaction.Date >= fiscalStart))
                     .SumAsync(l => (decimal?)(l.Debit - l.Credit)) ?? 0m;
             }
-            var balanceSide = balance > 0m ? "بدهکار" : balance < 0m ? "بستانکار" : "تسویه";
-            return Json(new { success = true, visible, balance = visible ? Math.Abs(balance) : 0m, balanceSide });
+            var isDebitNature = account.AccountType is AccountType.Bank or AccountType.Cash or AccountType.Receivable or AccountType.Expense or AccountType.Contra;
+            var isHealthy = balance == 0m || (isDebitNature ? balance > 0m : balance < 0m);
+            return Json(new { success = true, visible, balance = visible ? Math.Abs(balance) : 0m, isHealthy });
         }
 
         [HttpGet]
