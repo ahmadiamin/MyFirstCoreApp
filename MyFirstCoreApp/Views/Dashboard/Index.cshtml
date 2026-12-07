@@ -125,8 +125,25 @@
 .dashboard-widget{min-width:0;margin-bottom:0!important}
 .dashboard-widget>.row{margin-left:-.5rem;margin-right:-.5rem}
 @@media(max-width:767.98px){.dashboard-widgets{grid-template-columns:minmax(0,1fr)}.dashboard-widget{grid-column:span 1!important}}
+.account-balance-list{display:flex;flex-direction:column;gap:.5rem}.account-balance-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem;border:1px solid rgba(127,127,127,.2);border-radius:.5rem;min-width:0}.account-balance-name{min-width:0;overflow-wrap:anywhere}.account-balance-toggle{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap;font-weight:700;text-decoration:none!important;padding:.25rem .4rem}.account-balance-value{font-variant-numeric:tabular-nums}
+@@media(max-width:575.98px){.account-balance-row{align-items:flex-start;flex-direction:column}.account-balance-toggle{align-self:flex-end}}
 </style>
 <div class="dashboard-widgets">
+@if (Model.ShowAccountBalances && WidgetEnabled("account-balances"))
+{
+    <div class="card dashboard-widget card-outline card-primary" style="order:@WidgetOrder("account-balances");grid-column:span @WidgetSpan("account-balances")">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap"><h3 class="card-title"><i class="@(WidgetIcon("account-balances", "fa-solid fa-building-columns"))"></i> @WidgetTitle("account-balances", "موجودی حساب‌های منتخب")</h3>
+            <a asp-area="Accounting" asp-controller="AccountBalances" asp-action="Index" class="btn btn-sm btn-outline-primary">گزارش موجودی حساب‌ها</a></div>
+        <div class="card-body">@Html.AntiForgeryToken()
+            @if (Model.AccountBalances.Count == 0) { <div class="text-muted text-center py-3">حسابی برای نمایش انتخاب نشده است. از بخش «تنظیم داشبورد» حساب‌ها را انتخاب کنید.</div> }
+            else { <div class="account-balance-list">@foreach (var account in Model.AccountBalances) {
+                <div class="account-balance-row"><div class="account-balance-name"><strong>@account.Name</strong> @if (!string.IsNullOrWhiteSpace(account.Code)) { <small class="text-muted mr-1">(@account.Code)</small> }</div>
+                    <button type="button" class="btn btn-link account-balance-toggle" data-account-id="@account.Id" data-visible="@account.IsVisible.ToString().ToLowerInvariant()" aria-label="نمایش یا مخفی کردن موجودی @account.Name">
+                        <span class="account-balance-value">@(account.IsVisible ? account.Balance.ToString("N0") : "********")</span><i class="fa @(account.IsVisible ? "fa-eye-slash" : "fa-eye") mr-2"></i><small>ریال</small></button>
+                </div> } </div> }
+        </div>
+    </div>
+}
 @if (Model.ShowBankFinancingSummary && WidgetEnabled("bank-financing-summary"))
 {
     <div class="card dashboard-widget card-outline card-info" style="order:@WidgetOrder("bank-financing-summary");grid-column:span @WidgetSpan("bank-financing-summary")" data-widget-size="@(Model.Widgets.TryGetValue("bank-financing-summary", out var bfWidget) ? bfWidget.Size : "md")">
@@ -842,6 +859,24 @@
 </div>
 
 @section Scripts {
+    <script>
+        (function () {
+            const list = document.querySelector('.account-balance-list'); if (!list) return;
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            list.addEventListener('click', async event => {
+                const button = event.target.closest('.account-balance-toggle'); if (!button) return;
+                const visible = button.dataset.visible !== 'true'; button.disabled = true;
+                try {
+                    const body = new URLSearchParams({ accountId: button.dataset.accountId, visible: String(visible), __RequestVerificationToken: token || '' });
+                    const response = await fetch('@Url.Action("SetAccountBalanceVisibility", "Dashboard")', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body });
+                    if (!response.ok) throw new Error(); const result = await response.json(); if (!result.success) throw new Error();
+                    button.dataset.visible = String(result.visible); button.querySelector('.account-balance-value').textContent = result.balance;
+                    button.querySelector('i').className = 'fa ' + (result.visible ? 'fa-eye-slash' : 'fa-eye') + ' mr-2';
+                } catch { if (window.toastr) toastr.error('تغییر وضعیت نمایش موجودی انجام نشد.'); }
+                finally { button.disabled = false; }
+            });
+        })();
+    </script>
     <script>
         (function () {
             if (!document.getElementById('monthlyObligationsGrid')) return;
