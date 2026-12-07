@@ -20,6 +20,7 @@ public static class DashboardWidgetSeeder
         new("balances-summary", "بدهکاران و بستانکاران", "fa-solid fa-scale-balanced", "Table", "md", "Report.Ledger", 70),
         new("monthly-flow", "جریان ماهانه", "fa-solid fa-chart-line", "Chart", "full", "Report.Ledger", 80),
         new("monthly-obligations", "تعهدات ماهانه", "fa-solid fa-calendar-days", "Table", "full", null, 90),
+        new("account-balances", "موجودی حساب‌های منتخب", "fa-solid fa-building-columns", "List", "md", "Report.Ledger", 95),
         new("accounting-counters", "شمارنده‌های حسابداری", "fa-solid fa-chart-column", "Kpi", "full", null, 100),
         new("system-stats", "آمار سیستم", "fa-solid fa-users-gear", "Kpi", "full", "User.View", 110)
     };
