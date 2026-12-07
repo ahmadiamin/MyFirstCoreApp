@@ -71,6 +71,7 @@ namespace MyFirstCoreApp.Models.ViewModels
         public decimal Balance { get; set; }
         public string BalanceSide { get; set; } = "تسویه";
         public bool IsVisible { get; set; }
+        public bool IsHealthy { get; set; }
     }
 
     public sealed class DashboardMonthlyObligationItem
