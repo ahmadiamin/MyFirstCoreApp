@@ -140,7 +140,9 @@ namespace MyFirstCoreApp.Controllers
                     var userClaims = currentUser == null ? new List<Claim>() : (await _userManager.GetClaimsAsync(currentUser)).ToList();
                     model.AccountBalances = accounts.OrderBy(a => selectedIds.IndexOf(a.Id)).Select(a => new DashboardAccountBalanceItem
                     {
-                        Id = a.Id, Name = a.Name, Code = a.Code, Balance = balances.TryGetValue(a.Id, out var value) ? value : 0m,
+                        Id = a.Id, Name = a.Name, Code = a.Code,
+                        Balance = Math.Abs(balances.TryGetValue(a.Id, out var value) ? value : 0m),
+                        BalanceSide = !balances.TryGetValue(a.Id, out var sideValue) || sideValue == 0m ? "تسویه" : sideValue > 0m ? "بدهکار" : "بستانکار",
                         IsVisible = userClaims.Any(c => c.Type == $"DashboardAccountBalance:{tenantId}:{a.Id}" && c.Value == "visible")
                     }).ToList();
                 }
@@ -491,7 +493,8 @@ namespace MyFirstCoreApp.Controllers
                     ((account.AccountType != AccountType.Income && account.AccountType != AccountType.Expense) || l.Transaction.Date >= fiscalStart))
                     .SumAsync(l => (decimal?)(l.Debit - l.Credit)) ?? 0m;
             }
-            return Json(new { success = true, visible, balance = visible ? balance.ToString("N0") : "********" });
+            var balanceSide = balance > 0m ? "بدهکار" : balance < 0m ? "بستانکار" : "تسویه";
+            return Json(new { success = true, visible, balance = visible ? Math.Abs(balance) : 0m, balanceSide });
         }
 
         [HttpGet]
