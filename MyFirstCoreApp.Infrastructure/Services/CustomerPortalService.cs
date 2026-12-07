@@ -217,6 +217,8 @@ public sealed class CustomerPortalService : ICustomerPortalService
             {
                 Description = x.Description ?? (x.Product.TenantId == access.TenantId && !x.Product.IsDeleted
                     ? x.Product.Name : "قلم فاکتور"),
+                IsDecimalQuantity = x.Product.TenantId == access.TenantId && !x.Product.IsDeleted &&
+                                    x.Product.IsDecimalQuantity,
                 Quantity = x.Quantity,
                 UnitPrice = x.UnitPrice,
                 LineTotal = x.LineTotal
