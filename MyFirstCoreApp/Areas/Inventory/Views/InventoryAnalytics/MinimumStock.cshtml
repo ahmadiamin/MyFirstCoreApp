@@ -92,9 +92,9 @@
                         <tr>
                             <td>@(row.ProductCode ?? "—")</td>
                             <td>@row.ProductName</td>
-                            <td>@row.CurrentStock.ToString("N3")</td>
-                            <td>@row.MinimumStock.ToString("N3")</td>
-                            <td>@row.Shortage.ToString("N3")</td>
+                            <td>@row.CurrentStock.ToString("0.###")</td>
+                            <td>@row.MinimumStock.ToString("0.###")</td>
+                            <td>@row.Shortage.ToString("0.###")</td>
                             <td>@row.UnitName</td>
                         </tr>
                     }
