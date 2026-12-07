@@ -54,7 +54,8 @@
                 <div class="form-group col-md-6">
                     <label asp-for="TargetQuantity"></label>
                     <input asp-for="TargetQuantity" class="form-control"
-                           type="number" min="0" step="any" required />
+                           type="number" min="0" step="@(Model.IsDecimalQuantity ? "0.001" : "1")"
+                           inputmode="@(Model.IsDecimalQuantity ? "decimal" : "numeric")" required />
                     <span asp-validation-for="TargetQuantity" class="text-danger"></span>
                 </div>
                 <div class="form-group col-md-6">
