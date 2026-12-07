@@ -32,4 +32,20 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $('#AccountCategoryId').select2({
+                dir: 'rtl',
+                placeholder: '-- انتخاب دسته --',
+                allowClear: true,
+                width: '100%',
+                language: 'fa'
+            });
+            $('#AccountType').select2({
+                dir: 'rtl',
+                width: '100%',
+                language: 'fa'
+            });
+        });
+    </script>
 }
