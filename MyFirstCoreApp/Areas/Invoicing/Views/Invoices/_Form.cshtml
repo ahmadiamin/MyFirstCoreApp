@@ -185,7 +185,8 @@
                                class="form-control persian-number quantity-input"
                                value="@Model.Items[i].Quantity"
                                step="@(Model.Items[i].IsDecimalQuantity ? "0.001" : "1")"
-                               inputmode="@(Model.Items[i].IsDecimalQuantity ? "decimal" : "numeric")" />
+                               inputmode="@(Model.Items[i].IsDecimalQuantity ? "decimal" : "numeric")"
+                               data-is-decimal-quantity="@Model.Items[i].IsDecimalQuantity.ToString().ToLowerInvariant()" />
                     </td>
                     <td data-label="قیمت واحد">
                         <input type="text" name="Items[@i].UnitPrice"
