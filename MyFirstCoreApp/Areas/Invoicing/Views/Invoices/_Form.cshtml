@@ -131,7 +131,8 @@
                              data-index="@i"
                              data-initial-id="@Model.Items[i].ProductId"
                              data-initial-name="@(Model.Items[i].ProductName ?? "")"
-                             data-initial-track-inventory="@(Model.Items[i].TrackInventory?.ToString().ToLowerInvariant() ?? "true")">
+                             data-initial-track-inventory="@(Model.Items[i].TrackInventory?.ToString().ToLowerInvariant() ?? "true")"
+                             data-initial-is-decimal-quantity="@Model.Items[i].IsDecimalQuantity.ToString().ToLowerInvariant()">
                         </div>
 
                         <div class="product-stock text-muted small mt-1"></div>
@@ -182,7 +183,9 @@
                     <td data-label="تعداد">
                         <input type="text" name="Items[@i].Quantity"
                                class="form-control persian-number quantity-input"
-                               value="@Model.Items[i].Quantity" />
+                               value="@Model.Items[i].Quantity"
+                               step="@(Model.Items[i].IsDecimalQuantity ? "0.001" : "1")"
+                               inputmode="@(Model.Items[i].IsDecimalQuantity ? "decimal" : "numeric")" />
                     </td>
                     <td data-label="قیمت واحد">
                         <input type="text" name="Items[@i].UnitPrice"
