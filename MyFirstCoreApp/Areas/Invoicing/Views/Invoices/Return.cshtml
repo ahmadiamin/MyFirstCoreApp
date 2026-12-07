@@ -121,8 +121,9 @@
                                            class="form-control form-control-sm return-quantity"
                                            min="0"
                                            max="@Model.Items[i].RemainingQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                           step="0.001"
-                                           inputmode="decimal"
+                                           step="@(Model.Items[i].IsDecimalQuantity ? "0.001" : "1")"
+                                           inputmode="@(Model.Items[i].IsDecimalQuantity ? "decimal" : "numeric")"
+                                           data-is-decimal-quantity="@Model.Items[i].IsDecimalQuantity.ToString().ToLowerInvariant()"
                                            dir="ltr"
                                            aria-label="مقدار برگشتی برای @Model.Items[i].ProductName" />
 
