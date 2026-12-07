@@ -470,6 +470,9 @@ public class StockMovementService : IStockMovementService
         var productById = products.ToDictionary(x => x.Id);
         foreach (var item in items)
         {
+            if (item.Quantity != decimal.Round(item.Quantity, 3))
+                throw new InvalidOperationException("مقدار گردش انبار حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
             if (!productById[item.ProductId].IsDecimalQuantity &&
                 item.Quantity != decimal.Truncate(item.Quantity))
             {
@@ -1047,6 +1050,9 @@ public class StockMovementService : IStockMovementService
 
                 if (targetQuantity < 0)
                     throw new InvalidOperationException("موجودی جدید نمی‌تواند منفی باشد.");
+
+                if (targetQuantity != decimal.Round(targetQuantity, 3))
+                    throw new InvalidOperationException("موجودی حداکثر می‌تواند سه رقم اعشار داشته باشد.");
 
                 if (date == default)
                     throw new InvalidOperationException("تاریخ اصلاح موجودی معتبر نیست.");
