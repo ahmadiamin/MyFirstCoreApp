@@ -65,7 +65,7 @@ public class StockBalanceService : IStockBalanceService
                 p.Id == productId &&
                 p.TenantId == tenantId &&
                 p.IsActive)
-            .Select(p => new { p.Id, p.Name, p.Code, UnitName = p.Unit.Name })
+            .Select(p => new { p.Id, p.Name, p.Code, p.IsDecimalQuantity, UnitName = p.Unit.Name })
             .FirstOrDefaultAsync();
 
         if (product == null)
@@ -137,7 +137,8 @@ public class StockBalanceService : IStockBalanceService
                 WarehouseName = w.Name,
                 Quantity =
                     incomingByWarehouse.GetValueOrDefault(w.Id, 0m)
-                    - outgoingByWarehouse.GetValueOrDefault(w.Id, 0m)
+                    - outgoingByWarehouse.GetValueOrDefault(w.Id, 0m),
+                IsDecimalQuantity = product.IsDecimalQuantity
             })
             .OrderBy(x => x.WarehouseName)
             .ToList();
@@ -207,7 +208,7 @@ public class StockBalanceService : IStockBalanceService
         var products = await _context.Products
             .AsNoTracking()
             .Where(p => p.TenantId == tenantId && p.IsActive && p.TrackInventory && productIds.Contains(p.Id))
-            .Select(p => new { p.Id, p.Name, p.Code, UnitName = p.Unit.Name })
+            .Select(p => new { p.Id, p.Name, p.Code, p.IsDecimalQuantity, UnitName = p.Unit.Name })
             .ToDictionaryAsync(p => p.Id);
 
         var warehouses = await _context.Warehouses
@@ -226,7 +227,8 @@ public class StockBalanceService : IStockBalanceService
                 UnitName = products[x.ProductId].UnitName,
                 WarehouseId = x.WarehouseId,
                 WarehouseName = warehouses[x.WarehouseId].Name,
-                Quantity = x.Quantity
+                Quantity = x.Quantity,
+                IsDecimalQuantity = products[x.ProductId].IsDecimalQuantity
             })
             .OrderBy(x => x.WarehouseName)
             .ThenBy(x => x.ProductName)
@@ -357,6 +359,7 @@ public class StockBalanceService : IStockBalanceService
                 product.Name,
                 product.Code,
                 UnitName = product.Unit.Name,
+                product.IsDecimalQuantity,
                 item.Quantity,
                 IsIncoming =
                     movement.DestinationWarehouseId == warehouseId,
@@ -373,7 +376,8 @@ public class StockBalanceService : IStockBalanceService
                 x.ProductId,
                 x.Name,
                 x.Code,
-                x.UnitName
+                x.UnitName,
+                x.IsDecimalQuantity
             })
             .Select(g => new StockBalanceDto
             {
@@ -381,6 +385,7 @@ public class StockBalanceService : IStockBalanceService
                 ProductName = g.Key.Name,
                 ProductCode = g.Key.Code,
                 UnitName = g.Key.UnitName,
+                IsDecimalQuantity = g.Key.IsDecimalQuantity,
                 WarehouseId = warehouseId,
                 WarehouseName = string.Empty,
                 Quantity =
