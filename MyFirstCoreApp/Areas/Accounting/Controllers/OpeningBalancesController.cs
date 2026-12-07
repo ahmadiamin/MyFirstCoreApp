@@ -66,8 +66,10 @@ public class OpeningBalancesController : Controller
 
         var existingLines = opening?.Lines
             .GroupBy(x => x.AccountId)
-            .ToDictionary(x => x.Key, x => new { Debit = x.Sum(y => y.Debit), Credit = x.Sum(y => y.Credit) })
-            ?? new Dictionary<int, dynamic>();
+            .ToDictionary(
+                x => x.Key,
+                x => (Debit: x.Sum(y => y.Debit), Credit: x.Sum(y => y.Credit)))
+            ?? new Dictionary<int, (decimal Debit, decimal Credit)>();
 
         model.Rows = await _context.Accounts
             .Where(x => x.TenantId == tenantId.Value
@@ -223,7 +225,9 @@ public class OpeningBalancesController : Controller
 
     private async Task RebuildRowsAsync(OpeningBalancesViewModel model, int tenantId)
     {
-        var values = (model.Rows ?? new()).ToDictionary(x => x.AccountId);
+        var values = (model.Rows ?? new())
+            .GroupBy(x => x.AccountId)
+            .ToDictionary(x => x.Key, x => x.First());
         model.Rows = await _context.Accounts
             .Where(x => x.TenantId == tenantId
                 && !(x.AccountType == AccountType.Capital && x.Name == OpeningAccountName))
