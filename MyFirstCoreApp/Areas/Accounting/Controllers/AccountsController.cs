@@ -313,7 +313,15 @@ public class AccountsController : Controller
         query = request.SortBy switch
         {
             "name" => request.SortDir == "asc" ? query.OrderBy(x => x.Name) : query.OrderByDescending(x => x.Name),
-            "currentBalance" => request.SortDir == "asc" ? query.OrderBy(x => x.CurrentBalance) : query.OrderByDescending(x => x.CurrentBalance),
+            "currentBalance" => request.SortDir == "asc"
+                ? query.OrderBy(x => _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0)
+                : query.OrderByDescending(x => _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0),
             _ => query.OrderBy(x => x.Name)
         };
 
