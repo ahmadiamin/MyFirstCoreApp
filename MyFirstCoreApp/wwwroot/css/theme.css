@@ -1168,3 +1168,37 @@ html[data-vira-theme="dark"][dir="rtl"] body .ms-ctn .ms-trigger .ms-trigger-ico
     border-top-color: #cbd5e1 !important;
 }
 
+/* Opening balances: mobile account cards inherit Bootstrap 4 table whites
+   unless every table layer is explicitly themed. */
+@media (max-width: 767.98px) {
+    html[data-vira-theme="dark"] body .opening-balances-table-wrap,
+    html[data-vira-theme="dark"] body .opening-balances-table,
+    html[data-vira-theme="dark"] body .opening-balances-table tbody {
+        color: #e5e7eb !important;
+        background-color: #111a24 !important;
+    }
+
+    html[data-vira-theme="dark"] body .opening-balances-table tbody tr,
+    html[data-vira-theme="dark"] body .opening-balances-table tbody td {
+        color: #e5e7eb !important;
+        background-color: #18212b !important;
+        border-color: #344252 !important;
+    }
+
+    html[data-vira-theme="dark"] body .opening-balances-table tbody td::before {
+        color: #aebdcb !important;
+    }
+
+    html[data-vira-theme="dark"] body .opening-balances-table .form-control,
+    html[data-vira-theme="dark"] body .opening-balances-table select.form-control {
+        color: #e5e7eb !important;
+        background-color: #111a24 !important;
+        border-color: #3a4a5b !important;
+    }
+
+    html[data-vira-theme="dark"] body .opening-balances-table .form-control option {
+        color: #e5e7eb;
+        background-color: #18212b;
+    }
+}
+
