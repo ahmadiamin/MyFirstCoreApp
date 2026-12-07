@@ -1400,6 +1400,7 @@ public class InvoiceService : IInvoiceService
 
                 var original = await _context.Invoices
                     .Include(x => x.Items)
+                        .ThenInclude(x => x.Product)
                     .FirstOrDefaultAsync(x =>
                         x.Id == request.OriginalInvoiceId &&
                         x.TenantId == tenantId);
