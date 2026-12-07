@@ -45,9 +45,6 @@ public class AccountFormViewModel
 
     // ---- مالی ----
 
-    [Display(Name = "مانده اولیه")]
-    public decimal CurrentBalance { get; set; }
-
     // ---- وضعیت ----
 
     [Display(Name = "حساب پیش‌فرض این نوع")]
