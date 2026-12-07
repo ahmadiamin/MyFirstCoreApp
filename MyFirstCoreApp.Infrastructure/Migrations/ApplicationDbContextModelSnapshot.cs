@@ -2154,9 +2154,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<DateTime?>("PasswordChangedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("DashboardVisibleAccountIdsJson")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
