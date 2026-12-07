@@ -1220,3 +1220,14 @@ html[data-vira-theme="dark"] .dashboard-card .progress {
     background-color: #263545 !important;
 }
 
+/* Monthly flow widget: use the same dark track shade requested for Bootstrap
+   progress bars. The theme script toggles .dark-mode on body. */
+body.dark-mode .progress,
+body.dark-mode .content-wrapper .progress,
+body.dark-mode .dashboard-card .progress,
+html[data-vira-theme="dark"] body .progress {
+    background-color: #394149 !important;
+    background-image: none !important;
+    border-color: #394149 !important;
+}
+
