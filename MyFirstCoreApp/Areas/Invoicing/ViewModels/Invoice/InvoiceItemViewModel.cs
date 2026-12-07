@@ -21,6 +21,7 @@ public class InvoiceItemViewModel
 
     /// <summary>null means a product has not been selected yet.</summary>
     public bool? TrackInventory { get; set; }
+    public bool IsDecimalQuantity { get; set; }
 
     // 🆕 برای MagicSuggest
     [Display(Name = "نام کالا")]
