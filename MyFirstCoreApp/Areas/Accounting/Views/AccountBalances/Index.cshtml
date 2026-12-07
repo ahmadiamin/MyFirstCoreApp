@@ -1,0 +1,165 @@
+@{
+    ViewData["Title"] = "گزارش موجودی حساب‌ها";
+    var asOf = (string)(ViewBag.AsOf ?? "");
+}
+
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-1">گزارش موجودی حساب‌ها</h4>
+            <div class="text-muted small">مانده حساب‌ها بر اساس اسناد قطعی تا تاریخ انتخاب‌شده</div>
+        </div>
+        <a asp-area="Accounting" asp-controller="Reports" asp-action="Ledger" class="btn btn-outline-secondary">
+            <i class="fa fa-book"></i> گزارش معین
+        </a>
+    </div>
+
+    <form method="get" class="card card-body mb-3">
+        <div class="row align-items-end">
+            <div class="col-md-4 col-lg-3">
+                <label for="asOf" class="form-label">تا تاریخ</label>
+                <input id="asOf" name="asOf" value="@asOf" class="form-control datepicker" autocomplete="off" />
+            </div>
+            <div class="col-md-3 mt-2 mt-md-0">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-search"></i> نمایش گزارش
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row mb-3">
+        <div class="col-md-4 mb-2">
+            <div class="card card-body py-2">
+                <small class="text-muted">جمع بدهکار</small>
+                <strong id="totalDebit" class="text-success">—</strong>
+            </div>
+        </div>
+        <div class="col-md-4 mb-2">
+            <div class="card card-body py-2">
+                <small class="text-muted">جمع بستانکار</small>
+                <strong id="totalCredit" class="text-danger">—</strong>
+            </div>
+        </div>
+        <div class="col-md-4 mb-2">
+            <div class="card card-body py-2">
+                <small class="text-muted">تعداد حساب‌ها</small>
+                <strong id="accountCount">—</strong>
+            </div>
+        </div>
+    </div>
+
+    <div id="accountBalancesGrid" class="ag-theme-alpine d-none d-md-block" style="width:100%;height:620px;"></div>
+    <div id="mobileAccountBalances" class="d-md-none"></div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            if ($.fn.persianDatepicker) {
+                $('.datepicker').persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValueType: 'persian',
+                    initialValue: false,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+            }
+
+            var rows = [];
+            var gridApi = null;
+            var dateValue = document.getElementById('asOf').value;
+
+            function money(value) {
+                return Number(value || 0).toLocaleString('fa-IR');
+            }
+
+            function mobile() {
+                return window.matchMedia('(max-width: 767.98px)').matches;
+            }
+
+            function renderMobile() {
+                var target = document.getElementById('mobileAccountBalances');
+                if (!rows.length) {
+                    target.innerHTML = '<div class="text-center text-muted py-4">حسابی برای نمایش وجود ندارد.</div>';
+                    return;
+                }
+
+                target.innerHTML = rows.map(function (r) {
+                    return '<div class="card mb-2"><div class="card-body py-3">' +
+                        '<div class="d-flex justify-content-between align-items-start"><strong>' + r.name + '</strong>' +
+                        '<span class="badge badge-light">' + r.accountTypeName + '</span></div>' +
+                        (r.code ? '<div class="small text-muted mt-1">کد: ' + r.code + '</div>' : '') +
+                        '<div class="small mt-2">بدهکار: <span class="text-success">' + money(r.totalDebit) + '</span></div>' +
+                        '<div class="small">بستانکار: <span class="text-danger">' + money(r.totalCredit) + '</span></div>' +
+                        '<div class="mt-2 font-weight-bold">مانده ' + r.balanceSide + ': ' + money(r.balance) + '</div>' +
+                        '<a class="btn btn-sm btn-outline-primary mt-2" href="/Accounting/Reports/Ledger?accountId=' + r.id + '&fromDate=1300/01/01&toDate=' + encodeURIComponent(dateValue) + '">مشاهده گردش حساب</a>' +
+                        '</div></div>';
+                }).join('');
+            }
+
+            function buildGrid() {
+                if (gridApi) return;
+                var options = {
+                    columnDefs: [
+                        { headerName: 'حساب', field: 'name', minWidth: 180, flex: 2 },
+                        { headerName: 'کد', field: 'code', minWidth: 90, width: 100 },
+                        { headerName: 'دسته', field: 'categoryName', minWidth: 120, flex: 1 },
+                        { headerName: 'نوع', field: 'accountTypeName', minWidth: 100, width: 110 },
+                        { headerName: 'جمع بدهکار', field: 'totalDebit', minWidth: 130, valueFormatter: p => money(p.value) },
+                        { headerName: 'جمع بستانکار', field: 'totalCredit', minWidth: 130, valueFormatter: p => money(p.value) },
+                        { headerName: 'مانده', field: 'balance', minWidth: 130, valueFormatter: p => money(p.value) },
+                        { headerName: 'ماهیت', field: 'balanceSide', minWidth: 90, width: 100 },
+                        { headerName: '', field: 'id', width: 115, sortable: false, cellRenderer: p =>
+                            '<a class="btn btn-xs btn-outline-primary" href="/Accounting/Reports/Ledger?accountId=' + p.value + '&fromDate=1300/01/01&toDate=' + encodeURIComponent(dateValue) + '">گردش حساب</a>' }
+                    ],
+                    defaultColDef: { sortable: true, resizable: true, filter: true, cellStyle: { textAlign: 'right' } },
+                    rowData: rows,
+                    enableRtl: true,
+                    animateRows: true,
+                    pagination: true,
+                    paginationPageSize: 25,
+                    paginationPageSizeSelector: [10, 25, 50, 100],
+                    localeText: {
+                        noRowsToShow: 'حسابی یافت نشد',
+                        page: 'صفحه', to: 'تا', of: 'از', next: 'بعدی', last: 'آخر',
+                        first: 'اول', previous: 'قبلی', loadingOoo: 'در حال بارگذاری...'
+                    }
+                };
+                gridApi = AgGridHelper.createPersistent(document.getElementById('accountBalancesGrid'), options);
+            }
+
+            fetch('/Accounting/AccountBalances/GetData?asOf=' + encodeURIComponent(dateValue))
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) throw new Error(data.message || 'خطا در دریافت گزارش');
+                    rows = data.rows || [];
+                    document.getElementById('totalDebit').textContent = money(data.totalDebit);
+                    document.getElementById('totalCredit').textContent = money(data.totalCredit);
+                    document.getElementById('accountCount').textContent = money(data.count);
+                    if (mobile()) renderMobile();
+                    else buildGrid();
+                    if (gridApi) gridApi.setGridOption('rowData', rows);
+                })
+                .catch(err => {
+                    document.getElementById('mobileAccountBalances').innerHTML =
+                        '<div class="alert alert-danger">' + err.message + '</div>';
+                });
+
+            var media = window.matchMedia('(max-width: 767.98px)');
+            media.addEventListener('change', function () {
+                if (mobile()) {
+                    document.getElementById('accountBalancesGrid').classList.add('d-none');
+                    document.getElementById('mobileAccountBalances').classList.remove('d-md-none');
+                    renderMobile();
+                } else {
+                    document.getElementById('accountBalancesGrid').classList.remove('d-none');
+                    document.getElementById('mobileAccountBalances').classList.add('d-md-none');
+                    buildGrid();
+                }
+            });
+        });
+    </script>
+}
