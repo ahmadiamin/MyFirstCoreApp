@@ -19,6 +19,8 @@ public class KardexReportViewModel
 
     public string? UnitName { get; set; }
 
+    public bool IsDecimalQuantity { get; set; }
+
     public string? WarehouseName { get; set; }
 
     public List<SelectListItem> ProductOptions { get; set; } = new();
