@@ -1059,3 +1059,16 @@ html[data-vira-theme="dark"] body .ag-picker-field-wrapper .ag-picker-field-icon
     }
 }
 
+@media (max-width: 768px) {
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-left: 48px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        left: 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        margin: 0;
+    }
+}
