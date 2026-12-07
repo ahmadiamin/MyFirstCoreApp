@@ -11,6 +11,7 @@ public sealed class StockTransferViewModel
     public List<StockTransferItemViewModel> Items { get; set; } = [new()];
     public List<SelectListItem> Warehouses { get; set; } = [];
     public List<SelectListItem> Products { get; set; } = [];
+    public List<int> DecimalProductIds { get; set; } = [];
 }
 
 public sealed class StockTransferItemViewModel
