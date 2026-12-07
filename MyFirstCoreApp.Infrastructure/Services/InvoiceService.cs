@@ -913,6 +913,10 @@ public class InvoiceService : IInvoiceService
         {
             var productId = item.ProductId;
             var trackInventory = productId <= 0 || existingProducts[productId].TrackInventory;
+            var allowsDecimalQuantity = productId > 0 && existingProducts[productId].IsDecimalQuantity;
+
+            if (!allowsDecimalQuantity && item.Quantity != decimal.Truncate(item.Quantity))
+                throw new InvalidOperationException($"برای کالای «{(productId > 0 ? existingProducts[productId].Name : item.NewProductName)}» فقط تعداد صحیح مجاز است.");
 
             if (productId <= 0)
             {
