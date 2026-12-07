@@ -149,6 +149,16 @@
     </div>
     <div class="col-md-6">
         <div class="form-group">
+            <label>مقدار کالا</label>
+            <div class="custom-control custom-checkbox mt-2">
+                <input asp-for="IsDecimalQuantity" class="custom-control-input" id="IsDecimalQuantity" />
+                <label asp-for="IsDecimalQuantity" class="custom-control-label" for="IsDecimalQuantity">این کالا مقدار اعشاری دارد (حداکثر ۳ رقم اعشار)</label>
+            </div>
+            <small class="form-text text-muted">برای کالاهای عادی، فقط تعداد صحیح قابل ثبت است.</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group">
             <label>فروش</label>
             <div class="custom-control custom-checkbox mt-2">
                 <input asp-for="IsSaleable" class="custom-control-input" id="IsSaleable" />
