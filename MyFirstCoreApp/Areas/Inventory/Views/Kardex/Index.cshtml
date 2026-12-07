@@ -268,7 +268,7 @@
                 var x = Number(n);
                 if (isNaN(x)) return n;
                 return toPersianDigits(x.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
+                    minimumFractionDigits: 0,
                     maximumFractionDigits: 2
                 }));
             }
