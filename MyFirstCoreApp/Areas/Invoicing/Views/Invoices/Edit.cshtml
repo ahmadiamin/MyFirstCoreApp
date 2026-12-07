@@ -196,6 +196,7 @@
                                 unitName: p.unitName,
                                 taxRate: p.taxRate,
                                 trackInventory: p.trackInventory,
+                                isDecimalQuantity: p.isDecimalQuantity === true,
                                 stock: p.stock
                             };
                         });
@@ -264,6 +265,11 @@
 
                                 if (selection && selection.length > 0) {
                                     var item = selection[0];
+
+                                    var $quantityInput = $row.find('.quantity-input');
+                                    var allowsDecimalQuantity = item.isDecimalQuantity === true;
+                                    $quantityInput.attr('step', allowsDecimalQuantity ? '0.001' : '1')
+                                        .attr('inputmode', allowsDecimalQuantity ? 'decimal' : 'numeric');
 
                                     var productName = getProductName(item);
 
@@ -361,7 +367,8 @@
                                         initialProduct || {
                                             id: initialId,
                                             name: initialName,
-                                            trackInventory: tracksInventory
+                                            trackInventory: tracksInventory,
+                                            isDecimalQuantity: $container.data('initial-is-decimal-quantity') === true || $container.data('initial-is-decimal-quantity') === 'true'
                                         }
                                     ]);
                                 } finally {
@@ -667,7 +674,7 @@
                 <td data-label="تعداد">
                     <input type="text" name="Items[${newIndex}].Quantity"
                            class="form-control persian-number quantity-input" value="۱"
-                           inputmode="decimal" />
+                           step="1" inputmode="numeric" />
                 </td>
                 <td data-label="قیمت واحد">
                     <input type="text" name="Items[${newIndex}].UnitPrice"
