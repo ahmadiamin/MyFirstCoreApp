@@ -1557,6 +1557,7 @@ public class InvoiceService : IInvoiceService
 
         var original = await _context.Invoices
             .Include(x => x.Items)
+                .ThenInclude(x => x.Product)
             .FirstOrDefaultAsync(x =>
                 x.Id == returnInvoice.ReferenceInvoiceId.Value &&
                 x.TenantId == tenantId);
@@ -1602,6 +1603,17 @@ public class InvoiceService : IInvoiceService
             if (item.ProductId != originalItem.ProductId)
                 throw new InvalidOperationException(
                     "کالای ردیف برگشت با کالای ردیف اصلی مطابقت ندارد.");
+
+            if (item.Quantity != decimal.Round(item.Quantity, 3))
+                throw new InvalidOperationException(
+                    "مقدار برگشتی حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
+            if (originalItem.Product?.IsDecimalQuantity != true &&
+                item.Quantity != decimal.Truncate(item.Quantity))
+            {
+                throw new InvalidOperationException(
+                    $"برای کالای «{originalItem.Product?.Name ?? originalItem.ProductId.ToString()}» فقط مقدار صحیح مجاز است.");
+            }
 
             returnedQuantities.TryGetValue(
                 originalItem.Id,
