@@ -99,25 +99,11 @@
 <hr />
 
 <h5 class="mb-3">
-    <i class="fa fa-money"></i>
-    اطلاعات مالی
+    <i class="fa fa-toggle-on"></i>
+    وضعیت حساب
 </h5>
 
 <div class="row">
-
-    <!-- مانده اولیه (با جداکننده سه‌رقمی) -->
-    <div class="col-md-6">
-        <div class="form-group">
-            <label asp-for="CurrentBalance"></label>
-            <input type="text"
-                   id="CurrentBalance_Display"
-                   class="form-control ltr persian-number persian-number-comma"
-                   data-target="CurrentBalance_Hidden"
-                   value="@Model.CurrentBalance" />
-            <input asp-for="CurrentBalance" type="hidden" id="CurrentBalance_Hidden" />
-            <span asp-validation-for="CurrentBalance" class="text-danger"></span>
-        </div>
-    </div>
 
     <div class="col-md-6">
         <div class="form-group">

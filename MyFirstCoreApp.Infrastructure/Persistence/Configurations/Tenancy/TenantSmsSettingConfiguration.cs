@@ -17,6 +17,9 @@ public sealed class TenantSmsSettingConfiguration : IEntityTypeConfiguration<Ten
         builder.Property(x => x.ChequeReminderMobile).HasMaxLength(30);
         builder.HasIndex(x => x.TenantId).IsUnique();
         builder.Property(x => x.ChequeReminderPatternCode).HasMaxLength(100);
+        builder.Property(x => x.InstallmentReminderTime).HasDefaultValue(new TimeOnly(9, 0));
+        builder.Property(x => x.InstallmentReminderMobile).HasMaxLength(30);
+        builder.Property(x => x.InstallmentReminderPatternCode).HasMaxLength(100);
 
         builder.HasOne(x => x.Tenant)
             .WithMany()

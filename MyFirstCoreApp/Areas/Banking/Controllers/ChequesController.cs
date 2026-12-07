@@ -177,10 +177,13 @@ public class ChequesController : Controller
     // ============================================
 
     [Authorize(Policy = "Cheque.Create")]
-    public async Task<IActionResult> Create(ChequeDirection direction = ChequeDirection.Received)
+    public async Task<IActionResult> Create(
+        ChequeDirection direction = ChequeDirection.Received, int? invoiceId = null)
     {
-        var today = _timeProvider.Today();
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
 
+        var today = _timeProvider.Today();
         var model = new ChequeFormViewModel
         {
             Direction = direction,
@@ -190,6 +193,33 @@ public class ChequesController : Controller
             BankAccountOptions = await GetBankAccountOptionsAsync(),
             InvoiceOptions = await GetInvoiceOptionsAsync(direction)
         };
+
+        if (invoiceId.HasValue)
+        {
+            var invoice = await _context.Invoices
+                .AsNoTracking()
+                .FirstOrDefaultAsync(i => i.Id == invoiceId.Value && i.TenantId == tenantId.Value);
+
+            var expectedType = direction == ChequeDirection.Received
+                ? InvoiceType.Sale
+                : InvoiceType.Purchase;
+
+            if (invoice == null || invoice.Status != InvoiceStatus.Posted ||
+                invoice.InvoiceType != expectedType)
+                return NotFound();
+
+            var remaining = InvoiceBalance.Remaining(invoice);
+            if (remaining <= 0)
+            {
+                TempData["Error"] = "این فاکتور مانده قابل پرداخت با چک ندارد.";
+                return RedirectToAction("Details", "Invoices",
+                    new { area = "Invoicing", id = invoice.Id });
+            }
+
+            model.InvoiceId = invoice.Id;
+            model.ContactId = invoice.ContactId;
+            model.Amount = remaining;
+        }
 
         return View(model);
     }
@@ -215,6 +245,12 @@ public class ChequesController : Controller
             var cheque = await _chequeService.CreateAsync(request, tenantId.Value);
 
             TempData["Success"] = $"چک شماره {cheque.ChequeNumber} با موفقیت ثبت شد.";
+            if (cheque.InvoiceId.HasValue)
+            {
+                return RedirectToAction("Details", "Invoices",
+                    new { area = "Invoicing", id = cheque.InvoiceId.Value });
+            }
+
             return RedirectToAction(nameof(Index), new { direction = (int)cheque.Direction });
         }
         catch (InvalidOperationException ex)

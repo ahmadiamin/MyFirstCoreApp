@@ -31,6 +31,7 @@ public class InvoiceService : IInvoiceService
     private readonly ITransactionService _transactionService;
     private readonly ISystemAccountService _systemAccounts;
     private readonly ICurrentUser _currentUser;
+    private readonly IProductCodeGenerator _productCodeGenerator;
     private readonly TimeProvider _timeProvider;
     public InvoiceService(
         IStockMovementService stockMovementService,
@@ -38,15 +39,17 @@ public class InvoiceService : IInvoiceService
         ITransactionService transactionService,
         ISystemAccountService systemAccounts,
         ICurrentUser currentUser,
-        TimeProvider timeProvider)
-    {
-        _stockMovementService = stockMovementService;
-        _context = context;
-        _transactionService = transactionService;
-        _systemAccounts = systemAccounts;
-        _currentUser = currentUser;
-        _timeProvider = timeProvider;
-    }
+        TimeProvider timeProvider,
+        IProductCodeGenerator productCodeGenerator)
+        {
+            _stockMovementService = stockMovementService;
+            _context = context;
+            _transactionService = transactionService;
+            _systemAccounts = systemAccounts;
+            _currentUser = currentUser;
+            _timeProvider = timeProvider;
+            _productCodeGenerator = productCodeGenerator;
+        }
 
     // ============================================
     // شماره‌گذاری
@@ -69,11 +72,14 @@ public class InvoiceService : IInvoiceService
 
     public Task<Invoice> CreateAsync(InvoiceRequest request, int tenantId)
     {
-        return _context.ExecuteInTransactionAsync(async () =>
+        return _context.ExecuteInTransactionAsync(IsolationLevel.Serializable, async () =>
         {
             ValidateRequest(request);
+            await ValidateProjectAssignmentsAsync(request, tenantId);
 
             var contactId = await ResolveContactAsync(request, tenantId);
+            var supplierInvoiceNumber = NormalizeSupplierInvoiceNumber(request);
+            await EnsureSupplierInvoiceNumberAvailableAsync(tenantId, contactId, supplierInvoiceNumber);
             var items = await BuildItemsAsync(request, tenantId);
 
             var invoice = new Invoice
@@ -84,6 +90,8 @@ public class InvoiceService : IInvoiceService
                 InvoiceType = request.InvoiceType,
                 DueDate = EffectiveDueDate(request),
                 ContactId = contactId,
+                ProjectId = request.ProjectId,
+                SupplierInvoiceNumber = supplierInvoiceNumber,
                 Status = InvoiceStatus.Draft,
                 Description = request.Description?.Trim(),
                 Items = items,
@@ -102,10 +110,17 @@ public class InvoiceService : IInvoiceService
     // ============================================
 
     public Task UpdateAsync(InvoiceRequest request, int tenantId)
+        => UpdateCoreAsync(request, tenantId, allowReturn: false);
+
+    public Task UpdateReturnAsync(InvoiceRequest request, int tenantId)
+        => UpdateCoreAsync(request, tenantId, allowReturn: true);
+
+    private Task UpdateCoreAsync(InvoiceRequest request, int tenantId, bool allowReturn)
     {
         return _context.ExecuteInTransactionAsync(async () =>
         {
-            ValidateRequest(request);
+            ValidateRequest(request, allowReturn);
+            await ValidateProjectAssignmentsAsync(request, tenantId);
 
             var invoice = await GetInvoiceWithItemsAsync(request.Id, tenantId);
 
@@ -115,27 +130,88 @@ public class InvoiceService : IInvoiceService
             if (invoice.Status != InvoiceStatus.Draft && invoice.Status != InvoiceStatus.Revised)
                 throw new InvalidOperationException("فقط فاکتور پیش‌نویس یا پیش‌فاکتور اصلاح‌شده قابل ویرایش است.");
 
-            // شماره‌گذاری برای هر نوع جداست؛ تغییر نوع، شماره را تکراری می‌کرد
             if (invoice.InvoiceType != request.InvoiceType)
                 throw new InvalidOperationException("نوع فاکتور بعد از ثبت قابل تغییر نیست.");
 
+            if (allowReturn)
+            {
+                if (invoice.InvoiceType != InvoiceType.PurchaseReturn ||
+                    !invoice.ReferenceInvoiceId.HasValue)
+                    throw new InvalidOperationException("فاکتور برگشت از خرید مرجع معتبری ندارد.");
+
+                var originalInvoice = await _context.Invoices
+                    .Include(x => x.Items)
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == invoice.ReferenceInvoiceId.Value &&
+                        x.TenantId == tenantId &&
+                        x.InvoiceType == InvoiceType.Purchase &&
+                        x.Status == InvoiceStatus.Posted);
+
+                if (originalInvoice == null)
+                    throw new InvalidOperationException("فاکتور خرید مرجع معتبر نیست یا قطعی نیست.");
+
+                var originalItemsById = originalInvoice.Items.ToDictionary(x => x.Id);
+
+                foreach (var requestedItem in request.Items)
+                {
+                    InvoiceItem? originalItem = null;
+
+                    if (requestedItem.OriginalInvoiceItemId > 0 &&
+                        originalItemsById.TryGetValue(
+                            requestedItem.OriginalInvoiceItemId,
+                            out var linkedItem) &&
+                        linkedItem.ProductId == requestedItem.ProductId)
+                    {
+                        originalItem = linkedItem;
+                    }
+                    else if (requestedItem.ProductId > 0)
+                    {
+                        // برای ردیف‌هایی که در فرم دوباره اضافه شده‌اند یا کالایشان تغییر کرده، شناسه از روی کالای یکتای فاکتور اصلی بازیابی می‌شود.
+                        var matchingItems = originalInvoice.Items
+                            .Where(x => x.ProductId == requestedItem.ProductId)
+                            .Take(2)
+                            .ToList();
+
+                        if (matchingItems.Count == 1)
+                            originalItem = matchingItems[0];
+                    }
+
+                    if (originalItem == null ||
+                        originalItem.ProductId != requestedItem.ProductId)
+                    {
+                        throw new InvalidOperationException(
+                            "یکی از اقلام ویرایش‌شده به ردیف متناظر فاکتور خرید اصلی متصل نیست.");
+                    }
+
+                    requestedItem.OriginalInvoiceItemId = originalItem.Id;
+                }
+            }
+            else if (invoice.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
+            {
+                throw new InvalidOperationException("برای ویرایش فاکتور برگشت باید از مسیر اختصاصی ویرایش برگشت استفاده کنید.");
+            }
+
             var contactId = await ResolveContactAsync(request, tenantId);
-            var newItems = await BuildItemsAsync(request, tenantId);
+            var supplierInvoiceNumber = NormalizeSupplierInvoiceNumber(request);
+            await EnsureSupplierInvoiceNumberAvailableAsync(tenantId, contactId, supplierInvoiceNumber, invoice.Id);
+            var previouslySelectedProducts = invoice.Items.Select(x => x.ProductId).ToHashSet();
+            var newItems = await BuildItemsAsync(request, tenantId, previouslySelectedProducts);
 
             invoice.Date = request.Date;
             invoice.ContactId = contactId;
+            invoice.ProjectId = request.ProjectId;
+            invoice.SupplierInvoiceNumber = supplierInvoiceNumber;
             invoice.Description = request.Description?.Trim();
             invoice.DueDate = EffectiveDueDate(request);
 
-            // اقلام قدیمی حذف نرم (Interceptor)، اقلام جدید اضافه
             _context.InvoiceItems.RemoveRange(invoice.Items.ToList());
             foreach (var item in newItems)
                 invoice.Items.Add(item);
 
-            // جمع‌ها فقط از روی اقلام جدید (Items هنوز اقلام در حال حذف را هم دارد)
             InvoiceCalculator.Calculate(invoice, newItems);
 
-            AddHistory(invoice, invoice.Status, invoice.Status, "ویرایش فاکتور");
+            AddHistory(invoice, invoice.Status, invoice.Status,
+                allowReturn ? "ویرایش فاکتور برگشت از خرید" : "ویرایش فاکتور");
             await _context.SaveChangesAsync();
         });
     }
@@ -220,6 +296,11 @@ public class InvoiceService : IInvoiceService
                 invoice.TransactionId = transaction.Id;
                 invoice.Status = InvoiceStatus.Posted;
 
+                // برگشت خرید هنگام قطعی‌شدن، ابتدا به فاکتور خرید مرجع خودش تخصیص می‌یابد.
+                // مبلغ مازاد به‌عنوان اعتبار آزاد باقی می‌ماند.
+                if (invoice.InvoiceType == InvoiceType.PurchaseReturn)
+                    await AllocatePurchaseReturnToOriginalAsync(invoice, tenantId);
+
                 AddHistory(invoice, InvoiceStatus.Draft, InvoiceStatus.Posted, "قطعی شد");
 
                 await _stockMovementService.CreateFromInvoiceAsync(invoice.Id, tenantId);
@@ -244,6 +325,62 @@ public class InvoiceService : IInvoiceService
             if (invoice.SettlementDiscount > 0)
                 throw new InvalidOperationException(
                     "این فاکتور با تخفیف تسویه شده و قابل برگشت نیست.");
+            // تخصیص خودکار برگشت خرید به فاکتور مرجع، همراه با برگشت سند آزاد می‌شود.
+            // تخصیص‌های دستی به فاکتورهای دیگر همچنان باید پیش از برگشت لغو شوند.
+            if (invoice.InvoiceType == InvoiceType.PurchaseReturn &&
+                invoice.ReferenceInvoiceId.HasValue)
+            {
+                var originalAllocations = await _context.InvoiceCreditAllocations
+                    .Include(a => a.TargetInvoice)
+                    .Where(a =>
+                        a.TenantId == tenantId &&
+                        a.CreditInvoiceId == invoice.Id &&
+                        a.TargetInvoiceId == invoice.ReferenceInvoiceId.Value)
+                    .ToListAsync();
+
+                foreach (var allocation in originalAllocations)
+                {
+                    if (allocation.TargetInvoice.AppliedCreditAmount < allocation.Amount)
+                        throw new InvalidOperationException(
+                            "مبلغ اعتبار تخصیص‌یافته با اطلاعات فاکتور اصلی مغایرت دارد.");
+
+                    allocation.TargetInvoice.AppliedCreditAmount -= allocation.Amount;
+                    allocation.IsDeleted = true;
+                    allocation.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
+                    allocation.DeletedBy = _currentUser.UserId;
+                }
+            }
+
+            // جلوگیری از برگشت فاکتور منبع اعتباری که اعتبار آن در فاکتورهای دیگر مصرف شده است.
+            var hasIssuedAllocations = await _context.InvoiceCreditAllocations
+                .AnyAsync(a =>
+                    a.TenantId == tenantId &&
+                    a.CreditInvoiceId == invoice.Id &&
+                    // تخصیص فاکتور مرجع همین‌جا در حال آزادسازی است؛
+                    // تخصیص‌های سایر فاکتورها همچنان مانع برگشت هستند.
+                    (invoice.InvoiceType != InvoiceType.PurchaseReturn ||
+                     !invoice.ReferenceInvoiceId.HasValue ||
+                     a.TargetInvoiceId != invoice.ReferenceInvoiceId.Value));
+
+            if (hasIssuedAllocations)
+            {
+                throw new InvalidOperationException(
+                    "از اعتبار این فاکتور برگشت خرید برای تسویه فاکتورهای دیگر استفاده شده است. " +
+                    "ابتدا تخصیص‌های اعتبار را لغو کنید.");
+            }
+
+            // جلوگیری از برگشت فاکتور مقصدی که اعتبار به آن تخصیص یافته است.
+            var hasReceivedAllocations = await _context.InvoiceCreditAllocations
+                .AnyAsync(a =>
+                    a.TenantId == tenantId &&
+                    a.TargetInvoiceId == invoice.Id);
+
+            if (hasReceivedAllocations)
+            {
+                throw new InvalidOperationException(
+                    "به این فاکتور اعتبار برگشت خرید تخصیص یافته است. " +
+                    "ابتدا تخصیص‌های اعتبار را لغو کنید.");
+            }
 
             // جلوگیری از برگشت فاکتور اصلی در صورت وجود برگشت قطعی
             if (invoice.InvoiceType is InvoiceType.Sale or InvoiceType.Purchase)
@@ -463,6 +600,11 @@ public class InvoiceService : IInvoiceService
                 throw new InvalidOperationException(
                     "فقط پیش‌فاکتور تایید شده قابل تبدیل به فاکتور است. ابتدا آن را تایید کنید.");
 
+            var preInvoiceProductIds = preInvoice.Items.Select(x => x.ProductId).Distinct().ToList();
+            if (await _context.Products.AnyAsync(p =>
+                    p.TenantId == tenantId && preInvoiceProductIds.Contains(p.Id) && !p.IsSaleable))
+                throw new InvalidOperationException("یکی از اقلام این پیش‌فاکتور دیگر برای فروش مجاز نیست.");
+
             // مبلغ‌ها عیناً کپی می‌شوند (همان مبلغی که مشتری تایید کرده)؛ مبلغ تخفیف و مالیات
             // هر قلم هم کپی می‌شود (قبلاً کپی نمی‌شد و در فاکتور صفر می‌ماند)
             var saleInvoice = new Invoice
@@ -472,6 +614,7 @@ public class InvoiceService : IInvoiceService
                 Date = _timeProvider.Today(),
                 InvoiceType = InvoiceType.Sale,
                 ContactId = preInvoice.ContactId,
+                ProjectId = preInvoice.ProjectId,
                 Status = InvoiceStatus.Draft,
                 Description = preInvoice.Description,
                 ReferenceInvoiceId = preInvoice.Id,
@@ -484,6 +627,7 @@ public class InvoiceService : IInvoiceService
                     TenantId = tenantId,
                     ProductId = i.ProductId,
                     WarehouseId = i.WarehouseId,
+                    ProjectId = i.ProjectId,
                     Description = i.Description,
                     Quantity = i.Quantity,
                     UnitPrice = i.UnitPrice,
@@ -558,7 +702,33 @@ public class InvoiceService : IInvoiceService
     // اعتبارسنجی درخواست
     // ============================================
 
-    private static void ValidateRequest(InvoiceRequest request)
+    private static string? NormalizeSupplierInvoiceNumber(InvoiceRequest request)
+    {
+        if (request.InvoiceType != InvoiceType.Purchase)
+            return null;
+
+        var value = request.SupplierInvoiceNumber?.Trim();
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private async Task EnsureSupplierInvoiceNumberAvailableAsync(
+        int tenantId, int contactId, string? supplierInvoiceNumber, int? excludedInvoiceId = null)
+    {
+        if (string.IsNullOrWhiteSpace(supplierInvoiceNumber))
+            return;
+
+        var exists = await _context.Invoices.AnyAsync(x =>
+            x.TenantId == tenantId &&
+            x.InvoiceType == InvoiceType.Purchase &&
+            x.ContactId == contactId &&
+            x.SupplierInvoiceNumber == supplierInvoiceNumber &&
+            (!excludedInvoiceId.HasValue || x.Id != excludedInvoiceId.Value));
+
+        if (exists)
+            throw new InvalidOperationException("این شماره فاکتور قبلاً برای همین فروشنده در فاکتورهای خرید ثبت شده است.");
+    }
+
+    private static void ValidateRequest(InvoiceRequest request, bool allowReturn = false)
     {
         if (request.Date == default)
             throw new InvalidOperationException("تاریخ فاکتور الزامی است.");
@@ -566,7 +736,7 @@ public class InvoiceService : IInvoiceService
         if (!Enum.IsDefined(request.InvoiceType))
             throw new InvalidOperationException("نوع فاکتور نامعتبر است.");
 
-        if (request.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
+        if (!allowReturn && request.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
         {
             throw new InvalidOperationException(
                 "برای ایجاد فاکتور برگشت باید از متد CreateReturnAsync استفاده کنید.");
@@ -583,6 +753,12 @@ public class InvoiceService : IInvoiceService
 
         if (!(request.ContactId is > 0) && string.IsNullOrWhiteSpace(request.NewContactName))
             throw new InvalidOperationException("لطفاً طرف حساب را انتخاب کنید.");
+
+        if (request.SupplierInvoiceNumber?.Trim().Length > 100)
+            throw new InvalidOperationException("شماره فاکتور فروشنده حداکثر ۱۰۰ کاراکتر است.");
+
+        if (request.InvoiceType != InvoiceType.Purchase && !string.IsNullOrWhiteSpace(request.SupplierInvoiceNumber))
+            throw new InvalidOperationException("شماره فاکتور فروشنده فقط برای فاکتور خرید قابل ثبت است.");
 
         if (request.Items.Count == 0)
             throw new InvalidOperationException("حداقل یک قلم با کالا و تعداد لازم است.");
@@ -625,6 +801,32 @@ public class InvoiceService : IInvoiceService
             throw new InvalidOperationException("کالاهای جدید تکراری در فاکتور وجود دارد.");
     }
 
+    private async Task ValidateProjectAssignmentsAsync(
+        InvoiceRequest request,
+        int tenantId)
+    {
+        var projectIds = request.Items
+            .Select(x => x.ProjectId)
+            .Append(request.ProjectId)
+            .Where(x => x.HasValue)
+            .Select(x => x!.Value)
+            .Distinct()
+            .ToList();
+
+        if (projectIds.Any(x => x <= 0))
+            throw new InvalidOperationException("پروژهٔ انتخاب‌شده معتبر نیست.");
+
+        if (projectIds.Count == 0)
+            return;
+
+        var validProjectCount = await _context.Projects
+            .CountAsync(x => x.TenantId == tenantId && projectIds.Contains(x.Id));
+
+        if (validProjectCount != projectIds.Count)
+            throw new InvalidOperationException(
+                "یکی از پروژه‌های انتخاب‌شده وجود ندارد یا متعلق به شرکت جاری نیست.");
+    }
+
     // ============================================
     // طرف حساب و کالا (شامل ساخت سریع)
     // ============================================
@@ -660,7 +862,10 @@ public class InvoiceService : IInvoiceService
         return contact.Id;
     }
 
-    private async Task<List<InvoiceItem>> BuildItemsAsync(InvoiceRequest request, int tenantId)
+    private async Task<List<InvoiceItem>> BuildItemsAsync(
+        InvoiceRequest request,
+        int tenantId,
+        IReadOnlySet<int>? previouslySelectedProducts = null)
     {
         var existingIds = request.Items
             .Where(i => i.ProductId > 0)
@@ -679,6 +884,10 @@ public class InvoiceService : IInvoiceService
 
             existingProducts = products.ToDictionary(p => p.Id);
         }
+
+        if (request.InvoiceType is InvoiceType.Sale or InvoiceType.PreInvoice &&
+            existingProducts.Values.Any(p => !p.IsSaleable && !(previouslySelectedProducts?.Contains(p.Id) ?? false)))
+            throw new InvalidOperationException("یکی از اقلام انتخاب‌شده برای فروش مجاز نیست.");
 
         var warehouseIds = request.Items
             .Where(i => i.WarehouseId.HasValue &&
@@ -713,11 +922,14 @@ public class InvoiceService : IInvoiceService
                 {
                     TenantId = tenantId,
                     Name = item.NewProductName!.Trim(),
+                    Code = await _productCodeGenerator.GenerateNextCodeAsync(tenantId),
                     UnitId = defaultUnit.Id,
                     SalePrice = item.UnitPrice,
                     LastPurchasePrice = 0,
                     IsActive = true,
-                    TrackInventory = !item.IsService
+                    TrackInventory = !item.IsService,
+                    ProductType = item.IsService ? ProductType.Service : ProductType.Goods,
+                    IsSaleable = true
                 };
                 if (request.InvoiceType == InvoiceType.Purchase)
                     product.LastPurchasePrice = item.UnitPrice;
@@ -741,12 +953,19 @@ public class InvoiceService : IInvoiceService
                 TenantId = tenantId,
                 ProductId = productId,
                 WarehouseId = trackInventory ? item.WarehouseId : null,
+                ProjectId = item.ProjectId,
+                ReferenceInvoiceItemId = request.InvoiceType == InvoiceType.PurchaseReturn
+                    ? item.OriginalInvoiceItemId
+                    : null,
                 Description = item.Description?.Trim(),
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
                 DiscountPercent = item.DiscountPercent,
                 TaxRate = item.TaxRate,
-                IsCapitalAsset = request.InvoiceType == InvoiceType.Purchase && item.IsCapitalAsset
+                IsCapitalAsset = request.InvoiceType == InvoiceType.Purchase &&
+                    (item.IsCapitalAsset ||
+                     (existingProducts.TryGetValue(productId, out var selectedProduct) &&
+                      selectedProduct.ProductType == ProductType.FixedAsset))
             });
         }
 
@@ -1239,6 +1458,7 @@ public class InvoiceService : IInvoiceService
                         TenantId = tenantId,
                         ProductId = originalItem.ProductId,
                         WarehouseId = originalItem.WarehouseId,
+                        ProjectId = originalItem.ProjectId,
                         ReferenceInvoiceItemId = originalItem.Id,
                         Description = originalItem.Description,
                         Quantity = requestedItem.Quantity,
@@ -1261,6 +1481,7 @@ public class InvoiceService : IInvoiceService
                     InvoiceType = returnType,
                     ReferenceInvoiceId = original.Id,
                     ContactId = original.ContactId,
+                    ProjectId = original.ProjectId,
                     Status = InvoiceStatus.Draft,
                     Description = string.IsNullOrWhiteSpace(request.Description)
                         ? $"برگشت از فاکتور شماره {original.Number}"
@@ -1379,5 +1600,238 @@ public class InvoiceService : IInvoiceService
             }
         }
     }
+    /// <summary>
+    /// تخصیص خودکار اعتبار برگشت خرید به فاکتور خرید مرجع.
+    /// فقط مانده واقعی فاکتور مقصد تخصیص می‌یابد و مازاد اعتبار آزاد می‌ماند.
+    /// </summary>
+    private async Task AllocatePurchaseReturnToOriginalAsync(
+        Invoice returnInvoice,
+        int tenantId)
+    {
+        if (!returnInvoice.ReferenceInvoiceId.HasValue)
+            throw new InvalidOperationException(
+                "فاکتور برگشت خرید باید به فاکتور خرید اصلی متصل باشد.");
 
+        var originalInvoice = await _context.Invoices
+            .FirstOrDefaultAsync(i =>
+                i.Id == returnInvoice.ReferenceInvoiceId.Value &&
+                i.TenantId == tenantId)
+            ?? throw new InvalidOperationException("فاکتور خرید اصلی پیدا نشد.");
+
+        if (originalInvoice.InvoiceType != InvoiceType.Purchase ||
+            originalInvoice.Status != InvoiceStatus.Posted ||
+            originalInvoice.ContactId != returnInvoice.ContactId)
+        {
+            throw new InvalidOperationException(
+                "فاکتور مرجع برگشت خرید معتبر نیست یا با فروشنده برگشت مطابقت ندارد.");
+        }
+
+        var alreadyAllocated = await _context.InvoiceCreditAllocations
+            .Where(a =>
+                a.TenantId == tenantId &&
+                a.CreditInvoiceId == returnInvoice.Id)
+            .SumAsync(a => (decimal?)a.Amount) ?? 0m;
+
+        var availableCredit = Math.Max(0m, returnInvoice.TotalAmount - alreadyAllocated);
+        var targetRemaining = Math.Max(0m, InvoiceBalance.Remaining(originalInvoice));
+        var allocationAmount = Math.Min(availableCredit, targetRemaining);
+
+        if (allocationAmount <= 0)
+            return;
+
+        _context.InvoiceCreditAllocations.Add(new InvoiceCreditAllocation
+        {
+            TenantId = tenantId,
+            CreditInvoiceId = returnInvoice.Id,
+            TargetInvoiceId = originalInvoice.Id,
+            Amount = allocationAmount,
+            Description = "تخصیص خودکار اعتبار برگشت خرید به فاکتور اصلی"
+        });
+
+        originalInvoice.AppliedCreditAmount += allocationAmount;
+    }
+
+    public async Task<List<InvoiceAvailableCreditDto>> GetAvailableCreditsAsync(
+        int contactId,
+        int tenantId)
+    {
+        var credits = await _context.Invoices
+            .AsNoTracking()
+            .Where(i =>
+                i.TenantId == tenantId &&
+                i.ContactId == contactId &&
+                i.InvoiceType == InvoiceType.PurchaseReturn &&
+                i.Status == InvoiceStatus.Posted)
+            .Select(i => new
+            {
+                i.Id,
+                i.Number,
+                i.Date,
+                i.TotalAmount,
+                AllocatedAmount = _context.InvoiceCreditAllocations
+                    .Where(a =>
+                        a.TenantId == tenantId &&
+                        a.CreditInvoiceId == i.Id)
+                    .Sum(a => (decimal?)a.Amount) ?? 0m
+            })
+            .Where(x => x.TotalAmount > x.AllocatedAmount)
+            .OrderBy(x => x.Date)
+            .ThenBy(x => x.Number)
+            .Select(x => new InvoiceAvailableCreditDto
+            {
+                CreditInvoiceId = x.Id,
+                CreditInvoiceNumber = x.Number,
+                CreditInvoiceDate = x.Date,
+                CreditAmount = x.TotalAmount,
+                AllocatedAmount = x.AllocatedAmount
+            })
+            .ToListAsync();
+
+        return credits;
+    }
+
+    public Task AllocateCreditAsync(
+        int creditInvoiceId,
+        int targetInvoiceId,
+        decimal amount,
+        int tenantId,
+        string? description = null)
+    {
+        return _context.ExecuteInTransactionAsync(
+            IsolationLevel.Serializable,
+            async () =>
+            {
+                if (creditInvoiceId <= 0)
+                    throw new InvalidOperationException("فاکتور برگشت خرید معتبر نیست.");
+
+                if (targetInvoiceId <= 0)
+                    throw new InvalidOperationException("فاکتور خرید مقصد معتبر نیست.");
+
+                if (creditInvoiceId == targetInvoiceId)
+                    throw new InvalidOperationException("فاکتور منبع و مقصد نمی‌توانند یکسان باشند.");
+
+                if (amount <= 0)
+                    throw new InvalidOperationException("مبلغ تخصیص باید بیشتر از صفر باشد.");
+
+                // دریافت فاکتور برگشت خرید (منبع اعتبار)
+                var creditInvoice = await _context.Invoices
+                    .FirstOrDefaultAsync(i =>
+                        i.Id == creditInvoiceId &&
+                        i.TenantId == tenantId)
+                    ?? throw new InvalidOperationException("فاکتور برگشت خرید پیدا نشد.");
+
+                if (creditInvoice.InvoiceType != InvoiceType.PurchaseReturn)
+                    throw new InvalidOperationException("منبع اعتبار باید فاکتور برگشت از خرید باشد.");
+
+                if (creditInvoice.Status != InvoiceStatus.Posted)
+                    throw new InvalidOperationException("فاکتور برگشت خرید باید قطعی شده باشد.");
+
+                // دریافت فاکتور خرید مقصد
+                var targetInvoice = await _context.Invoices
+                    .FirstOrDefaultAsync(i =>
+                        i.Id == targetInvoiceId &&
+                        i.TenantId == tenantId)
+                    ?? throw new InvalidOperationException("فاکتور خرید مقصد پیدا نشد.");
+
+                if (targetInvoice.InvoiceType != InvoiceType.Purchase)
+                    throw new InvalidOperationException("فاکتور مقصد باید از نوع خرید باشد.");
+
+                if (targetInvoice.Status != InvoiceStatus.Posted)
+                    throw new InvalidOperationException("فاکتور خرید مقصد باید قطعی شده باشد.");
+
+                // هر دو فاکتور باید متعلق به یک فروشنده باشند.
+                if (creditInvoice.ContactId != targetInvoice.ContactId)
+                    throw new InvalidOperationException(
+                        "فاکتور برگشت و فاکتور خرید باید متعلق به یک فروشنده باشند.");
+
+                // محاسبه اعتبار قبلاً مصرف‌شده از این برگشت
+                var allocatedAmount = await _context.InvoiceCreditAllocations
+                    .Where(a =>
+                        a.TenantId == tenantId &&
+                        a.CreditInvoiceId == creditInvoiceId)
+                    .SumAsync(a => (decimal?)a.Amount) ?? 0m;
+
+                var availableAmount = creditInvoice.TotalAmount - allocatedAmount;
+
+                if (amount > availableAmount)
+                    throw new InvalidOperationException(
+                        $"مبلغ تخصیص بیشتر از اعتبار آزاد برگشت خرید است. اعتبار آزاد: {availableAmount:N0}");
+
+                // بررسی مانده فاکتور مقصد
+                var remainingAmount = InvoiceBalance.Remaining(targetInvoice);
+
+                if (remainingAmount <= 0)
+                    throw new InvalidOperationException("فاکتور خرید مقصد مانده قابل تسویه ندارد.");
+
+                if (amount > remainingAmount)
+                    throw new InvalidOperationException(
+                        $"مبلغ تخصیص بیشتر از مانده فاکتور خرید است. مانده فعلی: {remainingAmount:N0}");
+
+                // ثبت تخصیص اعتبار
+                var allocation = new InvoiceCreditAllocation
+                {
+                    TenantId = tenantId,
+                    CreditInvoiceId = creditInvoiceId,
+                    TargetInvoiceId = targetInvoiceId,
+                    Amount = amount,
+                    Description = string.IsNullOrWhiteSpace(description)
+                        ? null
+                        : description.Trim()
+                };
+
+                _context.InvoiceCreditAllocations.Add(allocation);
+
+                // به‌روزرسانی مانده اعتباری فاکتور مقصد
+                targetInvoice.AppliedCreditAmount += amount;
+
+                await _context.SaveChangesAsync();
+            });
+    }
+
+    public Task CancelCreditAllocationAsync(
+    int allocationId,
+    int tenantId)
+    {
+        return _context.ExecuteInTransactionAsync(
+            IsolationLevel.Serializable,
+            async () =>
+            {
+                if (allocationId <= 0)
+                    throw new InvalidOperationException("تخصیص اعتبار معتبر نیست.");
+
+                var allocation = await _context.InvoiceCreditAllocations
+                    .Include(a => a.CreditInvoice)
+                    .Include(a => a.TargetInvoice)
+                    .FirstOrDefaultAsync(a =>
+                        a.Id == allocationId &&
+                        a.TenantId == tenantId)
+                    ?? throw new InvalidOperationException(
+                        "تخصیص اعتبار پیدا نشد یا قبلاً لغو شده است.");
+
+                var creditInvoice = allocation.CreditInvoice;
+                var targetInvoice = allocation.TargetInvoice;
+
+                if (creditInvoice.Status != InvoiceStatus.Posted)
+                    throw new InvalidOperationException(
+                        "فاکتور برگشت خرید منبع باید قطعی باشد.");
+
+                if (targetInvoice.Status != InvoiceStatus.Posted)
+                    throw new InvalidOperationException(
+                        "فاکتور خرید مقصد باید قطعی باشد.");
+
+                if (targetInvoice.AppliedCreditAmount < allocation.Amount)
+                    throw new InvalidOperationException(
+                        "مبلغ اعتبار تخصیص‌یافته با اطلاعات فاکتور مقصد مغایرت دارد.");
+
+                // آزادسازی اعتبار از فاکتور مقصد
+                targetInvoice.AppliedCreditAmount -= allocation.Amount;
+
+                // لغو نرم تخصیص و ثبت اطلاعات ممیزی
+                allocation.IsDeleted = true;
+                allocation.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
+                allocation.DeletedBy = _currentUser.UserId;
+
+                await _context.SaveChangesAsync();
+            });
+    }
 }

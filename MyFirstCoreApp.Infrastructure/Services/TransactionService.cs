@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Domain.Entities.Accounting;
+using MyFirstCoreApp.Domain.Enums;
 using MyFirstCoreApp.Infrastructure.Persistence;
 
 namespace MyFirstCoreApp.Infrastructure.Services;
@@ -129,7 +130,14 @@ public class TransactionService : ITransactionService
     {
         var entity = await LoadWithLinesAsync(id, tenantId);
 
-        EnsureManual(entity);
+        if (!string.IsNullOrEmpty(entity.ReferenceType) &&
+            !(entity.ReferenceType == "OpeningBalance" &&
+              entity.TransactionType == (int)TransactionType.Opening))
+        {
+            throw new InvalidOperationException(
+                "این سند خودکار است و از صفحه‌ی مربوطه باید مدیریت شود.");
+        }
+
         if (entity.IsPosted)
             throw new InvalidOperationException("سند قبلاً قطعی شده است.");
 

@@ -9,11 +9,19 @@ public sealed record TenantSmsSettingsSummary(
     bool ChequeReminderDueDayEnabled,
     TimeOnly ChequeReminderTime,
     string? ChequeReminderMobile,
-    string? ChequeReminderPatternCode);
+    string? ChequeReminderPatternCode,
+    bool InstallmentReminderEnabled,
+    bool InstallmentReminderDayBeforeEnabled,
+    bool InstallmentReminderDueDayEnabled,
+    TimeOnly InstallmentReminderTime,
+    string? InstallmentReminderMobile,
+    string? InstallmentReminderPatternCode);
 
 public sealed record TenantSmsConfiguration(
     string ApiKey,
     string LineNumber,
     string? PortalLinkPatternCode,
     string? ChequeReminderMobile,
-    string? ChequeReminderPatternCode);
+    string? ChequeReminderPatternCode,
+    string? InstallmentReminderMobile,
+    string? InstallmentReminderPatternCode);

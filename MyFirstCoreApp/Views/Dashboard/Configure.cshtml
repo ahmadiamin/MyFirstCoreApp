@@ -1,0 +1,108 @@
+@model MyFirstCoreApp.Models.ViewModels.DashboardConfigureViewModel
+@{
+    ViewData["Title"] = "تنظیم داشبورد";
+    string OutputTypeTitle(string type) => type switch
+    {
+        "Kpi" => "کارت آماری",
+        "Mixed" => "ترکیبی",
+        "List" => "فهرست",
+        "Chart" => "نمودار",
+        "Table" => "جدول",
+        _ => type
+    };
+}
+<div class="card card-primary card-outline">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+        <h3 class="card-title"><i class="fa fa-sliders"></i> تنظیم چیدمان داشبورد شرکت</h3>
+        <a asp-action="Index" class="btn btn-sm btn-secondary"><i class="fa fa-arrow-right"></i> بازگشت به داشبورد</a>
+    </div>
+    <form asp-action="Configure" method="post">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div class="alert alert-info">
+                این تنظیمات برای تمام کاربران همین شرکت اعمال می‌شود. دسترسی‌های امنیتی کاربران همچنان رعایت می‌شوند.
+                نوع خروجی هر ویجت از قالب پشتیبانی‌شده‌ی آن تعیین می‌شود.
+            </div>
+            @for (var i = 0; i < Model.Widgets.Count; i++)
+            {
+                <div class="card card-light">
+                    <div class="card-body">
+                        <input asp-for="Widgets[i].Id" type="hidden" />
+                        <div class="row align-items-end">
+                            <div class="col-12 col-md-3">
+                                <div class="form-group">
+                                    <label>ویجت</label>
+                                    <div class="font-weight-bold">@Model.Widgets[i].Title</div>
+                                    <small class="text-muted">@Model.Widgets[i].Key</small>
+                                    <input asp-for="Widgets[i].Key" type="hidden" />
+                                    <input asp-for="Widgets[i].Title" type="hidden" />
+                                    <input asp-for="Widgets[i].Icon" type="hidden" />
+                                    <input asp-for="Widgets[i].OutputType" type="hidden" />
+                                    <input asp-for="Widgets[i].RequiredPermission" type="hidden" />
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="form-group">
+                                    <label>عنوان نمایشی</label>
+                                    <input asp-for="Widgets[i].TitleOverride" class="form-control" placeholder="@Model.Widgets[i].Title" maxlength="200" />
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="form-group">
+                                    <label>آیکون (Font Awesome)</label>
+                                    <input asp-for="Widgets[i].IconOverride" class="form-control" placeholder="@Model.Widgets[i].Icon" maxlength="100" />
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="form-group">
+                                    <label>اندازه</label>
+                                    <select asp-for="Widgets[i].Size" class="form-control">
+                                        <option value="sm">کوچک</option>
+                                        <option value="md">متوسط</option>
+                                        <option value="lg">بزرگ</option>
+                                        <option value="full">تمام‌عرض</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-3 col-md-1">
+                                <div class="form-group">
+                                    <label>ترتیب</label>
+                                    <input asp-for="Widgets[i].SortOrder" type="number" class="form-control" />
+                                </div>
+                            </div>
+                            <div class="col-3 col-md-2">
+                                <div class="form-group">
+                                    <label>نوع خروجی</label>
+                                    <div class="form-control-plaintext">@OutputTypeTitle(Model.Widgets[i].OutputType)</div>
+                                    <div class="custom-control custom-checkbox">
+                                        <input asp-for="Widgets[i].IsEnabled" class="custom-control-input" />
+                                        <label asp-for="Widgets[i].IsEnabled" class="custom-control-label">نمایش داده شود</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        @if (Model.Widgets[i].Key == "account-balances")
+                        {
+                            <div class="mt-3"><label class="font-weight-bold">حساب‌هایی که در ویجت نمایش داده شوند</label>
+                                @if (Model.AccountOptions.Count == 0) { <div class="text-muted small">حساب فعالی برای انتخاب وجود ندارد.</div> }
+                                else { <div class="row">@foreach (var account in Model.AccountOptions) { var inputId = $"dashboard-account-{Model.Widgets[i].Id}-{account.Id}";
+                                    <div class="col-12 col-md-6 mb-2"><div class="custom-control custom-checkbox">
+                                        <input class="custom-control-input" type="checkbox" id="@inputId" name="Widgets[@i].SelectedAccountIds" value="@account.Id" checked="@Model.Widgets[i].SelectedAccountIds.Contains(account.Id)" />
+                                        <label class="custom-control-label" for="@inputId">@account.Name @if (!string.IsNullOrWhiteSpace(account.Code)) { <small class="text-muted">(@account.Code)</small> }</label>
+                                    </div></div> } </div> }
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.Widgets[i].RequiredPermission))
+                        {
+                            <small class="text-muted">دسترسی لازم: <code>@Model.Widgets[i].RequiredPermission</code></small>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره تنظیمات</button>
+            <a asp-action="Index" class="btn btn-secondary">انصراف</a>
+        </div>
+    </form>
+</div>

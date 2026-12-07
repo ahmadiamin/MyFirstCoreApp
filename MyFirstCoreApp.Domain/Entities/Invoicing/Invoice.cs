@@ -1,4 +1,5 @@
 using MyFirstCoreApp.Domain.Common;
+using MyFirstCoreApp.Domain.Entities.Projects;
 using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Domain.Entities.Invoicing;
@@ -12,6 +13,9 @@ public class Invoice : TenantEntity
     /// شماره فاکتور (خودکار)
     /// </summary>
     public int Number { get; set; }
+
+    /// <summary>شماره درج‌شده روی فاکتور صادرشده توسط فروشنده (فقط برای خرید).</summary>
+    public string? SupplierInvoiceNumber { get; set; }
 
     /// <summary>
     /// تاریخ فاکتور (فقط تاریخ). مقدار پیش‌فرض ندارد؛ سازنده باید صراحتاً تعیین کند.
@@ -29,6 +33,10 @@ public class Invoice : TenantEntity
     /// </summary>
     public int? ContactId { get; set; }
     public Contacts.Contact? Contact { get; set; }
+
+    /// <summary>پروژه پیش‌فرض برای این فاکتور؛ ردیف‌ها می‌توانند پروژهٔ جداگانه داشته باشند.</summary>
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
 
     /// <summary>
     /// وضعیت (پیش‌نویس، قطعی، لغو شده)
@@ -78,7 +86,7 @@ public class Invoice : TenantEntity
     /// مبلغ باقی‌مانده (بعد از پرداخت و تخفیف تسویه).
     /// فقط برای خواندن در حافظه؛ در کوئری از InvoiceBalance.WithOpenBalance() استفاده شود.
     /// </summary>
-    public decimal RemainingAmount => TotalAmount - PaidAmount - SettlementDiscount;
+    public decimal RemainingAmount => TotalAmount - PaidAmount - SettlementDiscount - AppliedCreditAmount;
 
     /// <summary>
     /// سند حسابداری اصلی فاکتور (سند تخفیف تسویه جداگانه است و این فیلد را عوض نمی‌کند)
@@ -135,6 +143,11 @@ public class Invoice : TenantEntity
     /// </summary>
     public decimal SettlementDiscount { get; set; }
 
+    /// <summary>
+    /// مبلغ اعتبار برگشت خرید تخصیص‌یافته به این فاکتور
+    /// </summary>
+    public decimal AppliedCreditAmount { get; set; }
+
     // ============================================
     // Navigation
     // ============================================
@@ -144,4 +157,8 @@ public class Invoice : TenantEntity
     /// تاریخچه‌ی تغییرات
     /// </summary>
     public ICollection<InvoiceHistory> Histories { get; set; } = new List<InvoiceHistory>();
+
+    public ICollection<InvoiceCreditAllocation> IssuedCreditAllocations { get; set; } = new List<InvoiceCreditAllocation>();
+
+    public ICollection<InvoiceCreditAllocation> ReceivedCreditAllocations { get; set; } = new List<InvoiceCreditAllocation>();
 }

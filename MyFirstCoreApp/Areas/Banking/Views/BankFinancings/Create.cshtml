@@ -1,0 +1,72 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingCreateViewModel
+@{
+    ViewData["Title"] = "ثبت تسهیلات بانکی";
+}
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-file-circle-plus ml-1"></i> ثبت تسهیلات بانکی</h3>
+    </div>
+    <form asp-area="Banking" asp-controller="BankFinancings" asp-action="Create" method="post" id="financingForm">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="alert alert-info">
+                <i class="fa-solid fa-circle-info"></i>
+                مبلغ و تاریخ قرارداد و دریافت وجه در سند حسابداری اولیه ثبت می‌شوند. اقساط، سود و جرایم را بعداً مطابق جدول رسمی بانک وارد کنید.
+            </div>
+            <partial name="_Form" model="Model" />
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> ثبت قرارداد و سند دریافت وجه
+            </button>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-right"></i> انصراف
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $('select.select2').select2({
+                dir: 'rtl', placeholder: '-- انتخاب --', allowClear: true, width: '100%', language: 'fa'
+            });
+
+            $('.datepicker').each(function () {
+                var $input = $(this);
+                var value = $input.val();
+                $input.persianDatepicker({
+                    format: 'YYYY/MM/DD',
+                    initialValue: false,
+                    autoClose: true,
+                    observer: true,
+                    calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+                    toolbox: { calendarSwitch: { enabled: false } }
+                });
+                if (value) $input.persianDatepicker('setDate', value);
+            });
+
+            function normalizeMoney($display) {
+                var raw = toEnglishNumber($display.val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $('#' + $display.data('target')).val(raw);
+                if (raw) $display.val(formatNumberWithComma(raw));
+            }
+
+            // مقدار اولیه و مقادیر برگشتی پس از اعتبارسنجی نیز با ارقام فارسی و جداکننده نمایش داده شوند.
+            $('.money-display').each(function () { normalizeMoney($(this)); });
+
+            $('.money-display').on('input', function () {
+                var raw = toEnglishNumber($(this).val() || '').replace(/,/g, '').replace(/[^0-9]/g, '');
+                $(this).val(raw ? formatNumberWithComma(raw) : '');
+                $('#' + $(this).data('target')).val(raw);
+            });
+
+            $('#financingForm').on('submit', function () {
+                $('.money-display').each(function () { normalizeMoney($(this)); });
+            });
+        });
+    </script>
+}

@@ -7,6 +7,7 @@ using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Domain.Entities.Banking;
 using MyFirstCoreApp.Domain.Enums;
 using MyFirstCoreApp.Infrastructure.Persistence;
+using System.Data;
 
 namespace MyFirstCoreApp.Infrastructure.Services;
 
@@ -120,6 +121,7 @@ public class PaymentService : IPaymentService
         existing.ContactId = payment.ContactId;
         existing.BankAccountId = payment.BankAccountId;
         existing.Amount = payment.Amount;
+        existing.BankFee = payment.BankFee;
         existing.Reference = payment.Reference;
         existing.Description = payment.Description;
         existing.ImagePath = payment.ImagePath ?? existing.ImagePath;
@@ -168,8 +170,10 @@ public class PaymentService : IPaymentService
 
     public Task PostAsync(int paymentId, int tenantId)
     {
-        return _context.ExecuteInTransactionAsync(async () =>
-        {
+        return _context.ExecuteInTransactionAsync(
+            IsolationLevel.Serializable,
+            async () =>
+            {
             var payment = await LoadAsync(paymentId, tenantId);
 
             if (payment.Status == PaymentStatus.Posted)
@@ -271,11 +275,26 @@ public class PaymentService : IPaymentService
         if (payment.Date == default)
             throw new InvalidOperationException("تاریخ پرداخت الزامی است.");
 
+        if (!Enum.IsDefined(payment.PaymentMethod))
+            throw new InvalidOperationException("روش پرداخت معتبر نیست.");
+
         if (payment.Amount <= 0)
             throw new InvalidOperationException("مبلغ باید بیشتر از صفر باشد.");
 
         if (!IsWhole(payment.Amount))
             throw new InvalidOperationException("مبلغ باید عدد صحیح (ریال) باشد.");
+
+        if (payment.BankFee < 0 || !IsWhole(payment.BankFee))
+            throw new InvalidOperationException("کارمزد بانکی باید عدد صحیح و غیرمنفی (ریال) باشد.");
+
+        if (payment.PaymentType == PaymentType.Received && payment.BankFee > 0)
+            throw new InvalidOperationException("برای دریافت وجه، ثبت کارمزد بانکی در حال حاضر پشتیبانی نمی‌شود.");
+
+        if (payment.PaymentMethod == PaymentMethod.Cheque && payment.BankFee > 0)
+            throw new InvalidOperationException("برای روش پرداخت چک امکان ثبت کارمزد بانکی وجود ندارد.");
+
+        if (payment.BankFee > 0)
+            await GetFeeExpenseAccountIdAsync(payment.TenantId, payment.PaymentMethod);
 
         if (!payment.ContactId.HasValue)
             throw new InvalidOperationException("طرف حساب الزامی است.");
@@ -478,10 +497,22 @@ public class PaymentService : IPaymentService
                 Debit = payment.Amount,
                 Description = lineDescription
             });
+
+            if (payment.BankFee > 0)
+            {
+                var feeExpenseAccountId = await GetFeeExpenseAccountIdAsync(tenantId, payment.PaymentMethod);
+                lines.Add(new TransactionLine
+                {
+                    AccountId = feeExpenseAccountId,
+                    Debit = payment.BankFee,
+                    Description = $"کارمزد بانکی پرداخت شماره {payment.Number}"
+                });
+            }
+
             lines.Add(new TransactionLine
             {
                 AccountId = bankAccountId,
-                Credit = payment.Amount,
+                Credit = payment.Amount + payment.BankFee,
                 Description = lineDescription
             });
         }
@@ -503,6 +534,37 @@ public class PaymentService : IPaymentService
     // ============================================
     // Helpers
     // ============================================
+
+    private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
+    {
+        var setting = await _context.TenantPaymentSettings
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
+
+        var accountId = setting is null ? null : method switch
+        {
+            PaymentMethod.Cash => setting.CashFeeExpenseAccountId,
+            PaymentMethod.BankTransfer => setting.BankTransferFeeExpenseAccountId,
+            PaymentMethod.Card => setting.CardFeeExpenseAccountId,
+            PaymentMethod.Pos => setting.PosFeeExpenseAccountId,
+            PaymentMethod.Internet => setting.InternetFeeExpenseAccountId,
+            PaymentMethod.Other => setting.OtherFeeExpenseAccountId,
+            _ => null
+        };
+
+        if (!accountId.HasValue)
+            throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را ابتدا در تنظیمات پرداخت شرکت مشخص کنید.");
+
+        var valid = await _context.Accounts.AnyAsync(a =>
+            a.Id == accountId.Value &&
+            a.TenantId == tenantId &&
+            a.AccountType == AccountType.Expense &&
+            a.IsActive);
+
+        if (!valid)
+            throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
+
+        return accountId.Value;
+    }
 
     private async Task<Payment> LoadAsync(int id, int tenantId, bool includeHistories = false)
     {

@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "انتقال بین حساب‌های بانکی";
+}
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-arrow-right-arrow-left"></i> انتقال بین حساب‌های بانکی</h3>
+        <div class="card-tools">
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> انتقال جدید</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="transfersGrid" class="ag-theme-alpine d-none d-md-block" style="height:560px;width:100%;"></div>
+        <div id="mobileTransfers" class="d-md-none"></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function () {
+    var rows = [];
+    var columns = [
+        { field: 'number', headerName: 'شماره', width: 90 },
+        { field: 'date', headerName: 'تاریخ', width: 115 },
+        { field: 'fromAccount', headerName: 'از حساب', flex: 1, minWidth: 140 },
+        { field: 'toAccount', headerName: 'به حساب', flex: 1, minWidth: 140 },
+        { field: 'amount', headerName: 'مبلغ انتقال', width: 145, valueFormatter: money },
+        { field: 'bankFee', headerName: 'کارمزد', width: 120, valueFormatter: money },
+        { field: 'totalOutflow', headerName: 'خروج از بانک', width: 145, valueFormatter: money },
+        { field: 'status', headerName: 'وضعیت', width: 100 },
+        {
+            headerName: 'عملیات', width: 110, sortable: false, filter: false,
+            cellRenderer: function (p) {
+                return '<a class="btn btn-sm btn-outline-primary" href="/Banking/BankAccountTransfers/Details/' +
+                    p.data.id + '"><i class="fa fa-eye"></i></a>';
+            }
+        }
+    ];
+    function money(p) { return p.value == null ? '' : Number(p.value).toLocaleString('en-US'); }
+    function load() {
+        $.get('/Banking/BankAccountTransfers/GetData', function (r) {
+            rows = r && r.rows ? r.rows : [];
+            if (window.transferGridApi) window.transferGridApi.setGridOption('rowData', rows);
+            renderMobile();
+        });
+    }
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function renderMobile() {
+        var html = '';
+        if (!rows.length) html = '<div class="text-center text-muted py-4">انتقالی ثبت نشده است.</div>';
+        rows.forEach(function (x) {
+            html += '<div class="card mb-2"><div class="card-body p-3">' +
+                '<div class="d-flex justify-content-between"><strong>انتقال شماره ' + escapeHtml(x.number) +
+                '</strong><span class="badge badge-' + (x.isPosted ? 'success' : 'warning') + '">' +
+                escapeHtml(x.status) + '</span></div>' +
+                '<div class="small text-muted mt-2">تاریخ: ' + escapeHtml(x.date) + '</div>' +
+                '<div class="small mt-1">از: ' + escapeHtml(x.fromAccount) + '</div>' +
+                '<div class="small">به: ' + escapeHtml(x.toAccount) + '</div>' +
+                '<div class="mt-2">مبلغ: <b>' + money({value:x.amount}) + '</b> ریال</div>' +
+                (x.bankFee > 0 ? '<div class="small text-muted">کارمزد: ' + money({value:x.bankFee}) + ' ریال</div>' : '') +
+                '<a class="btn btn-sm btn-outline-primary mt-2" href="/Banking/BankAccountTransfers/Details/' + x.id + '">مشاهده</a>' +
+                '</div></div>';
+        });
+        $('#mobileTransfers').html(html);
+    }
+    var options = {
+        columnDefs: columns, rowData: [], enableRtl: true,
+        defaultColDef: { sortable: true, resizable: true, filter: true },
+        pagination: true, paginationPageSize: 20,
+        localeText: { noRowsToShow: 'انتقالی ثبت نشده است', page: 'صفحه', to: 'تا', of: 'از', next: 'بعدی', previous: 'قبلی' }
+    };
+    window.transferGridApi = AgGridHelper.createPersistent(document.getElementById('transfersGrid'), options);
+    load();
+});
+</script>
+}

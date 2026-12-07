@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Http;
 using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Areas.Invoicing.ViewModels.Invoice;
@@ -22,12 +23,22 @@ public class InvoiceFormViewModel
     [Display(Name = "نوع فاکتور")]
     public InvoiceType InvoiceType { get; set; } = InvoiceType.Sale;
 
+    [Display(Name = "شماره فاکتور فروشنده")]
+    [MaxLength(100, ErrorMessage = "شماره فاکتور فروشنده حداکثر ۱۰۰ کاراکتر است.")]
+    public string? SupplierInvoiceNumber { get; set; }
+
     [Display(Name = "طرف حساب")]
     public int? ContactId { get; set; }
+
+    [Display(Name = "پروژه")]
+    public int? ProjectId { get; set; }
 
     [Display(Name = "نام طرف حساب")]
     [MaxLength(200)]
     public string? ContactName { get; set; }   // 🆕 nullable
+
+    [Display(Name = "تصویر فاکتور")]
+    public IFormFile? InvoiceImage { get; set; }
 
     [Display(Name = "شرح")]
     [MaxLength(2000)]
@@ -50,6 +61,10 @@ public class InvoiceFormViewModel
     [Display(Name = "پرداخت‌شده")]
     public decimal PaidAmount { get; set; }
 
+    // خلاصه فاکتور خرید مرجع برای فرم برگشت از خرید
+    public decimal? OriginalPurchaseInvoiceAmount { get; set; }
+    public decimal? OriginalPurchaseRemainingAmount { get; set; }
+
     // ---- خطوط ----
 
     public List<InvoiceItemViewModel> Items { get; set; } = new();
@@ -59,5 +74,6 @@ public class InvoiceFormViewModel
     public List<SelectListItem> ContactOptions { get; set; } = new();
     public List<SelectListItem> InvoiceTypeOptions { get; set; } = new();
     public List<SelectListItem> WarehouseOptions { get; set; } = new();
+    public List<SelectListItem> ProjectOptions { get; set; } = new();
     public int? DefaultWarehouseId { get; set; }
 }

@@ -1,0 +1,152 @@
+@model MyFirstCoreApp.Areas.Banking.ViewModels.BankFinancing.BankFinancingIndexViewModel
+@using MyFirstCoreApp.Application.Common.Utilities
+@using System.Text.Json
+@{
+    var gridRows = Model.Items.Select((x, i) => new {
+        id = x.Id, rowNumber = i + 1, title = x.Title, contractNumber = x.ContractNumber ?? "—",
+        contractDate = PersianDate.Format(x.ContractDate), originalPrincipalAmount = x.OriginalPrincipalAmount,
+        settledAmount = x.SettledAmount, remainingPrincipal = x.RemainingPrincipal,
+        installmentCount = x.InstallmentCount, isClosed = x.IsClosed,
+        detailsUrl = Url.Action("Details", new { id = x.Id })
+    }).ToList();
+    var gridRowsJson = JsonSerializer.Serialize(gridRows);
+    ViewData["Title"] = "تسهیلات بانکی";
+    var totalPrincipal = Model.Items.Sum(x => x.OriginalPrincipalAmount);
+    var totalRemaining = Model.Items.Sum(x => x.RemainingPrincipal);
+}
+<div class="card card-primary">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title"><i class="fa-solid fa-building-columns ml-1"></i> تسهیلات بانکی</h3>
+        <div class="card-tools">
+            <a asp-action="Create" class="btn btn-sm btn-light text-dark" style="color:#212529 !important;">
+                <i class="fa-solid fa-plus"></i> ثبت تسهیلات جدید
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @TempData["Success"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                @TempData["Error"]
+                <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+            </div>
+        }
+
+        <div class="row mb-3">
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@Model.Items.Count</h5>
+                        <p>تعداد قراردادها</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-file-contract"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@totalPrincipal.ToString("N0")</h5>
+                        <p>مجموع اصل تسهیلات</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-sack-dollar"></i></div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="small-box bg-light">
+                    <div class="inner">
+                        <h5 class="persian-number-comma">@totalRemaining.ToString("N0")</h5>
+                        <p>مانده اصل تسهیلات</p>
+                    </div>
+                    <div class="icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="bankFinancingsGrid" class="ag-theme-alpine d-none d-md-block" style="height:560px;width:100%;"></div>
+        <div id="mobileBankFinancings" class="d-md-none"></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function () {
+    var rows = @Html.Raw(gridRowsJson);
+    var gridApi = null;
+    var columns = [
+        { headerName: '#', valueGetter: p => toPersianDigits(p.node.rowIndex + 1), width: 65, sortable: false, cellStyle: {textAlign:'center'} },
+        { field: 'title', headerName: 'عنوان تسهیلات', minWidth: 170, flex: 1 },
+        { field: 'contractNumber', headerName: 'شماره قرارداد', minWidth: 130 },
+        { field: 'contractDate', headerName: 'تاریخ قرارداد', width: 120 },
+        { field: 'originalPrincipalAmount', headerName: 'اصل تسهیلات', width: 145, valueFormatter: p => money(p.value) },
+        { field: 'settledAmount', headerName: 'اصل بازپرداخت‌شده', width: 155, valueFormatter: p => money(p.value) },
+        { field: 'remainingPrincipal', headerName: 'مانده اصل', width: 145, valueFormatter: p => money(p.value), cellStyle: {fontWeight:'bold'} },
+        { field: 'installmentCount', headerName: 'تعداد اقساط', width: 110, valueFormatter: p => toPersianDigits(p.value) },
+        { field: 'isClosed', headerName: 'وضعیت', width: 100, cellRenderer: p => p.value ? '<span class="badge badge-secondary">بسته</span>' : '<span class="badge badge-success">فعال</span>' },
+        { headerName: 'عملیات', width: 105, sortable: false, filter: false, cellRenderer: p => '<a class="btn btn-sm btn-outline-info" href="' + p.data.detailsUrl + '"><i class="fa fa-eye"></i> جزئیات</a>' }
+    ];
+    function toPersianDigits(value) { return AgGridHelper.toPersianNumber(value); }
+    function money(v) { return v == null ? '' : toPersianDigits(Number(v).toLocaleString('en-US')); }
+    function renderMobile() {
+        var host = $('#mobileBankFinancings');
+        if (!rows.length) { host.html('<div class="text-center text-muted py-4">هنوز تسهیلاتی ثبت نشده است.</div>'); return; }
+        host.html(rows.map(function (r) {
+            return '<div class="bank-financing-mobile-card"><div class="d-flex justify-content-between align-items-start"><strong>' + esc(r.title) + '</strong><span class="badge ' + (r.isClosed ? 'badge-secondary' : 'badge-success') + '">' + (r.isClosed ? 'بسته' : 'فعال') + '</span></div>' +
+                '<div class="meta">شماره قرارداد: ' + esc(r.contractNumber) + ' · تاریخ: ' + esc(r.contractDate) + '</div>' +
+                '<div class="amount">اصل تسهیلات: ' + money(r.originalPrincipalAmount) + '</div>' +
+                '<div class="meta">بازپرداخت‌شده: ' + money(r.settledAmount) + ' · مانده: ' + money(r.remainingPrincipal) + '</div>' +
+                '<div class="d-flex justify-content-between align-items-center mt-2"><small>تعداد اقساط: ' + toPersianDigits(r.installmentCount) + '</small><a class="btn btn-sm btn-outline-info" href="' + r.detailsUrl + '">جزئیات</a></div></div>';
+        }).join(''));
+    }
+    function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+    renderMobile();
+    if (window.innerWidth >= 768) {
+        gridApi = AgGridHelper.createPersistent(document.getElementById('bankFinancingsGrid'), {
+            columnDefs: columns, rowData: rows, enableRtl: true, animateRows: true,
+            defaultColDef: { sortable: true, resizable: true, filter: true, headerClass: 'ag-right-aligned-header', cellStyle: {textAlign:'right',direction:'rtl'} },
+            pagination: true, paginationPageSize: 20, paginationPageSizeSelector: [10,20,50,100],
+            localeText: {page:'صفحه',to:'تا',of:'از',next:'بعدی',last:'آخر',first:'اول',previous:'قبلی',noRowsToShow:'داده‌ای برای نمایش نیست',pageSizeSelectorLabel:'تعداد در صفحه:'}
+        });
+    }
+});
+</script>
+}
+<style>
+#bankFinancingsGrid.ag-theme-alpine { --ag-font-size:13px; width:100%; }
+.bank-financing-mobile-card { border:1px solid #e3e3e3;border-radius:6px;background:#fff;color:#212529;margin-bottom:8px;padding:12px; }
+.bank-financing-mobile-card .meta {font-size:12px;color:#6c757d;margin-top:5px;overflow-wrap:anywhere;}
+.bank-financing-mobile-card .amount {font-weight:600;margin-top:7px;}
+
+/* Mobile financing cards must use the active Vira theme, not fixed light colors. */
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card {
+    background-color:#18212b !important;
+    color:#e5e7eb !important;
+    border-color:#344252 !important;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);
+}
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card .meta,
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card small {
+    color:#b7c3d0 !important;
+}
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card .amount,
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card strong {
+    color:#f1f5f9 !important;
+}
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card .btn-outline-info {
+    color:#67d5e8 !important;
+    border-color:#239bb0 !important;
+}
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card .btn-outline-info:hover,
+html[data-vira-theme="dark"] #mobileBankFinancings .bank-financing-mobile-card .btn-outline-info:focus {
+    color:#08131a !important;
+    background-color:#67d5e8 !important;
+}
+
+@@media (max-width:767.98px) { #bankFinancingsGrid.ag-theme-alpine {--ag-font-size:12px;} }
+</style>

@@ -10,5 +10,9 @@ public interface ITenantSmsSettingsService
         string? PortalLinkPatternCode, string? updatedBy, bool chequeReminderEnabled = false,
         bool chequeReminderDayBeforeEnabled = false, bool chequeReminderDueDayEnabled = false,
         TimeOnly? chequeReminderTime = null, string? chequeReminderMobile = null,
-         string? chequeReminderPatternCode = null, CancellationToken cancellationToken = default);
+         string? chequeReminderPatternCode = null,
+        bool installmentReminderEnabled = false, bool installmentReminderDayBeforeEnabled = false,
+        bool installmentReminderDueDayEnabled = false, TimeOnly? installmentReminderTime = null,
+        string? installmentReminderMobile = null, string? installmentReminderPatternCode = null,
+        CancellationToken cancellationToken = default);
 }

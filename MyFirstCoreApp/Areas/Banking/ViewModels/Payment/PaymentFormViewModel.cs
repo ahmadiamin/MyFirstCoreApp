@@ -36,6 +36,10 @@ public class PaymentFormViewModel
     [Range(1, long.MaxValue, ErrorMessage = "مبلغ باید بیشتر از صفر باشد")]
     public decimal Amount { get; set; }
 
+    [Display(Name = "کارمزد بانکی")]
+    [Range(0, long.MaxValue, ErrorMessage = "کارمزد نمی‌تواند منفی باشد")]
+    public decimal BankFee { get; set; }
+
     [Display(Name = "شماره مرجع")]
     [MaxLength(100)]
     public string? Reference { get; set; }

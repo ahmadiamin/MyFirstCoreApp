@@ -113,6 +113,11 @@ public sealed class ChequeReminderHostedServiceTests : IDisposable
             return Task.FromResult(new FarazSmsSendResult(true, "request-1", "accepted"));
         }
 
+        public Task<FarazSmsSendResult> SendInstallmentReminderAsync(int tenantId, string mobile,
+            string financingTitle, int installmentNumber, decimal remainingAmount, DateOnly dueDate,
+            string reminderKind, DateTime? scheduleIranLocal, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<FarazSmsSendResult> SendPortalLinkAsync(int tenantId, int contactId, int shareId,
             string mobile, string portalUrl, string? sentBy, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();

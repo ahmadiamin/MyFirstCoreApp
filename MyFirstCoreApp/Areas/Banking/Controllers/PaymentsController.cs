@@ -104,6 +104,7 @@ public class PaymentsController : Controller
                 ContactName = x.Contact != null ? x.Contact.Name : null,
                 BankAccountName = x.BankAccount != null ? x.BankAccount.Name : null,
                 x.Amount,
+                x.BankFee,
                 x.AllocatedAmount,
                 x.Reference,
                 x.Status
@@ -121,6 +122,7 @@ public class PaymentsController : Controller
             contactName = x.ContactName,
             bankAccountName = x.BankAccountName,
             amount = x.Amount,
+            bankFee = x.BankFee,
             allocatedAmount = x.AllocatedAmount,
             unallocatedAmount = x.Amount - x.AllocatedAmount,
             reference = x.Reference,
@@ -138,7 +140,7 @@ public class PaymentsController : Controller
     // ============================================
 
     [Authorize(Policy = "Payment.Create")]
-    public async Task<IActionResult> Create(PaymentType paymentType = PaymentType.Received)
+    public async Task<IActionResult> Create(PaymentType paymentType = PaymentType.Received, int? invoiceId = null)
     {
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
@@ -148,11 +150,49 @@ public class PaymentsController : Controller
             // فقط نمایشی؛ شماره‌ی نهایی هنگام ذخیره تعیین می‌شود
             Number = await _paymentService.GetNextNumberAsync(tenantId.Value),
             PaymentType = paymentType,
+            PaymentMethod = paymentType == PaymentType.Paid
+                ? await GetDefaultOutgoingPaymentMethodAsync(tenantId.Value)
+                : PaymentMethod.BankTransfer,
             Date = PersianDate.Format(_timeProvider.Today()),
             ContactOptions = await GetContactOptionsAsync(paymentType),
             BankAccountOptions = await GetBankAccountOptionsAsync()
         };
 
+        // ورود مستقیم از فاکتور: فقط همان فاکتور و مانده واقعی آن برای تخصیص آماده شود.
+        if (invoiceId.HasValue)
+        {
+            var expectedInvoiceType = paymentType == PaymentType.Received
+                ? InvoiceType.Sale
+                : InvoiceType.Purchase;
+
+            var invoice = await _context.Invoices
+                .Where(i => i.TenantId == tenantId.Value
+                         && i.Id == invoiceId.Value
+                         && i.InvoiceType == expectedInvoiceType
+                         && i.Status == InvoiceStatus.Posted)
+                .WithOpenBalance()
+                .FirstOrDefaultAsync();
+
+            if (invoice == null) return NotFound();
+
+            var remaining = InvoiceBalance.Remaining(invoice);
+            if (remaining <= 0) return BadRequest("مانده این فاکتور صفر است.");
+
+            model.ContactId = invoice.ContactId;
+            model.Amount = remaining;
+            model.Allocations.Add(new PaymentAllocationViewModel
+            {
+                InvoiceId = invoice.Id,
+                InvoiceNumber = invoice.Number,
+                InvoiceTotal = invoice.TotalAmount,
+                InvoicePaid = invoice.PaidAmount,
+                InvoiceRemaining = remaining,
+                InvoiceDate = FormatInvoiceDate(invoice.Date),
+                Amount = remaining
+            });
+        }
+
+        ViewBag.InitialInvoiceId = invoiceId ?? 0;
         return View(model);
     }
 
@@ -181,6 +221,7 @@ public class PaymentsController : Controller
             ChequeId = model.ChequeId,
             PaymentMethod = model.PaymentMethod,
             Amount = model.Amount,
+            BankFee = model.BankFee,
             Reference = model.Reference?.Trim(),
             Description = model.Description?.Trim(),
             Allocations = BuildAllocations(model, tenantId.Value)
@@ -233,6 +274,7 @@ public class PaymentsController : Controller
             ChequeId = entity.ChequeId,
             PaymentMethod = entity.PaymentMethod,
             Amount = entity.Amount,
+            BankFee = entity.BankFee,
             Reference = entity.Reference,
             Description = entity.Description,
             ImagePath = entity.ImagePath,
@@ -282,6 +324,7 @@ public class PaymentsController : Controller
             ChequeId = model.ChequeId,
             PaymentMethod = model.PaymentMethod,
             Amount = model.Amount,
+            BankFee = model.BankFee,
             Reference = model.Reference?.Trim(),
             Description = model.Description?.Trim(),
             ImagePath = model.ImagePath,
@@ -359,7 +402,15 @@ public class PaymentsController : Controller
         if (!tenantId.HasValue) return Json(new { success = false });
 
         var invoices = await QueryOpenInvoices(tenantId.Value, contactId, paymentType)
-            .Select(i => new { i.Id, i.Number, i.Date, i.TotalAmount, i.PaidAmount, i.SettlementDiscount })
+            .Select(i => new {
+                i.Id, 
+                i.Number,
+                i.Date,
+                i.TotalAmount,
+                i.PaidAmount,
+                i.SettlementDiscount,
+                i.AppliedCreditAmount
+            })
             .ToListAsync();
 
         var data = invoices.Select(i => new
@@ -369,7 +420,11 @@ public class PaymentsController : Controller
             dateShamsi = FormatInvoiceDate(i.Date),
             total = i.TotalAmount,
             paid = i.PaidAmount,
-            remaining = InvoiceBalance.Remaining(i.TotalAmount, i.PaidAmount, i.SettlementDiscount)
+            remaining = InvoiceBalance.Remaining(
+                i.TotalAmount,
+                i.PaidAmount,
+                i.SettlementDiscount,
+                i.AppliedCreditAmount)
         });
 
         return Json(new { success = true, data });
@@ -472,6 +527,7 @@ public class PaymentsController : Controller
     {
         model.ContactOptions = await GetContactOptionsAsync(model.PaymentType);
         model.BankAccountOptions = await GetBankAccountOptionsAsync();
+        ViewBag.InitialInvoiceId = model.Allocations.FirstOrDefault(a => a.Amount > 0)?.InvoiceId ?? 0;
 
         if (model.ContactId.HasValue && model.ContactId.Value > 0)
         {
@@ -531,6 +587,14 @@ public class PaymentsController : Controller
             .OrderBy(c => c.Name)
             .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name })
             .ToListAsync();
+    }
+
+    private async Task<PaymentMethod> GetDefaultOutgoingPaymentMethodAsync(int tenantId)
+    {
+        return await _context.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => (PaymentMethod?)x.DefaultOutgoingPaymentMethod)
+            .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
     }
 
     private async Task<List<SelectListItem>> GetBankAccountOptionsAsync()

@@ -16,7 +16,7 @@ namespace MyFirstCoreApp.Infrastructure.Services;
 /// برای هر چک سه نوع سند خودکار (ReferenceType = "Cheque") وجود دارد:
 ///   ثبت  (Register): هنگام ثبت چک و هنگام ارائه‌ی مجدد؛ مانده‌ی طرف حساب همان لحظه اصلاح می‌شود.
 ///   معکوس (Reverse): هنگام برگشت یا ابطال چکِ در انتظار؛ سند ثبت را خنثی می‌کند.
-///   پاس   (Clear)  : هنگام پاس/نقد شدن؛ پول بین بانک و حساب چک جابه‌جا می‌شود.
+///   پاس   (Clear)  : چک معمولی با سند بانک ↔ حساب چک و چک تسهیلاتی با سند تسویه‌ی خود تسهیلات ثبت می‌شود.
 ///
 /// Cheque.RegistrationTransactionId = سند ثبتِ فعال (null یعنی چک در حال حاضر ثبت‌شده نیست).
 /// Cheque.TransactionId             = سند پاس/نقد.
@@ -31,19 +31,22 @@ public class ChequeService : IChequeService
     private readonly ISystemAccountService _systemAccounts;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly IBankFinancingService? _bankFinancingService;
 
     public ChequeService(
         ApplicationDbContext context,
         ITransactionService transactionService,
         ISystemAccountService systemAccounts,
         ICurrentUser currentUser,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IBankFinancingService? bankFinancingService = null)
     {
         _context = context;
         _transactionService = transactionService;
         _systemAccounts = systemAccounts;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
+        _bankFinancingService = bankFinancingService;
     }
 
     // ============================================
@@ -54,7 +57,7 @@ public class ChequeService : IChequeService
     {
         return _context.ExecuteInTransactionAsync(async () =>
         {
-            await ValidateRequestAsync(request);
+            await ValidateRequestAsync(request, tenantId);
 
             var cheque = new Cheque
             {
@@ -85,7 +88,7 @@ public class ChequeService : IChequeService
             if (!ChequeRules.IsEditable(cheque.Status))
                 throw new InvalidOperationException("چک در وضعیت فعلی قابل ویرایش نیست.");
 
-            await ValidateRequestAsync(request);
+            await ValidateRequestAsync(request, tenantId);
 
             // سندهای چک به جهت وابسته‌اند؛ تغییر جهت، دفتر را خراب می‌کرد
             if (request.Direction != cheque.Direction)
@@ -134,6 +137,11 @@ public class ChequeService : IChequeService
             if (usedByPayment.HasValue)
                 throw new InvalidOperationException(
                     $"این چک در پرداخت شماره {usedByPayment} استفاده شده و قابل حذف نیست.");
+
+            if (await _context.BankFinancingPayments.AnyAsync(p =>
+                    p.ChequeId == cheque.Id && p.Status != BankFinancingPaymentStatus.Cancelled))
+                throw new InvalidOperationException(
+                    "این چک به پرداخت تسهیلات بانکی متصل است؛ ابتدا پرداخت تسهیلات را لغو کنید.");
 
             // همه‌ی سندهای این چک (ثبت، معکوس‌های قدیمی، ...)
             var documentIds = await _context.Transactions
@@ -341,7 +349,7 @@ public class ChequeService : IChequeService
     // عملیات مشترک گردش کار
     // ============================================
 
-    /// <summary>پاس/نقد: سند بانک ↔ حساب چک (و در صورت نبودنِ سند ثبت، ابتدا ثبت).</summary>
+    /// <summary>پاس/نقد: چک معمولی با سند بانک ↔ حساب چک؛ چک متصل به تسهیلات با سند تسویه‌ی همان قسط.</summary>
     private async Task SettleAsync(
         Cheque cheque, ChequeStatus newStatus, DateOnly? date,
         ChequeHistoryAction action, string description, string? bankTrackingNumber)
@@ -355,13 +363,29 @@ public class ChequeService : IChequeService
         // در صورت وجود پرداختی که همین چک را مصرف کرده، تخصیص Payment مرجع است تا دوباره‌شماری نشود.
         await ApplyInvoicePaymentAsync(cheque);
 
-        var document = await BuildClearingDocumentAsync(cheque, settleDate);
-        await _transactionService.CreateAsync(document);
-
         var oldStatus = cheque.Status;
         cheque.Status = newStatus;
         cheque.ClearedDate = settleDate;
-        cheque.TransactionId = document.Id;
+
+        var hasPendingFinancingPayment = cheque.Direction == ChequeDirection.Issued &&
+            await _context.BankFinancingPayments.AnyAsync(p =>
+                p.ChequeId == cheque.Id && p.Status == BankFinancingPaymentStatus.Pending);
+
+        if (hasPendingFinancingPayment)
+        {
+            if (_bankFinancingService == null)
+                throw new InvalidOperationException("سرویس تسهیلات بانکی برای تسویه چک متصل در دسترس نیست.");
+
+            await _bankFinancingService.HandleChequeSettledAsync(cheque.Id, settleDate, cheque.TenantId);
+            if (!cheque.TransactionId.HasValue)
+                throw new InvalidOperationException("سند تسویه پرداخت تسهیلات ایجاد نشد.");
+        }
+        else
+        {
+            var document = await BuildClearingDocumentAsync(cheque, settleDate);
+            await _transactionService.CreateAsync(document);
+            cheque.TransactionId = document.Id;
+        }
 
         if (newStatus == ChequeStatus.Cleared)
             cheque.BankTrackingNumber = bankTrackingNumber;
@@ -383,6 +407,10 @@ public class ChequeService : IChequeService
 
             // تا وقتی پرداخت قطعی به این چک وابسته است، برگشت از پاس/نقد باعث ناسازگاری دفتر و فاکتور می‌شود.
             await EnsureNoPostedPaymentAsync(cheque.Id, "برگشت از پاس/نقد ممکن نیست.");
+
+            // اگر چک پشتوانه پرداخت قسط بوده، ابتدا سند تسویه قسط را حذف و پرداخت را معلق می‌کنیم.
+            if (cheque.Direction == ChequeDirection.Issued && _bankFinancingService != null)
+                await _bankFinancingService.HandleChequeSettlementRevertedAsync(cheque.Id, tenantId);
 
             // فقط اگر این سرویس قبلاً مبلغ را مستقیماً به فاکتور اضافه کرده باشد، آن را برمی‌گردانیم.
             // چک‌های قدیمی مقدار این نشانگر را ندارند؛ پس برگشت از پاس آن‌ها مبلغی را کم نمی‌کند.
@@ -716,7 +744,7 @@ public class ChequeService : IChequeService
     // اعتبارسنجی و نگاشت درخواست
     // ============================================
 
-    private async Task ValidateRequestAsync(ChequeRequest request)
+    private async Task ValidateRequestAsync(ChequeRequest request, int tenantId)
     {
         if (string.IsNullOrWhiteSpace(request.ChequeNumber))
             throw new InvalidOperationException("شماره چک الزامی است.");
@@ -745,14 +773,15 @@ public class ChequeService : IChequeService
         if (request.ContactId is > 0)
         {
             var contactId = request.ContactId.Value;
-            if (!await _context.Contacts.AnyAsync(c => c.Id == contactId))
+            if (!await _context.Contacts.AnyAsync(c => c.Id == contactId && c.TenantId == tenantId))
                 throw new InvalidOperationException("طرف حساب معتبر نیست.");
         }
 
         if (request.BankAccountId is > 0)
         {
             var bankId = request.BankAccountId.Value;
-            if (!await _context.Accounts.AnyAsync(a => a.Id == bankId && a.AccountType == AccountType.Bank))
+            if (!await _context.Accounts.AnyAsync(a =>
+                    a.Id == bankId && a.TenantId == tenantId && a.AccountType == AccountType.Bank))
                 throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر نیست.");
         }
 
@@ -761,8 +790,18 @@ public class ChequeService : IChequeService
             var invoiceId = request.InvoiceId.Value;
             var invoice = await _context.Invoices
                 .AsNoTracking()
-                .Where(i => i.Id == invoiceId)
-                .Select(i => new { i.InvoiceType, i.ContactId })
+                .Where(i => i.Id == invoiceId && i.TenantId == tenantId)
+                .Select(i => new
+                {
+                    i.InvoiceType,
+                    i.ContactId,
+                    i.Status,
+                    i.Number,
+                    i.TotalAmount,
+                    i.PaidAmount,
+                    i.SettlementDiscount,
+                    i.AppliedCreditAmount
+                })
                 .FirstOrDefaultAsync()
                 ?? throw new InvalidOperationException("فاکتور انتخاب‌شده معتبر نیست.");
 
@@ -773,8 +812,20 @@ public class ChequeService : IChequeService
             if (invoice.InvoiceType != expectedType)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده با جهت چک سازگار نیست.");
 
-            if (request.ContactId is > 0 && invoice.ContactId != request.ContactId)
+            if (invoice.Status != InvoiceStatus.Posted)
+                throw new InvalidOperationException("فقط فاکتور قطعی را می‌توان به چک متصل کرد.");
+
+            if (invoice.ContactId != request.ContactId)
                 throw new InvalidOperationException("فاکتور انتخاب‌شده متعلق به این طرف حساب نیست.");
+
+            var remaining = invoice.TotalAmount - invoice.PaidAmount -
+                invoice.SettlementDiscount - invoice.AppliedCreditAmount;
+            if (remaining <= 0)
+                throw new InvalidOperationException("فاکتور انتخاب‌شده مانده قابل پرداخت ندارد.");
+
+            // چک در زمان ثبت هنوز وصول نشده است؛ ممکن است تا زمان پاس شدن
+            // مانده فاکتور تغییر کند. کنترل مبلغ نهایی در ApplyInvoicePaymentAsync
+            // و هنگام پاس/نقد شدن چک انجام می‌شود.
         }
     }
 

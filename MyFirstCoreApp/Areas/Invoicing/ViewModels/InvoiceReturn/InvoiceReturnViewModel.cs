@@ -10,6 +10,9 @@ public sealed class InvoiceReturnViewModel
 
     public string ContactName { get; set; } = string.Empty;
 
+    public decimal OriginalInvoiceAmount { get; set; }
+    public decimal OriginalInvoiceRemainingAmount { get; set; }
+
     public string ReturnTypeName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "تاریخ برگشت الزامی است.")]
@@ -34,6 +37,9 @@ public sealed class InvoiceReturnItemViewModel
     public decimal ReturnedQuantity { get; set; }
 
     public decimal RemainingQuantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal DiscountPercent { get; set; }
+    public decimal TaxRate { get; set; }
 
     [Range(typeof(decimal), "0", "999999999999",
         ErrorMessage = "مقدار برگشت معتبر نیست")]

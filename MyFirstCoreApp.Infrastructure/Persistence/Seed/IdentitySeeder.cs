@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +16,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-            await context.Database.MigrateAsync();
+            //await context.Database.MigrateAsync();
             await SeedRolesAsync(roleManager);
             await SeedTenantOwnerUsersAsync(context, userManager, roleManager);
             await SeedPermissionsAsync(context);
@@ -41,7 +41,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
             {
                 if (!await roleManager.RoleExistsAsync(roleName))
                 {
-                    var result = await roleManager.CreateAsync(                        new IdentityRole(roleName));
+                    var result = await roleManager.CreateAsync(new IdentityRole(roleName));
                     if (!result.Succeeded)
                     {
                         throw new Exception(
@@ -305,6 +305,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Permission { Name = "StockMovement.View", DisplayName = "مشاهده انتقال‌های انبار", GroupName = "Inventory", IsActive = true },
                 new Permission { Name = "StockMovement.Create", DisplayName = "ثبت و لغو پیش‌نویس انتقال", GroupName = "Inventory", IsActive = true },
                 new Permission { Name = "StockMovement.Post", DisplayName = "قطعی‌کردن انتقال انبار", GroupName = "Inventory", IsActive = true },
+                new Permission { Name = "StockMovement.Delete", DisplayName = "حذف گردش انبار", GroupName = "Inventory", IsActive = true },
 
                 // Transaction (اسناد حسابداری)
                 new Permission { Name = "Transaction.View",   DisplayName = "مشاهده اسناد", GroupName = "Accounting", IsActive = true },
@@ -390,16 +391,50 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Permission { Name = "Loan.Create", DisplayName = "ثبت قرض",         GroupName = "Accounting", IsActive = true },
                 new Permission { Name = "Loan.Edit",   DisplayName = "ثبت بازپرداخت قرض", GroupName = "Accounting", IsActive = true },
                 new Permission { Name = "Loan.Delete", DisplayName = "حذف قرض و بازپرداخت", GroupName = "Accounting", IsActive = true },
+
+                // Bank financing
+                new Permission { Name = "BankFinancing.View", DisplayName = "مشاهده تسهیلات بانکی", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Report.View", DisplayName = "مشاهده گزارش تسهیلات بانکی", GroupName = "Reports", IsActive = true },
+                new Permission { Name = "BankFinancing.Create", DisplayName = "ثبت تسهیلات بانکی", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Edit", DisplayName = "مدیریت اقساط تسهیلات", GroupName = "Banking", IsActive = true },
+                new Permission { Name = "BankFinancing.Pay", DisplayName = "ثبت و لغو پرداخت اقساط", GroupName = "Banking", IsActive = true },
+            
+                // Projects
+                new Permission { Name = "Project.View", DisplayName = "مشاهده پروژه‌ها", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "Project.Create", DisplayName = "ایجاد پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "Project.Edit", DisplayName = "ویرایش پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "Project.Delete", DisplayName = "حذف پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "Project.Status.Change", DisplayName = "تغییر وضعیت پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "ProjectMember.Manage", DisplayName = "مدیریت اعضای پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "ProjectStage.Manage", DisplayName = "مدیریت مراحل پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "ProjectStage.Status.Change", DisplayName = "تغییر وضعیت مراحل پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "ProjectStage.Report", DisplayName = "ثبت گزارش اجرای مرحله", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "Project.Report.View", DisplayName = "مشاهده گزارش‌های مدیریتی پروژه", GroupName = "Projects", IsActive = true },
+                new Permission { Name = "ProjectExpense.View", DisplayName = "مشاهده هزینه‌ها", GroupName = "Accounting", IsActive = true },
+                new Permission { Name = "ProjectExpense.Create", DisplayName = "ثبت هزینه و پرداخت", GroupName = "Accounting", IsActive = true },
+                new Permission { Name = "ProjectExpense.Delete", DisplayName = "حذف هزینه و پرداخت", GroupName = "Accounting", IsActive = true },
+                new Permission { Name = "CompanyAsset.View", DisplayName = "مشاهده ابزار و دارایی‌ها", GroupName = "Inventory", IsActive = true },
+                new Permission { Name = "CompanyAsset.Create", DisplayName = "ثبت ابزار و دارایی", GroupName = "Inventory", IsActive = true },
+                new Permission { Name = "CompanyAsset.Assign", DisplayName = "تحویل ابزار و دارایی", GroupName = "Inventory", IsActive = true },
+                new Permission { Name = "CompanyAsset.Return", DisplayName = "ثبت برگشت ابزار و دارایی", GroupName = "Inventory", IsActive = true },
+                new Permission { Name = "CompanyAsset.Delete", DisplayName = "حذف ابزار و دارایی", GroupName = "Inventory", IsActive = true },
             };
 
             foreach (var permission in permissions)
             {
-                var exists = await context.Permissions
-                    .AnyAsync(x => x.Name == permission.Name);
+                var existingPermission = await context.Permissions
+                    .FirstOrDefaultAsync(x => x.Name == permission.Name);
 
-                if (!exists)
+                if (existingPermission == null)
                 {
                     context.Permissions.Add(permission);
+                }
+                else if (permission.Name.StartsWith("ProjectExpense.", StringComparison.Ordinal)
+                    || permission.Name == "Project.Report.View")
+                {
+                    existingPermission.DisplayName = permission.DisplayName;
+                    existingPermission.GroupName = permission.GroupName;
+                    existingPermission.IsActive = permission.IsActive;
                 }
             }
 
@@ -487,8 +522,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 string.IsNullOrWhiteSpace(password) ||
                 string.IsNullOrWhiteSpace(fullName))
             {
-                throw new Exception(
-                    "اطلاعات SeedAdmin در User Secrets تنظیم نشده است.");
+                throw new InvalidOperationException("اطلاعات SeedAdmin در تنظیمات برنامه تعریف نشده است. " + "مقادیر Email، Password و FullName را بررسی کنید.");
             }
 
             var adminRole = await roleManager.FindByNameAsync("SuperAdmin");
@@ -559,7 +593,8 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "گزارشات", Url = null, Icon = "fa-solid fa-chart-bar", Permission = null, SortOrder = 6, IsActive = true },
                 new Menu { Title = "فاکتورها", Url = null, Icon = "fa-solid fa-file-invoice", Permission = null, SortOrder = 7, IsActive = true },
                 new Menu { Title = "امور بانکی", Url = null, Icon = "fa-solid fa-building-columns", Permission = null, SortOrder = 8, IsActive = true },
-                new Menu { Title = "مدیریت سامانه", Url = null, Icon = "fa-solid fa-server", Permission = null, SortOrder = 9, IsActive = true }
+                new Menu { Title = "مدیریت سامانه", Url = null, Icon = "fa-solid fa-server", Permission = null, SortOrder = 9, IsActive = true },
+                new Menu {Title = "مدیریت پروژه‌ها", Url = null, Icon = "fa-solid fa-diagram-project", Permission = null, SortOrder = 10, IsActive = true }
             };
 
             foreach (var parent in parents)
@@ -581,7 +616,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
             var invoicingParent = await context.Menus.FirstAsync(x => x.Title == "فاکتورها" && x.ParentId == null);
             var bankingParent = await context.Menus.FirstAsync(x => x.Title == "امور بانکی" && x.ParentId == null);
             var systemParent = await context.Menus.FirstAsync(x => x.Title == "مدیریت سامانه" && x.ParentId == null);
-
+            var projectsParent = await context.Menus.FirstAsync(x => x.Title == "مدیریت پروژه‌ها" && x.ParentId == null);
             // ============================================
             // ۳. زیرمنوها
             // ============================================
@@ -596,14 +631,16 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
 
                 // اطلاعات پایه
                 new Menu { Title = "شرکت‌ها", Url = "/Tenancy/Tenant", Icon = "fa-solid fa-building", Permission = "Tenancy.View", ParentId = baseParent.Id, SortOrder = 1, IsActive = true },
-
+                
                 // حسابداری
                 new Menu { Title = "دسته‌بندی حساب‌ها", Url = "/Accounting/AccountCategories", Icon = "fa-solid fa-folder", Permission = "AccountCategory.View", ParentId = accountingParent.Id, SortOrder = 1, IsActive = true },
                 new Menu { Title = "حساب‌ها", Url = "/Accounting/Accounts", Icon = "fa-solid fa-building-columns", Permission = "Account.View", ParentId = accountingParent.Id, SortOrder = 2, IsActive = true },
+                new Menu { Title = "مانده‌های افتتاحیه", Url = "/Accounting/OpeningBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Transaction.Post", ParentId = accountingParent.Id, SortOrder = 8, IsActive = true },
                 new Menu { Title = "گروه تراکنش‌ها", Url = "/Accounting/TransactionGroups", Icon = "fa-solid fa-tags", Permission = "TransactionGroup.View", ParentId = accountingParent.Id, SortOrder = 3, IsActive = true },
                 new Menu { Title = "اسناد حسابداری", Url = "/Accounting/Transactions", Icon = "fa-solid fa-file-lines", Permission = "Transaction.View", ParentId = accountingParent.Id, SortOrder = 4, IsActive = true },
                 new Menu { Title = "سال‌های مالی", Url = "/Accounting/FiscalYears", Icon = "fa-solid fa-calendar-days", Permission = "FiscalYear.View", ParentId = accountingParent.Id, SortOrder = 5, IsActive = true },
                 new Menu { Title = "قرض‌ها", Url = "/Accounting/Loans", Icon = "fa-solid fa-handshake", Permission = "Loan.View", ParentId = accountingParent.Id, SortOrder = 6, IsActive = true },
+                new Menu { Title = "هزینه‌ها", Url = "/Accounting/Expenses", Icon = "fa-solid fa-money-bill-wave", Permission = "ProjectExpense.View", ParentId = accountingParent.Id, SortOrder = 7, IsActive = true },
 
                 // طرف حساب‌ها
                 new Menu { Title = "لیست طرف حساب‌ها", Url = "/Contacts/Contacts", Icon = "fa-solid fa-address-book", Permission = "Contact.View", ParentId = contactsParent.Id, SortOrder = 1, IsActive = true },
@@ -620,14 +657,17 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "گزارش موجودی راکد", Url = "/Inventory/DormantStock", Icon = "fa-solid fa-box-open", Permission = "DormantStock.View", ParentId = inventoryParent.Id, SortOrder = 9, IsActive = true },
                 new Menu { Title = "هشدار حداقل موجودی", Url = "/Inventory/InventoryAnalytics/MinimumStock", Icon = "fa-solid fa-triangle-exclamation", Permission = "MinimumStock.View", ParentId = inventoryParent.Id, SortOrder = 10, IsActive = true },
                 new Menu { Title = "ارزش موجودی", Url = "/Inventory/InventoryAnalytics/Valuation", Icon = "fa-solid fa-coins", Permission = "InventoryValuation.View", ParentId = inventoryParent.Id, SortOrder = 11, IsActive = true },
+                new Menu { Title = "ابزار و دارایی‌های شرکت", Url = "/Inventory/CompanyAssets", Icon = "fa-solid fa-toolbox", Permission = "CompanyAsset.View", ParentId = inventoryParent.Id, SortOrder = 12, IsActive = true },
 
                 // گزارشات
                 new Menu { Title = "گزارش معین", Url = "/Accounting/Reports/Ledger", Icon = "fa-solid fa-book", Permission = "Report.Ledger", ParentId = reportsParent.Id, SortOrder = 1, IsActive = true },
+                new Menu { Title = "گزارش موجودی حساب‌ها", Url = "/Accounting/AccountBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Report.Ledger", ParentId = reportsParent.Id, SortOrder = 8, IsActive = true },
                 new Menu { Title = "گزارش تفصیلی", Url = "/Accounting/Reports/Detailed", Icon = "fa-solid fa-list-ul",    Permission = "Report.Ledger", ParentId = reportsParent.Id,  SortOrder = 2,    IsActive = true},
                 new Menu { Title = "گزارش طرف حساب", Url = "/Accounting/Reports/Contact", Icon = "fa-solid fa-address-book",    Permission = "Report.Ledger",    ParentId = reportsParent.Id,    SortOrder = 3,    IsActive = true},
                 new Menu { Title = "گزارش فاکتورها", Url = "/Accounting/Reports/Invoices", Icon = "fa-solid fa-file-invoice-dollar", Permission = "Report.Invoice", ParentId = reportsParent.Id, SortOrder = 4, IsActive = true },
                 new Menu { Title = "گزارش بدهکاران",   Url = "/Accounting/Reports/Debtors",   Icon = "fa-solid fa-arrow-down", Permission = "Report.Debtors", ParentId = reportsParent.Id, SortOrder = 5, IsActive = true },
                 new Menu { Title = "گزارش بستانکاران", Url = "/Accounting/Reports/Creditors", Icon = "fa-solid fa-arrow-up",   Permission = "Report.Debtors", ParentId = reportsParent.Id, SortOrder = 6, IsActive = true },
+                new Menu { Title = "گزارش تسهیلات بانکی", Url = "/Banking/BankFinancingReports", Icon = "fa-solid fa-landmark", Permission = "BankFinancing.Report.View", ParentId = reportsParent.Id, SortOrder = 7, IsActive = true },
                 
                 // فاکتورها
                 new Menu { Title = "پیش‌فاکتورها", Url = "/Invoicing/Invoices?invoiceType=1", Icon = "fa-solid fa-file-pen", Permission = "Invoice.View", ParentId = invoicingParent.Id, SortOrder = 1, IsActive = true },
@@ -642,7 +682,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                     Title = "تنظیمات فاکتور",
                     Url = "/Invoicing/InvoicePrintSettings/Edit",
                     Icon = "fa fa-print",
-                    Permission = "InvoicePrintSetting.View",
+                    Permission = "InvoiceSetting.View",
                     ParentId = invoicingParent.Id,
                     SortOrder = 6,
                     IsActive = true
@@ -662,13 +702,68 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 new Menu { Title = "چک‌های دریافتنی", Url = "/Banking/Cheques?direction=1", Icon = "fa-solid fa-money-check-dollar", Permission = "Cheque.View", ParentId = bankingParent.Id, SortOrder = 1, IsActive = true },
                 new Menu { Title = "چک‌های پرداختنی", Url = "/Banking/Cheques?direction=2", Icon = "fa-solid fa-money-check", Permission = "Cheque.View", ParentId = bankingParent.Id, SortOrder = 2, IsActive = true },
                 new Menu { Title = "دریافت‌ها", Url = "/Banking/Payments?paymentType=1", Icon = "fa-solid fa-hand-holding-dollar", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 3, IsActive = true },
-                new Menu { Title = "پرداخت‌ها", Url = "/Banking/Payments?paymentType=2", Icon = "fa-solid fa-credit-card", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 4, IsActive = true }
+                new Menu { Title = "پرداخت‌ها", Url = "/Banking/Payments?paymentType=2", Icon = "fa-solid fa-credit-card", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 4, IsActive = true },
+                new Menu { Title = "تسهیلات بانکی", Url = "/Banking/BankFinancings", Icon = "fa-solid fa-landmark", Permission = "BankFinancing.View", ParentId = bankingParent.Id, SortOrder = 5, IsActive = true },
+                new Menu { Title = "انتقال بین حساب‌های بانکی", Url = "/Banking/BankAccountTransfers", Icon = "fa-solid fa-right-left", Permission = "Payment.View", ParentId = bankingParent.Id, SortOrder = 6, IsActive = true },
+            
+                // Projects
+                new Menu
+                {
+                    Title = "لیست پروژه‌ها",
+                    Url = "/Projects/Projects",
+                    Icon = "fa-solid fa-list-check",
+                    Permission = "Project.View",
+                    ParentId = projectsParent.Id,
+                    SortOrder = 1,
+                    IsActive = true
+                },
+                new Menu
+                {
+                    Title = "گزارش‌های مدیریتی پروژه",
+                    Url = "/Projects/ProjectReports",
+                    Icon = "fa-solid fa-chart-line",
+                    Permission = "Project.Report.View",
+                    ParentId = projectsParent.Id,
+                    SortOrder = 2,
+                    IsActive = true
+                },
             };
+
+            var legacyProjectExpensesMenu = await context.Menus.FirstOrDefaultAsync(x => x.Url == "/Projects/ProjectExpenses");
+            var expensesMenu = await context.Menus.FirstOrDefaultAsync(x => x.Url == "/Accounting/Expenses");
+            if (legacyProjectExpensesMenu != null)
+            {
+                if (expensesMenu == null)
+                {
+                    legacyProjectExpensesMenu.Title = "هزینه‌ها";
+                    legacyProjectExpensesMenu.Url = "/Accounting/Expenses";
+                    legacyProjectExpensesMenu.ParentId = accountingParent.Id;
+                    legacyProjectExpensesMenu.SortOrder = 7;
+                    legacyProjectExpensesMenu.Permission = "ProjectExpense.View";
+                    legacyProjectExpensesMenu.IsActive = true;
+                }
+                else
+                {
+                    legacyProjectExpensesMenu.IsActive = false;
+                }
+            }
 
             foreach (var child in children)
             {
-                var exists = await context.Menus.AnyAsync(x => x.Url == child.Url);
-                if (!exists) context.Menus.Add(child);
+                var existingMenu = await context.Menus.FirstOrDefaultAsync(x => x.Url == child.Url);
+
+                if (existingMenu == null)
+                {
+                    context.Menus.Add(child);
+                    continue;
+                }
+
+                existingMenu.Title = child.Title;
+                existingMenu.Icon = child.Icon;
+                existingMenu.Permission = child.Permission;
+                existingMenu.ParentId = child.ParentId;
+                existingMenu.SortOrder = child.SortOrder;
+                existingMenu.IsActive = child.IsActive;
             }
 
             await context.SaveChangesAsync();

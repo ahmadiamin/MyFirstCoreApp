@@ -236,7 +236,7 @@
                 };
 
                 var gridDiv = document.getElementById('transactionGroupsGrid');
-                gridApi = agGrid.createGrid(gridDiv, gridOptions);
+                gridApi = AgGridHelper.createPersistent(gridDiv, gridOptions);
                 loadData();
             }
 

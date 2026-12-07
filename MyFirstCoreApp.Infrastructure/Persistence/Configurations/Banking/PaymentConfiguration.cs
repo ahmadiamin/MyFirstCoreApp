@@ -17,6 +17,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
 		// مالی
 		builder.Property(x => x.Amount).HasPrecision(18, 0);
+		builder.Property(x => x.BankFee).HasPrecision(18, 0);
 		builder.Property(x => x.AllocatedAmount).HasPrecision(18, 0);
 
 		// روابط

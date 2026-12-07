@@ -129,6 +129,26 @@
                     </div>
                 </div>
             </div>
+            @if (Model.BankFee > 0)
+            {
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box">
+                        <div class="label">کارمزد بانکی</div>
+                        <div class="value money persian-number-comma">
+                            @Model.BankFee.ToString("N0") <small class="text-muted">ریال</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box">
+                        <div class="label">مجموع خروج از بانک</div>
+                        <div class="value money persian-number-comma">
+                            @((Model.Amount + Model.BankFee).ToString("N0")) <small class="text-muted">ریال</small>
+                        </div>
+                    </div>
+                </div>
+            }
+
             <div class="col-md-3 col-6 mb-2">
                 <div class="info-box">
                     <div class="label">تخصیص‌یافته</div>

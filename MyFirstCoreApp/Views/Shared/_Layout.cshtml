@@ -9,6 +9,16 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1" />
 
+    <!-- Apply the saved color mode before styles are painted. -->
+    <script>
+        try {
+            document.documentElement.setAttribute(
+                "data-vira-theme",
+                localStorage.getItem("vira.theme.mode") === "dark" ? "dark" : "light"
+            );
+        } catch (e) { }
+    </script>
+
     <title>
         @ViewData["Title"] - مدیریت کسب و کار ویرا
     </title>
@@ -44,11 +54,15 @@
     <!-- MagicSuggest -->
     <link rel="stylesheet" href="~/plugins/magicsuggest/magicsuggest.css" />
 
-    @await RenderSectionAsync("Styles", required: false)   
+    @await RenderSectionAsync("Styles", required: false)
+
+    <!-- Theme overrides must load after Bootstrap, plugins and page-specific styles. -->
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />   
 </head>
 
 
-<body class="hold-transition sidebar-mini layout-fixed farsi-digits">
+<body class="hold-transition sidebar-mini layout-fixed farsi-digits"
+      data-grid-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
 
     <div class="wrapper">
 
@@ -80,9 +94,111 @@
             </ul>
 
 
+            <div class="navbar-menu-search" role="search">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input id="menuSearchInput"
+                       type="search"
+                       class="form-control"
+                       placeholder="جستجوی منو..."
+                       aria-label="جستجو در منوها"
+                       autocomplete="off" />
+                <button id="clearMenuSearch" type="button" aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+
+
             <!-- User / Login -->
 
             <ul class="navbar-nav mr-auto">
+
+                <li class="nav-item d-flex align-items-center">
+                    <button id="themeModeToggle"
+                            type="button"
+                            class="btn btn-link nav-link"
+                            aria-label="تغییر حالت رنگ"
+                            aria-pressed="false"
+                            title="فعال‌سازی حالت تاریک">
+                        <i class="fa fa-moon" aria-hidden="true"></i>
+                    </button>
+                </li>
+
+                <li class="nav-item d-flex align-items-center">
+                    <button id="themeSettingsToggle"
+                            type="button"
+                            class="btn btn-link nav-link"
+                            aria-controls="themeSettingsPanel"
+                            aria-expanded="false"
+                            aria-label="تنظیمات رنگ قالب"
+                            title="تنظیمات رنگ قالب">
+                        <i class="fa fa-palette" aria-hidden="true"></i>
+                    </button>
+                </li>
+
+                <li class="nav-item">
+                <div id="themeSettingsPanel"
+                     class="theme-settings-menu"
+                     role="dialog"
+                     aria-label="تنظیمات ظاهر برنامه"
+                     hidden>
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <strong>تنظیمات ظاهر برنامه</strong>
+                        <button id="themeSettingsClose" type="button" class="btn btn-sm btn-link" aria-label="بستن تنظیمات">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار بالایی</label>
+                        <select id="themeNavbarSelect" class="form-control form-control-sm">
+                            <option value="default">پیش‌فرض (هماهنگ با حالت روشن/تاریک)</option>
+                            <option value="white">سفید</option>
+                            <option value="dark">ذغالی</option>
+                            <option value="primary">آبی</option>
+                            <option value="secondary">خاکستری</option>
+                            <option value="success">سبز</option>
+                            <option value="info">فیروزه‌ای</option>
+                            <option value="warning">زرد</option>
+                            <option value="danger">قرمز</option>
+                            <option value="light">روشن</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="theme-setting-label" for="themeSidebarSelect">رنگ منوی کناری</label>
+                        <select id="themeSidebarSelect" class="form-control form-control-sm">
+                            <option value="sidebar-dark-primary">تیره - آبی</option>
+                            <option value="sidebar-dark-secondary">تیره - خاکستری</option>
+                            <option value="sidebar-dark-success">تیره - سبز</option>
+                            <option value="sidebar-dark-info">تیره - فیروزه‌ای</option>
+                            <option value="sidebar-dark-warning">تیره - زرد</option>
+                            <option value="sidebar-dark-danger">تیره - قرمز</option>
+                            <option value="sidebar-dark-light">تیره - روشن</option>
+                            <option value="sidebar-dark-dark">تیره - مشکی</option>
+                            <option value="sidebar-light-primary">روشن - آبی</option>
+                            <option value="sidebar-light-secondary">روشن - خاکستری</option>
+                            <option value="sidebar-light-success">روشن - سبز</option>
+                            <option value="sidebar-light-info">روشن - فیروزه‌ای</option>
+                            <option value="sidebar-light-warning">روشن - زرد</option>
+                            <option value="sidebar-light-danger">روشن - قرمز</option>
+                            <option value="sidebar-light-light">روشن - سفید</option>
+                            <option value="sidebar-light-dark">روشن - مشکی</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label class="theme-setting-label" for="themeAccentSelect">رنگ تأکیدی و دکمه‌ها</label>
+                        <select id="themeAccentSelect" class="form-control form-control-sm">
+                            <option value="blue">آبی</option>
+                            <option value="purple">بنفش</option>
+                            <option value="teal">فیروزه‌ای</option>
+                            <option value="green">سبز</option>
+                            <option value="orange">نارنجی</option>
+                            <option value="red">قرمز</option>
+                        </select>
+                    </div>
+                </div>
+                </li>
 
                 <partial name="_LoginPartial" />
 
@@ -226,7 +342,7 @@
     <script src="~/plugins/ag-grid/ag-grid-community.min.js"></script>
 
     <!-- 🆕 AG Grid Helper -->
-    <script src="~/plugins/ag-grid/ag-grid-helper.js"></script>
+    <script src="~/plugins/ag-grid/ag-grid-helper.js" asp-append-version="true"></script>
 
     <!-- 🆕 Select2 -->
     <script src="~/plugins/select2/select2.full.min.js"></script>
@@ -241,6 +357,7 @@
 
     <!-- Modal-helper -->
     <script src="~/js/modal-helper.js"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
     @await RenderSectionAsync(
     "Scripts",
         required: false)

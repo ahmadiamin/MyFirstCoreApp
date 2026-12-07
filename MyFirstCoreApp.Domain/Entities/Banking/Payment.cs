@@ -52,6 +52,9 @@ public class Payment : TenantEntity
     /// <summary>مبلغ کل پرداخت</summary>
     public decimal Amount { get; set; }
 
+    /// <summary>کارمزد بانکی پرداخت خروجی؛ در مبلغ تخصیص به فاکتور دخالت ندارد.</summary>
+    public decimal BankFee { get; set; }
+
     /// <summary>مبلغ تخصیص‌یافته</summary>
     public decimal AllocatedAmount { get; set; }
 

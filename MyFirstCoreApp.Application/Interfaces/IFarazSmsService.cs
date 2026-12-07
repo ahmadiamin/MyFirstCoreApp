@@ -8,6 +8,11 @@ public interface IFarazSmsService
         int tenantId, int contactId, int shareId, string mobile, string token, string? sentBy,
         CancellationToken cancellationToken = default);
 
+    Task<FarazSmsSendResult> SendInstallmentReminderAsync(
+        int tenantId, string mobile, string financingTitle, int installmentNumber, decimal remainingAmount,
+        DateOnly dueDate, string reminderKind, DateTime? scheduleIranLocal,
+        CancellationToken cancellationToken = default);
+
     Task<FarazSmsSendResult> SendChequeReminderAsync(
         int tenantId, string mobile, string chequeNumber, decimal amount, DateOnly dueDate,
         string bankAccountName, string reminderKind, DateTime? scheduleIranLocal,

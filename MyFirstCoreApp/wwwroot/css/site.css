@@ -87,6 +87,65 @@ body {
     color: #495057;
 }
 
+.navbar-menu-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: min(360px, 45vw);
+    margin-right: 1rem;
+}
+
+.navbar-menu-search > .fa-search {
+    position: absolute;
+    right: 12px;
+    z-index: 2;
+    color: #6c757d;
+}
+
+.navbar-menu-search input {
+    height: 34px;
+    padding: 6px 34px 6px 34px;
+    border-radius: 18px;
+    font-size: 13px;
+}
+
+.navbar-menu-search button {
+    position: absolute;
+    left: 8px;
+    z-index: 2;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    color: #6c757d;
+}
+
+.navbar-menu-search button[hidden] {
+    display: none;
+}
+
+.nav-sidebar .menu-search-empty {
+    padding: 10px 16px;
+    color: rgba(255, 255, 255, .65);
+    font-size: 13px;
+}
+
+.nav-sidebar [hidden] {
+    display: none !important;
+}
+
+@media (max-width: 575.98px) {
+    .navbar-menu-search {
+        width: auto;
+        flex: 1;
+        margin: 0 .5rem;
+    }
+
+    .navbar-menu-search input {
+        min-width: 0;
+        font-size: 12px;
+    }
+}
+
 
 /* Container */
 
@@ -219,5 +278,100 @@ body.sidebar-collapsed .app-content {
         margin-right: 0;
         width: 100%;
         padding: 15px;
+    }
+}
+
+
+/* Keep the menu search field above the mobile sidebar overlay so it remains
+   visible and editable while matching menu items are shown underneath. */
+@media (max-width: 991.98px) {
+    .main-header {
+        position: relative;
+        z-index: 1050 !important;
+    }
+
+    .main-header .navbar-menu-search {
+        position: relative;
+        z-index: 1051;
+        min-width: 0;
+    }
+
+    .main-header .navbar-menu-search input {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        color: #343a40;
+        background-color: #fff;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    html[data-vira-theme="dark"] .main-header .navbar-menu-search input {
+        color: #f1f5f9;
+        background-color: #111a24;
+    }
+
+    .main-sidebar {
+        /* AdminLTE's #sidebar-overlay is z-index: 1099.
+           Keep the sidebar above it so menu items receive clicks. */
+        z-index: 1100;
+    }
+}
+
+
+/* Mobile menu search must stay above AdminLTE's fixed sidebar overlay.
+   When searching opens the sidebar, pin the search field to the viewport. */
+@media (max-width: 991.98px) {
+    body.sidebar-open .main-header {
+        /* Keep the header below the sidebar. The search field is independently
+           fixed above both layers, so menu links remain directly clickable. */
+        position: relative !important;
+        z-index: auto !important;
+        pointer-events: auto !important;
+    }
+
+    body.sidebar-open .main-sidebar {
+        /* Stay above AdminLTE's outside-click overlay (z-index: 1099). */
+        z-index: 1100 !important;
+        pointer-events: auto !important;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search {
+        pointer-events: auto !important;
+        position: fixed !important;
+        top: 8px;
+        right: 58px;
+        left: 112px;
+        z-index: 2005 !important;
+        display: flex;
+        width: auto !important;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0;
+        pointer-events: auto;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search input {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 38px;
+        color: #343a40;
+        background: #fff;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    html[data-vira-theme="dark"] body.sidebar-open .main-header .navbar-menu-search input {
+        color: #f1f5f9;
+        background: #111a24;
+        border-color: #526273;
+    }
+
+    body.sidebar-open .main-header .navbar-menu-search > .fa-search,
+    body.sidebar-open .main-header .navbar-menu-search > button {
+        z-index: 2;
     }
 }

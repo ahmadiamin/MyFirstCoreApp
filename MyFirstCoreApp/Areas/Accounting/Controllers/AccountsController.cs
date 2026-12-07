@@ -48,7 +48,10 @@ public class AccountsController : Controller
                 AccountTypeName = GetAccountTypeName(x.AccountType),
                 BankName = x.BankName,
                 AccountNumber = x.AccountNumber,
-                CurrentBalance = x.CurrentBalance,
+                CurrentBalance = _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0,
                 IsActive = x.IsActive,
                 IsDefault = x.IsDefault
             })
@@ -106,7 +109,6 @@ public class AccountsController : Controller
             AccountNumber = model.AccountNumber?.Trim(),
             CardNumber = model.CardNumber?.Trim(),
             ShebaNumber = model.ShebaNumber?.Replace("IR","").Trim(),
-            CurrentBalance = model.CurrentBalance,
             IsDefault = model.IsDefault,
             IsActive = model.IsActive
         };
@@ -142,7 +144,6 @@ public class AccountsController : Controller
             AccountNumber = entity.AccountNumber,
             CardNumber = entity.CardNumber,
             ShebaNumber = entity.ShebaNumber?.Replace("IR", "").Trim(),
-            CurrentBalance = entity.CurrentBalance,
             IsDefault = entity.IsDefault,
             IsActive = entity.IsActive,
             CategoryOptions = await GetCategoryOptionsAsync(),
@@ -195,8 +196,7 @@ public class AccountsController : Controller
         entity.BankName = model.BankName?.Trim();
         entity.AccountNumber = model.AccountNumber?.Trim();
         entity.CardNumber = model.CardNumber?.Trim();
-        entity.ShebaNumber = model.ShebaNumber?.Trim();
-        entity.CurrentBalance = model.CurrentBalance;
+        entity.ShebaNumber = model.ShebaNumber?.Replace(" ", "").Trim();
         entity.IsDefault = model.IsDefault;
         entity.IsActive = model.IsActive;
         entity.UpdatedAt = DateTime.UtcNow;
@@ -313,7 +313,15 @@ public class AccountsController : Controller
         query = request.SortBy switch
         {
             "name" => request.SortDir == "asc" ? query.OrderBy(x => x.Name) : query.OrderByDescending(x => x.Name),
-            "currentBalance" => request.SortDir == "asc" ? query.OrderBy(x => x.CurrentBalance) : query.OrderByDescending(x => x.CurrentBalance),
+            "currentBalance" => request.SortDir == "asc"
+                ? query.OrderBy(x => _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0)
+                : query.OrderByDescending(x => _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0),
             _ => query.OrderBy(x => x.Name)
         };
 
@@ -329,7 +337,10 @@ public class AccountsController : Controller
                 accountTypeName = GetAccountTypeName(x.AccountType),
                 bankName = x.BankName,
                 accountNumber = x.AccountNumber,
-                currentBalance = x.CurrentBalance,
+                currentBalance = _context.TransactionLines
+                    .Where(l => l.TenantId == tenantId.Value && l.AccountId == x.Id
+                        && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted)
+                    .Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0,
                 isDefault = x.IsDefault,
                 isActive = x.IsActive
             })
