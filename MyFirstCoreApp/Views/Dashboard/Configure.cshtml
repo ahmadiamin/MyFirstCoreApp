@@ -81,6 +81,17 @@
                                 </div>
                             </div>
                         </div>
+                        @if (Model.Widgets[i].Key == "account-balances")
+                        {
+                            <div class="mt-3"><label class="font-weight-bold">حساب‌هایی که در ویجت نمایش داده شوند</label>
+                                @if (Model.AccountOptions.Count == 0) { <div class="text-muted small">حساب فعالی برای انتخاب وجود ندارد.</div> }
+                                else { <div class="row">@foreach (var account in Model.AccountOptions) { var inputId = $"dashboard-account-{Model.Widgets[i].Id}-{account.Id}";
+                                    <div class="col-12 col-md-6 mb-2"><div class="custom-control custom-checkbox">
+                                        <input class="custom-control-input" type="checkbox" id="@inputId" name="Widgets[@i].SelectedAccountIds" value="@account.Id" checked="@Model.Widgets[i].SelectedAccountIds.Contains(account.Id)" />
+                                        <label class="custom-control-label" for="@inputId">@account.Name @if (!string.IsNullOrWhiteSpace(account.Code)) { <small class="text-muted">(@account.Code)</small> }</label>
+                                    </div></div> } </div> }
+                            </div>
+                        }
                         @if (!string.IsNullOrWhiteSpace(Model.Widgets[i].RequiredPermission))
                         {
                             <small class="text-muted">دسترسی لازم: <code>@Model.Widgets[i].RequiredPermission</code></small>
