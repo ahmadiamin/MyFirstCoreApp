@@ -1072,3 +1072,62 @@ html[data-vira-theme="dark"] body .ag-picker-field-wrapper .ag-picker-field-icon
         margin: 0;
     }
 }
+
+/* RTL invoice pickers: keep the MagicSuggest trigger on the left and draw
+   its caret as a true downward triangle (the plugin defaults to LTR/right). */
+html[dir="rtl"] body .magicsuggest .ms-trigger,
+html[dir="rtl"] body .magicsuggest-container .ms-trigger {
+    right: auto !important;
+    left: 0 !important;
+    border-left: 0 !important;
+    border-right: 1px solid #ced4da !important;
+    text-align: center;
+}
+
+html[dir="rtl"] body .magicsuggest .ms-trigger .ms-trigger-ico,
+html[dir="rtl"] body .magicsuggest-container .ms-trigger .ms-trigger-ico {
+    border-top: 5px solid #64748b !important;
+    border-right: 4px solid transparent !important;
+    border-left: 4px solid transparent !important;
+    transform: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest .ms-trigger,
+html[data-vira-theme="dark"] body .magicsuggest-container .ms-trigger {
+    border-right-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] body .magicsuggest .ms-trigger .ms-trigger-ico,
+html[data-vira-theme="dark"] body .magicsuggest-container .ms-trigger .ms-trigger-ico {
+    border-top-color: #aebdcb !important;
+}
+
+/* Select2 single-select controls should retain a complete visible outline,
+   including the bottom edge inside invoice table cells. */
+body .select2-container--default .select2-selection--single {
+    box-sizing: border-box;
+    min-height: 38px;
+    border: 1px solid #ced4da !important;
+    border-radius: .25rem;
+}
+
+body .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 36px;
+}
+
+body .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}
+
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection--single {
+    border-color: #3a4a5b !important;
+    background-color: #111a24 !important;
+}
+
+html[data-vira-theme="dark"] body .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #e5e7eb !important;
+    background: transparent !important;
+}
+
