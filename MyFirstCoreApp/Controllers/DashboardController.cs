@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Security.Claims;
+using System.Text.Json;
 using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Domain.Entities.Identity;
@@ -118,6 +120,31 @@ namespace MyFirstCoreApp.Controllers
             model.ShowProjectSummary = model.ShowProjectSummary && model.Widgets.ContainsKey("projects-summary");
             model.ShowBankFinancingSummary = model.ShowBankFinancingSummary &&
                 (model.Widgets.ContainsKey("bank-financing-summary") || model.Widgets.ContainsKey("monthly-obligations"));
+            model.ShowAccountBalances = await HasAsync("Report.Ledger") && model.Widgets.ContainsKey("account-balances");
+
+            if (model.ShowAccountBalances)
+            {
+                var configJson = await _context.TenantDashboardWidgets.AsNoTracking().Where(x => x.TenantId == tenantId && x.WidgetDefinition.Key == "account-balances").Select(x => x.ConfigurationJson).FirstOrDefaultAsync();
+                var selectedIds = JsonSerializer.Deserialize<List<int>>(configJson ?? "[]") ?? new List<int>();
+                if (selectedIds.Count > 0)
+                {
+                    var today = _timeProvider.Today();
+                    var fiscalStart = await _context.FiscalYears.Where(x => x.TenantId == tenantId && x.StartDate <= today && x.EndDate >= today).Select(x => (DateOnly?)x.StartDate).FirstOrDefaultAsync() ?? PersianDate.StartOfYear(today);
+                    var accounts = await _context.Accounts.AsNoTracking().Where(a => a.TenantId == tenantId && a.IsActive && selectedIds.Contains(a.Id)).Select(a => new { a.Id, a.Name, a.Code, a.AccountType }).ToListAsync();
+                    var balances = await _context.TransactionLines.AsNoTracking()
+                        .Where(l => l.TenantId == tenantId && l.Transaction.TenantId == tenantId && l.Transaction.IsPosted && l.Transaction.Date <= today && selectedIds.Contains(l.AccountId) &&
+                            ((l.Account.AccountType != AccountType.Income && l.Account.AccountType != AccountType.Expense) || l.Transaction.Date >= fiscalStart))
+                        .GroupBy(l => l.AccountId).Select(g => new { AccountId = g.Key, Balance = g.Sum(l => l.Debit - l.Credit) })
+                        .ToDictionaryAsync(x => x.AccountId, x => x.Balance);
+                    var currentUser = await _userManager.FindByIdAsync(userId);
+                    var userClaims = currentUser == null ? new List<Claim>() : (await _userManager.GetClaimsAsync(currentUser)).ToList();
+                    model.AccountBalances = accounts.OrderBy(a => selectedIds.IndexOf(a.Id)).Select(a => new DashboardAccountBalanceItem
+                    {
+                        Id = a.Id, Name = a.Name, Code = a.Code, Balance = balances.TryGetValue(a.Id, out var value) ? value : 0m,
+                        IsVisible = userClaims.Any(c => c.Type == $"DashboardAccountBalance:{tenantId}:{a.Id}" && c.Value == "visible")
+                    }).ToList();
+                }
+            }
 
             if (model.ShowBankFinancingSummary)
             {
@@ -370,19 +397,20 @@ namespace MyFirstCoreApp.Controllers
                 return Forbid();
 
             await DashboardWidgetSeeder.EnsureTenantAsync(_context, tenantId.Value);
+            var widgetRows = await _context.TenantDashboardWidgets.Include(x => x.WidgetDefinition)
+                .Where(x => x.TenantId == tenantId.Value && x.WidgetDefinition.IsActive).OrderBy(x => x.SortOrder).ToListAsync();
             var model = new DashboardConfigureViewModel
             {
-                Widgets = await _context.TenantDashboardWidgets
-                    .Where(x => x.TenantId == tenantId.Value && x.WidgetDefinition.IsActive)
-                    .OrderBy(x => x.SortOrder)
-                    .Select(x => new DashboardWidgetSettingItem
-                    {
-                        Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.WidgetDefinition.Title,
-                        TitleOverride = x.TitleOverride, Icon = x.WidgetDefinition.Icon,
-                        IconOverride = x.IconOverride, OutputType = x.WidgetDefinition.OutputType,
-                        Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled,
-                        RequiredPermission = x.WidgetDefinition.RequiredPermission
-                    }).ToListAsync()
+                Widgets = widgetRows.Select(x => new DashboardWidgetSettingItem
+                {
+                    Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.WidgetDefinition.Title, TitleOverride = x.TitleOverride,
+                    Icon = x.WidgetDefinition.Icon, IconOverride = x.IconOverride, OutputType = x.WidgetDefinition.OutputType,
+                    Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled, RequiredPermission = x.WidgetDefinition.RequiredPermission,
+                    SelectedAccountIds = x.WidgetDefinition.Key == "account-balances" ? (JsonSerializer.Deserialize<List<int>>(x.ConfigurationJson ?? "[]") ?? new List<int>()) : new List<int>()
+                }).ToList(),
+                AccountOptions = await _context.Accounts.AsNoTracking().Where(a => a.TenantId == tenantId.Value && a.IsActive)
+                    .OrderBy(a => a.AccountCategory.SortOrder).ThenBy(a => a.Code).ThenBy(a => a.Name)
+                    .Select(a => new DashboardAccountOption { Id = a.Id, Name = a.Name, Code = a.Code }).ToListAsync()
             };
             return View(model);
         }
@@ -397,7 +425,7 @@ namespace MyFirstCoreApp.Controllers
             if (string.IsNullOrEmpty(userId) || !await _tenantService.IsUserOwnerAsync(tenantId.Value, userId))
                 return Forbid();
 
-            var rows = await _context.TenantDashboardWidgets
+            var rows = await _context.TenantDashboardWidgets.Include(x => x.WidgetDefinition)
                 .Where(x => x.TenantId == tenantId.Value).ToListAsync();
             foreach (var item in model.Widgets ?? new List<DashboardWidgetSettingItem>())
             {
@@ -412,6 +440,13 @@ namespace MyFirstCoreApp.Controllers
                 row.IconOverride = string.IsNullOrWhiteSpace(item.IconOverride) ? null : item.IconOverride.Trim();
                 row.Size = item.Size;
                 row.SortOrder = item.SortOrder;
+                if (row.WidgetDefinition.Key == "account-balances")
+                {
+                    var ids = (item.SelectedAccountIds ?? new List<int>()).Distinct().ToList();
+                    var validIds = await _context.Accounts.Where(a => a.TenantId == tenantId.Value && a.IsActive && ids.Contains(a.Id)).Select(a => a.Id).ToListAsync();
+                    if (validIds.Count != ids.Count) return BadRequest("یکی از حساب‌های انتخاب‌شده معتبر نیست.");
+                    row.ConfigurationJson = JsonSerializer.Serialize(validIds);
+                }
             }
             await _context.SaveChangesAsync();
             TempData["Success"] = "چیدمان داشبورد شرکت ذخیره شد.";
@@ -420,6 +455,44 @@ namespace MyFirstCoreApp.Controllers
 
         private int? GetCurrentTenantId()
             => int.TryParse(User.FindFirst("TenantId")?.Value, out var tenantId) ? tenantId : null;
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetAccountBalanceVisibility(int accountId, bool visible)
+        {
+            var tenantId = GetCurrentTenantId();
+            var userId = _userManager.GetUserId(User);
+            if (tenantId == null || string.IsNullOrEmpty(userId) || !await HasAsync("Report.Ledger")) return Forbid();
+            var configJson = await _context.TenantDashboardWidgets.AsNoTracking().Where(x => x.TenantId == tenantId.Value && x.WidgetDefinition.Key == "account-balances" && x.IsEnabled).Select(x => x.ConfigurationJson).FirstOrDefaultAsync();
+            var ids = JsonSerializer.Deserialize<List<int>>(configJson ?? "[]") ?? new List<int>();
+            if (!ids.Contains(accountId)) return NotFound();
+            var account = await _context.Accounts.AsNoTracking().Where(a => a.TenantId == tenantId.Value && a.IsActive && a.Id == accountId).Select(a => new { a.AccountType }).FirstOrDefaultAsync();
+            if (account == null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return Challenge();
+            var claimType = $"DashboardAccountBalance:{tenantId.Value}:{accountId}";
+            var oldClaims = (await _userManager.GetClaimsAsync(user)).Where(c => c.Type == claimType).ToList();
+            if (visible && !oldClaims.Any(c => c.Value == "visible"))
+            {
+                var result = await _userManager.AddClaimAsync(user, new Claim(claimType, "visible"));
+                if (!result.Succeeded) return StatusCode(500, new { success = false });
+            }
+            else if (!visible && oldClaims.Count > 0)
+            {
+                var result = await _userManager.RemoveClaimsAsync(user, oldClaims);
+                if (!result.Succeeded) return StatusCode(500, new { success = false });
+            }
+            decimal balance = 0m;
+            if (visible)
+            {
+                var today = _timeProvider.Today();
+                var fiscalStart = await _context.FiscalYears.Where(x => x.TenantId == tenantId.Value && x.StartDate <= today && x.EndDate >= today).Select(x => (DateOnly?)x.StartDate).FirstOrDefaultAsync() ?? PersianDate.StartOfYear(today);
+                balance = await _context.TransactionLines.AsNoTracking().Where(l => l.TenantId == tenantId.Value && l.AccountId == accountId && l.Transaction.TenantId == tenantId.Value && l.Transaction.IsPosted && l.Transaction.Date <= today &&
+                    ((account.AccountType != AccountType.Income && account.AccountType != AccountType.Expense) || l.Transaction.Date >= fiscalStart))
+                    .SumAsync(l => (decimal?)(l.Debit - l.Credit)) ?? 0m;
+            }
+            return Json(new { success = true, visible, balance = visible ? balance.ToString("N0") : "********" });
+        }
 
         [HttpGet]
         public async Task<IActionResult> MonthlyObligations(string monthKey)
