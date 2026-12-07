@@ -69,7 +69,8 @@ public sealed class StockTransfersController : Controller
                 DestinationWarehouse = x.DestinationWarehouse?.Name ?? "—",
                 Description = x.Description,
                 ItemCount = x.Items.Count,
-                ItemsSummary = string.Join("، ", x.Items.Select(i => $"{i.Product?.Name ?? "کالای نامشخص"} × {i.Quantity}"))
+                ItemsSummary = string.Join("، ", x.Items.Select(i =>
+                    $"{i.Product?.Name ?? "کالای نامشخص"} × {(i.Product?.IsDecimalQuantity == true ? i.Quantity.ToString("0.###") : i.Quantity.ToString("0"))}"))
             }).ToList()
         });
     }
