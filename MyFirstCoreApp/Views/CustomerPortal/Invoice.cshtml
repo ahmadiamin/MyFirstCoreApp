@@ -183,7 +183,7 @@
                     {
                         <tr>
                             <td data-label="شرح">@item.Description</td>
-                            <td data-label="مقدار">@item.Quantity.ToString("N0")</td>
+                            <td data-label="مقدار">@(item.IsDecimalQuantity ? item.Quantity.ToString("0.###") : item.Quantity.ToString("0"))</td>
                             <td class="number" data-label="قیمت واحد">@item.UnitPrice.ToString("N0")</td>
                             <td class="number" data-label="جمع">@item.LineTotal.ToString("N0")</td>
                         </tr>
