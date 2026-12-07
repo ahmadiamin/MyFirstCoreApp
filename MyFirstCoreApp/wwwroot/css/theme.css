@@ -877,3 +877,50 @@ html[data-vira-theme="dark"] body .datepicker-container .datepicker-plot-area .d
     border-color: #344252 !important;
 }
 
+
+
+/* AG Grid page-size picker: the Alpine picker has its own surface and does not
+   inherit the grid's foreground/background variables in older bundled builds. */
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-picker-field-wrapper,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-picker-field-wrapper {
+    color: #e5e7eb !important;
+    background-color: #111a24 !important;
+    border-color: #3a4a5b !important;
+}
+
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-picker-field-wrapper .ag-picker-field-display,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-picker-field-wrapper .ag-picker-field-display,
+html[data-vira-theme="dark"] .ag-theme-alpine .ag-picker-field-wrapper .ag-picker-field-icon,
+html[data-vira-theme="dark"] .ag-theme-alpine-dark .ag-picker-field-wrapper .ag-picker-field-icon {
+    color: #e5e7eb !important;
+    fill: currentColor;
+}
+
+/* Make Select2's clear control reliably tappable on touch screens. */
+.select2-container--default .select2-selection--single {
+    position: relative;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__clear {
+    position: relative;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    margin-left: 4px;
+    cursor: pointer;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+    line-height: 1;
+}
+
+@media (max-width: 768px) {
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0 10px;
+    }
+}
