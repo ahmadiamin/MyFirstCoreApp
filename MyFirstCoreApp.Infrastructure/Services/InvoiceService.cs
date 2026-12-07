@@ -915,6 +915,9 @@ public class InvoiceService : IInvoiceService
             var trackInventory = productId <= 0 || existingProducts[productId].TrackInventory;
             var allowsDecimalQuantity = productId > 0 && existingProducts[productId].IsDecimalQuantity;
 
+            if (item.Quantity != decimal.Round(item.Quantity, 3))
+                throw new InvalidOperationException("مقدار کالا حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
             if (!allowsDecimalQuantity && item.Quantity != decimal.Truncate(item.Quantity))
                 throw new InvalidOperationException($"برای کالای «{(productId > 0 ? existingProducts[productId].Name : item.NewProductName)}» فقط تعداد صحیح مجاز است.");
 
@@ -1447,6 +1450,9 @@ public class InvoiceService : IInvoiceService
                         out var alreadyReturned);
 
                     var remaining = originalItem.Quantity - alreadyReturned;
+
+                    if (requestedItem.Quantity != decimal.Round(requestedItem.Quantity, 3))
+                        throw new InvalidOperationException("مقدار برگشتی حداکثر می‌تواند سه رقم اعشار داشته باشد.");
 
                     if (originalItem.Product?.IsDecimalQuantity != true &&
                         requestedItem.Quantity != decimal.Truncate(requestedItem.Quantity))
