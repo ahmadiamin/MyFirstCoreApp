@@ -116,6 +116,31 @@
         if (navbarElement) navbarElement.classList.toggle("navbar-border", navbarBorder);
         updateGrids(dark);
 
+        var quickAccessToggle = document.getElementById("quickAccessToggle");
+        var quickAccessPanel = document.getElementById("quickAccessPanel");
+        var quickAccessClose = document.getElementById("quickAccessClose");
+
+        function setQuickAccessOpen(open) {
+            if (!quickAccessPanel || !quickAccessToggle) return;
+            quickAccessPanel.classList.toggle("control-sidebar-slide-open", open);
+            quickAccessPanel.setAttribute("aria-hidden", open ? "false" : "true");
+            quickAccessToggle.setAttribute("aria-expanded", open ? "true" : "false");
+            document.body.classList.toggle("quick-access-open", open);
+        }
+
+        if (quickAccessToggle) {
+            quickAccessToggle.addEventListener("click", function (event) {
+                event.preventDefault();
+                setQuickAccessOpen(!quickAccessPanel.classList.contains("control-sidebar-slide-open"));
+            });
+        }
+        if (quickAccessClose) {
+            quickAccessClose.addEventListener("click", function () { setQuickAccessOpen(false); });
+        }
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") setQuickAccessOpen(false);
+        });
+
         var toggle = document.getElementById("themeModeToggle");
         if (toggle) {
             toggle.setAttribute("aria-pressed", dark ? "true" : "false");
