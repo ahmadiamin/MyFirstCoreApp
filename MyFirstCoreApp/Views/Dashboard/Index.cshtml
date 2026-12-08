@@ -295,7 +295,7 @@
         <h5><i class="@(WidgetIcon("finance-summary", "fa fa-wallet"))"></i> @WidgetTitle("finance-summary", "خلاصه مالی")</h5>
         <div class="row">
         <div class="@InnerColumnClass("finance-summary", "cash-bank")">
-            <div class="small-box bg-info">
+            <div class="small-box bg-info" style="min-height:@InnerItemMinHeight("finance-summary", "cash-bank")">
                 <div class="inner">
                     <h3>@summary.CashAndBankBalance.ToString("N0")</h3>
                     <p>موجودی نقد و بانک (ریال)</p>
@@ -304,7 +304,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("finance-summary", "receivables")">
-            <div class="small-box bg-success">
+            <div class="small-box bg-success" style="min-height:@InnerItemMinHeight("finance-summary", "receivables")">
                 <div class="inner">
                     <h3>@summary.ReceivableBalance.ToString("N0")</h3>
                     <p>مطالبات (دریافتنی‌ها)</p>
@@ -313,7 +313,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("finance-summary", "payables")">
-            <div class="small-box bg-danger">
+            <div class="small-box bg-danger" style="min-height:@InnerItemMinHeight("finance-summary", "payables")">
                 <div class="inner">
                     <h3>@summary.PayableBalance.ToString("N0")</h3>
                     <p>بدهی‌ها (پرداختنی‌ها)</p>
@@ -322,7 +322,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("finance-summary", "sales-purchases")">
-            <div class="small-box bg-primary">
+            <div class="small-box bg-primary" style="min-height:@InnerItemMinHeight("finance-summary", "sales-purchases")">
                 <div class="inner">
                     <h3>@((summary.SalesTotal - summary.PurchasesTotal).ToString("N0"))</h3>
                     <p>فروش منهای خرید (سال مالی)</p>
@@ -344,7 +344,7 @@
         <h5><i class="@(WidgetIcon("invoices-summary", "fa fa-file-invoice"))"></i> @WidgetTitle("invoices-summary", "خلاصه فاکتورها")</h5>
         <div class="row">
         <div class="@InnerColumnClass("invoices-summary", "sales")">
-            <div class="info-box">
+            <div class="info-box" style="min-height:@InnerItemMinHeight("invoices-summary", "sales")">
                 <span class="info-box-icon bg-success"><i class="fa fa-cart-shopping"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">فروش سال مالی</span>
@@ -353,7 +353,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("invoices-summary", "purchases")">
-            <div class="info-box">
+            <div class="info-box" style="min-height:@InnerItemMinHeight("invoices-summary", "purchases")">
                 <span class="info-box-icon bg-warning"><i class="fa fa-truck"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">خرید سال مالی</span>
@@ -362,7 +362,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("invoices-summary", "open-sales")">
-            <div class="info-box">
+            <div class="info-box" style="min-height:@InnerItemMinHeight("invoices-summary", "open-sales")">
                 <span class="info-box-icon bg-info"><i class="fa fa-hourglass-half"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">فاکتور فروش باز (@summary.OpenSaleCount)</span>
@@ -375,7 +375,7 @@
             </div>
         </div>
         <div class="@InnerColumnClass("invoices-summary", "open-purchases")">
-            <div class="info-box">
+            <div class="info-box" style="min-height:@InnerItemMinHeight("invoices-summary", "open-purchases")">
                 <span class="info-box-icon bg-danger"><i class="fa fa-hourglass-half"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">فاکتور خرید باز (@summary.OpenPurchaseCount)</span>
