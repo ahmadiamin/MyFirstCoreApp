@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MyFirstCoreApp.Domain.Entities.Identity;
@@ -10,13 +11,16 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IMenuService _menuService;
+    private readonly IAuthorizationService _authorizationService;
 
     public QuickAccessMenuViewComponent(
         UserManager<ApplicationUser> userManager,
-        IMenuService menuService)
+        IMenuService menuService,
+        IAuthorizationService authorizationService)
     {
         _userManager = userManager;
         _menuService = menuService;
+        _authorizationService = authorizationService;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
@@ -36,8 +40,10 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
         var selected = QuickAccessCatalog.ReadSelection(saved).ToHashSet(StringComparer.Ordinal);
         var customTitles = QuickAccessCatalog.ReadCustomTitles(titleClaim);
 
-        var available = QuickAccessCatalog.Flatten(
-            await _menuService.GetUserMenusAsync(currentUser));
+        var available = await QuickAccessCatalog.BuildAsync(
+            await _menuService.GetUserMenusAsync(currentUser),
+            currentUser,
+            _authorizationService);
 
         var items = available.Where(x => selected.Contains(x.Key)).ToList();
         foreach (var item in items)
