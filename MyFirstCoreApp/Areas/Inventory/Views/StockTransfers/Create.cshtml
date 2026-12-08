@@ -272,8 +272,8 @@
                 quantity.step = allowsDecimal ? "0.001" : "1";
                 quantity.inputMode = allowsDecimal ? "decimal" : "numeric";
                 quantity.setAttribute("data-is-decimal-quantity", allowsDecimal ? "true" : "false");
-                if (!allowsDecimal && quantity.value && !/^\\d+$/.test(quantity.value)) {
-                    quantity.value = quantity.value.split(".")[0];
+                if (!allowsDecimal && quantity.value && Number.isFinite(Number(quantity.value))) {
+                    quantity.value = String(Math.trunc(Number(quantity.value)));
                 }
                 quantity.setCustomValidity("");
             }
