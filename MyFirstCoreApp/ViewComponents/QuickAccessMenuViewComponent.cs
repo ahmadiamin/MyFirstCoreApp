@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -46,7 +45,6 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
                 items.Add(item);
         }
 
-        if (items.Count == 0) return Content(string.Empty);
         ViewData["QuickAccessItems"] = items;
         return View();
     }
