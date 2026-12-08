@@ -8,22 +8,62 @@ public static class QuickAccessCatalog
 {
     public const string ClaimPrefix = "QuickAccessMenu:";
 
-    // عملیات مهمی که صفحه مستقل دارند اما در درخت منوی اصلی گزینه جداگانه‌ای نیستند.
+    // عملیات پرتکرار مستقل از منوی درختی؛ فقط برای کاربران دارای مجوز نمایش داده می‌شوند.
     private static readonly QuickAccessItem[] ActionItems =
     {
         new()
         {
+            Key = "action:product:create",
+            Title = "ثبت کالا",
+            Icon = "fa fa-cube",
+            Url = "/Inventory/Products/Create",
+            Permission = "Product.Create"
+        },
+        new()
+        {
+            Key = "action:expense:create",
+            Title = "ثبت هزینه",
+            Icon = "fa fa-receipt",
+            Url = "/Accounting/Expenses/Create",
+            Permission = "ProjectExpense.Create"
+        },
+        new()
+        {
+            Key = "action:invoice:create-sale",
+            Title = "ثبت فاکتور فروش",
+            Icon = "fa fa-file-invoice",
+            Url = "/Invoicing/Invoices/Create?invoiceType=2",
+            Permission = "Invoice.Create"
+        },
+        new()
+        {
+            Key = "action:invoice:create-purchase",
+            Title = "ثبت فاکتور خرید",
+            Icon = "fa fa-cart-plus",
+            Url = "/Invoicing/Invoices/Create?invoiceType=3",
+            Permission = "Invoice.Create"
+        },
+        new()
+        {
             Key = "action:invoice:create-preinvoice",
             Title = "ثبت پیش‌فاکتور",
-            Icon = "fa-solid fa-file-circle-plus",
+            Icon = "fa fa-file-circle-plus",
             Url = "/Invoicing/Invoices/Create?invoiceType=1",
             Permission = "Invoice.Create"
         },
         new()
         {
+            Key = "action:payment:create-received",
+            Title = "ثبت دریافت",
+            Icon = "fa fa-hand-holding-dollar",
+            Url = "/Banking/Payments/Create?paymentType=1",
+            Permission = "Payment.Create"
+        },
+        new()
+        {
             Key = "action:payment:create-paid",
             Title = "ثبت پرداخت",
-            Icon = "fa-solid fa-money-bill-transfer",
+            Icon = "fa fa-money-bill-transfer",
             Url = "/Banking/Payments/Create?paymentType=2",
             Permission = "Payment.Create"
         }
