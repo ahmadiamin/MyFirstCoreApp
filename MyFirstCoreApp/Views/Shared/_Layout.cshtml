@@ -94,18 +94,25 @@
             </ul>
 
 
-            <div class="navbar-menu-search" role="search">
-                <i class="fa fa-search" aria-hidden="true"></i>
-                <input id="menuSearchInput"
-                       type="search"
-                       class="form-control"
-                       placeholder="جستجوی منو..."
-                       aria-label="جستجو در منوها"
-                       autocomplete="off" />
-                <button id="clearMenuSearch" type="button" aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
-                    <i class="fa fa-times" aria-hidden="true"></i>
-                </button>
-            </div>
+            <form id="menuSearchForm" class="form-inline ml-3" role="search" autocomplete="off">
+                <div class="input-group input-group-sm">
+                    <input id="menuSearchInput"
+                           class="form-control form-control-navbar"
+                           type="search"
+                           placeholder="جستجو"
+                           aria-label="جستجو در منوها"
+                           autocomplete="off" />
+                    <div class="input-group-append">
+                        <button class="btn btn-navbar" type="submit" aria-label="جستجو">
+                            <i class="fa fa-search" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <button id="clearMenuSearch" class="btn btn-navbar" type="button"
+                            aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
+                        <i class="fa fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </form>
 
 
             <!-- User / Login -->
@@ -123,88 +130,79 @@
                     </button>
                 </li>
 
-                <li class="nav-item d-flex align-items-center">
-                    <button id="themeSettingsToggle"
-                            type="button"
-                            class="btn btn-link nav-link"
-                            aria-controls="themeSettingsPanel"
-                            aria-expanded="false"
-                            aria-label="تنظیمات رنگ قالب"
-                            title="تنظیمات رنگ قالب">
-                        <i class="fa fa-palette" aria-hidden="true"></i>
-                    </button>
-                </li>
-
                 <li class="nav-item">
-                <div id="themeSettingsPanel"
-                     class="theme-settings-menu"
-                     role="dialog"
-                     aria-label="تنظیمات ظاهر برنامه"
-                     hidden>
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <strong>تنظیمات ظاهر برنامه</strong>
-                        <button id="themeSettingsClose" type="button" class="btn btn-sm btn-link" aria-label="بستن تنظیمات">
-                            <i class="fa fa-times" aria-hidden="true"></i>
-                        </button>
-                    </div>
+                    <a id="themeSettingsToggle"
+                       class="nav-link"
+                       data-widget="control-sidebar"
+                       data-slide="true"
+                       href="#"
+                       role="button"
+                       aria-controls="themeSettingsPanel"
+                       aria-label="تنظیمات قالب"
+                       title="تنظیمات قالب">
+                        <i class="fa fa-th-large" aria-hidden="true"></i>
+                    </a>
+                </li>           </li>
 
-                    <div class="form-group mb-3">
-                        <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار بالایی</label>
-                        <select id="themeNavbarSelect" class="form-control form-control-sm">
-                            <option value="default">پیش‌فرض (هماهنگ با حالت روشن/تاریک)</option>
-                            <option value="white">سفید</option>
-                            <option value="dark">ذغالی</option>
-                            <option value="primary">آبی</option>
-                            <option value="secondary">خاکستری</option>
-                            <option value="success">سبز</option>
-                            <option value="info">فیروزه‌ای</option>
-                            <option value="warning">زرد</option>
-                            <option value="danger">قرمز</option>
-                            <option value="light">روشن</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group mb-3">
-                        <label class="theme-setting-label" for="themeSidebarSelect">رنگ منوی کناری</label>
-                        <select id="themeSidebarSelect" class="form-control form-control-sm">
-                            <option value="sidebar-dark-primary">تیره - آبی</option>
-                            <option value="sidebar-dark-secondary">تیره - خاکستری</option>
-                            <option value="sidebar-dark-success">تیره - سبز</option>
-                            <option value="sidebar-dark-info">تیره - فیروزه‌ای</option>
-                            <option value="sidebar-dark-warning">تیره - زرد</option>
-                            <option value="sidebar-dark-danger">تیره - قرمز</option>
-                            <option value="sidebar-dark-light">تیره - روشن</option>
-                            <option value="sidebar-dark-dark">تیره - مشکی</option>
-                            <option value="sidebar-light-primary">روشن - آبی</option>
-                            <option value="sidebar-light-secondary">روشن - خاکستری</option>
-                            <option value="sidebar-light-success">روشن - سبز</option>
-                            <option value="sidebar-light-info">روشن - فیروزه‌ای</option>
-                            <option value="sidebar-light-warning">روشن - زرد</option>
-                            <option value="sidebar-light-danger">روشن - قرمز</option>
-                            <option value="sidebar-light-light">روشن - سفید</option>
-                            <option value="sidebar-light-dark">روشن - مشکی</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group mb-0">
-                        <label class="theme-setting-label" for="themeAccentSelect">رنگ تأکیدی و دکمه‌ها</label>
-                        <select id="themeAccentSelect" class="form-control form-control-sm">
-                            <option value="blue">آبی</option>
-                            <option value="purple">بنفش</option>
-                            <option value="teal">فیروزه‌ای</option>
-                            <option value="green">سبز</option>
-                            <option value="orange">نارنجی</option>
-                            <option value="red">قرمز</option>
-                        </select>
-                    </div>
-                </div>
-                </li>
+           </li>
 
                 <partial name="_LoginPartial" />
 
             </ul>
 
-        </nav>
+      
+
+        <aside id="themeSettingsPanel" class="control-sidebar control-sidebar-dark" dir="rtl">
+            <div class="p-3 theme-settings-menu">
+                <h5>تنظیمات قالب</h5>
+                <hr class="mb-2" />
+                <h6>رنگ‌های نوار ناوبری</h6>
+                <div class="form-group mb-3">
+                    <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار بالایی</label>
+                    <select id="themeNavbarSelect" class="form-control form-control-sm">
+                        <option value="default">پیش‌فرض (هماهنگ با حالت روشن/تاریک)</option>
+                        <option value="white">سفید</option><option value="dark">ذغالی</option>
+                        <option value="primary">آبی</option><option value="secondary">خاکستری</option>
+                        <option value="success">سبز</option><option value="info">فیروزه‌ای</option>
+                        <option value="warning">زرد</option><option value="danger">قرمز</option><option value="light">روشن</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label><input id="themeNavbarBorder" type="checkbox" class="mr-1" checked /> مرز نوار ناوبری</label>
+                </div>
+                <h6>رنگ منوی کناری</h6>
+                <div class="form-group mb-3">
+                    <label class="theme-setting-label" for="themeSidebarSelect">رنگ منوی کناری</label>
+                    <select id="themeSidebarSelect" class="form-control form-control-sm">
+                        <option value="sidebar-dark-primary">تیره - آبی</option>
+                        <option value="sidebar-dark-secondary">تیره - خاکستری</option>
+                        <option value="sidebar-dark-success">تیره - سبز</option>
+                        <option value="sidebar-dark-info">تیره - فیروزه‌ای</option>
+                        <option value="sidebar-dark-warning">تیره - زرد</option>
+                        <option value="sidebar-dark-danger">تیره - قرمز</option>
+                        <option value="sidebar-dark-light">تیره - روشن</option>
+                        <option value="sidebar-dark-dark">تیره - مشکی</option>
+                        <option value="sidebar-light-primary">روشن - آبی</option>
+                        <option value="sidebar-light-secondary">روشن - خاکستری</option>
+                        <option value="sidebar-light-success">روشن - سبز</option>
+                        <option value="sidebar-light-info">روشن - فیروزه‌ای</option>
+                        <option value="sidebar-light-warning">روشن - زرد</option>
+                        <option value="sidebar-light-danger">روشن - قرمز</option>
+                        <option value="sidebar-light-light">روشن - سفید</option>
+                        <option value="sidebar-light-dark">روشن - مشکی</option>
+                    </select>
+                </div>
+                <h6>رنگ برند لوگو و دکمه‌ها</h6>
+                <div class="form-group mb-0">
+                    <label class="theme-setting-label" for="themeAccentSelect">رنگ تأکیدی</label>
+                    <select id="themeAccentSelect" class="form-control form-control-sm">
+                        <option value="blue">آبی</option><option value="purple">بنفش</option>
+                        <option value="teal">فیروزه‌ای</option><option value="green">سبز</option>
+                        <option value="orange">نارنجی</option><option value="red">قرمز</option>
+                    </select>
+                </div>
+            </div>
+        </aside>  </nav>
 
 
         <!-- =========================
