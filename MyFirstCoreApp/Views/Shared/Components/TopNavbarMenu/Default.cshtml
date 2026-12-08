@@ -1,0 +1,45 @@
+@model List<MyFirstCoreApp.Models.ViewModels.MenuViewModel>
+
+@if (Model != null && Model.Any())
+{
+    foreach (var item in Model)
+    {
+        if (item.Children != null && item.Children.Any())
+        {
+            <li class="nav-item dropdown top-navbar-menu-item">
+                <a class="nav-link dropdown-toggle" href="#" role="button"
+                   data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    @if (!string.IsNullOrWhiteSpace(item.Icon))
+                    {
+                        <i class="@item.Icon ml-1"></i>
+                    }
+                    @item.Title
+                </a>
+                <div class="dropdown-menu">
+                    @foreach (var child in item.Children)
+                    {
+                        <a class="dropdown-item" href="@child.Url">
+                            @if (!string.IsNullOrWhiteSpace(child.Icon))
+                            {
+                                <i class="@child.Icon ml-2"></i>
+                            }
+                            @child.Title
+                        </a>
+                    }
+                </div>
+            </li>
+        }
+        else if (!string.IsNullOrWhiteSpace(item.Url) && item.Url != "#")
+        {
+            <li class="nav-item top-navbar-menu-item">
+                <a class="nav-link" href="@item.Url">
+                    @if (!string.IsNullOrWhiteSpace(item.Icon))
+                    {
+                        <i class="@item.Icon ml-1"></i>
+                    }
+                    @item.Title
+                </a>
+            </li>
+        }
+    }
+}
