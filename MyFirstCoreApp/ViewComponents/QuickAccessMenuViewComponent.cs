@@ -23,11 +23,11 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        if (UserClaimsPrincipal.Identity?.IsAuthenticated != true)
+        if (HttpContext.User.Identity?.IsAuthenticated != true)
             return Content(string.Empty);
 
-        var user = await _userManager.GetUserAsync(UserClaimsPrincipal);
-        if (user == null || !int.TryParse(UserClaimsPrincipal.FindFirst("TenantId")?.Value, out var tenantId))
+        var user = await _userManager.GetUserAsync(HttpContext.User);
+        if (user == null || !int.TryParse(HttpContext.User.FindFirst("TenantId")?.Value, out var tenantId))
             return Content(string.Empty);
 
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
@@ -42,7 +42,7 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
         {
             var item = QuickAccessCatalog.Find(key);
             if (item == null) continue;
-            if ((await _authorization.AuthorizeAsync(UserClaimsPrincipal, null, item.Permission)).Succeeded)
+            if ((await _authorization.AuthorizeAsync(HttpContext.User, null, item.Permission)).Succeeded)
                 items.Add(item);
         }
 
