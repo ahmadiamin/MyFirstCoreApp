@@ -468,11 +468,12 @@ namespace MyFirstCoreApp.Controllers
                     configuration.SelectedAccountIds = validIds;
                 }
 
-                var allowedInnerSizes = new[] { "3", "4", "6", "8", "9", "12", "mobile-6", "mobile-12" };
+                var allowedInnerSizes = new[] { "3", "4", "6", "8", "9", "12", "mobile-6", "mobile-12", "compact", "normal", "tall" };
                 var validInnerOptions = GetInnerItemOptions(row.WidgetDefinition.Key).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var size in item.InnerItemSizes ?? new Dictionary<string, string>())
                 {
-                    var baseKey = size.Key.EndsWith(":mobile", StringComparison.OrdinalIgnoreCase) ? size.Key[..^7] : size.Key;
+                    var baseKey = size.Key.EndsWith(":mobile", StringComparison.OrdinalIgnoreCase) ? size.Key[..^7] :
+                        size.Key.EndsWith(":height", StringComparison.OrdinalIgnoreCase) ? size.Key[..^7] : size.Key;
                     if (!validInnerOptions.Contains(baseKey) || !allowedInnerSizes.Contains(size.Value))
                         return BadRequest("اندازه یکی از آیتم‌های داخلی ویجت معتبر نیست.");
                     configuration.InnerItemSizes[size.Key] = size.Value;
