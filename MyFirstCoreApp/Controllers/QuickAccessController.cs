@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using MyFirstCoreApp.Domain.Entities.Identity;
 using MyFirstCoreApp.Models.ViewModels;
 using MyFirstCoreApp.Services;
+using MyFirstCoreApp.Services.Interfaces;
 
 namespace MyFirstCoreApp.Controllers;
 
@@ -13,14 +14,14 @@ namespace MyFirstCoreApp.Controllers;
 public sealed class QuickAccessController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IAuthorizationService _authorization;
+    private readonly IMenuService _menuService;
 
     public QuickAccessController(
         UserManager<ApplicationUser> userManager,
-        IAuthorizationService authorization)
+        IMenuService menuService)
     {
         _userManager = userManager;
-        _authorization = authorization;
+        _menuService = menuService;
     }
 
     [HttpGet]
@@ -33,21 +34,15 @@ public sealed class QuickAccessController : Controller
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
         var claims = await _userManager.GetClaimsAsync(user);
         var saved = claims.FirstOrDefault(x => x.Type == claimType)?.Value;
-        var selected = string.IsNullOrWhiteSpace(saved)
-            ? QuickAccessCatalog.DefaultSelection
-            : JsonSerializer.Deserialize<List<string>>(saved) ?? new List<string>();
-
-        var available = new List<QuickAccessItem>();
-        foreach (var item in QuickAccessCatalog.Items)
-        {
-            if ((await _authorization.AuthorizeAsync(User, null, item.Permission)).Succeeded)
-                available.Add(item);
-        }
+        var available = QuickAccessCatalog.Flatten(await _menuService.GetUserMenusAsync(User));
 
         return View(new QuickAccessConfigureViewModel
         {
             AvailableItems = available,
-            SelectedItems = selected.Where(key => available.Any(x => x.Key == key)).ToList()
+            SelectedItems = QuickAccessCatalog.ReadSelection(saved)
+                .Where(key => available.Any(x => x.Key == key))
+                .Distinct(StringComparer.Ordinal)
+                .ToList()
         });
     }
 
@@ -59,28 +54,32 @@ public sealed class QuickAccessController : Controller
         if (user == null) return Challenge();
         if (!int.TryParse(User.FindFirst("TenantId")?.Value, out var tenantId)) return Forbid();
 
-        var allowed = new List<string>();
-        foreach (var key in (model.SelectedItems ?? new List<string>()).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var item = QuickAccessCatalog.Find(key);
-            if (item == null) continue;
-            if ((await _authorization.AuthorizeAsync(User, null, item.Permission)).Succeeded)
-                allowed.Add(item.Key);
-        }
+        // انتخاب‌های ارسالی دوباره با منوهای مجاز همین کاربر تطبیق داده می‌شوند.
+        var available = QuickAccessCatalog.Flatten(await _menuService.GetUserMenusAsync(User));
+        var allowedKeys = available.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
+        var selected = (model.SelectedItems ?? new List<string>())
+            .Where(allowedKeys.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
 
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
-        var oldClaims = (await _userManager.GetClaimsAsync(user)).Where(x => x.Type == claimType).ToList();
+        var oldClaims = (await _userManager.GetClaimsAsync(user))
+            .Where(x => x.Type == claimType).ToList();
+
         if (oldClaims.Count > 0)
         {
             var removed = await _userManager.RemoveClaimsAsync(user, oldClaims);
-            if (!removed.Succeeded) return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
+            if (!removed.Succeeded)
+                return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
         }
 
-        var result = await _userManager.AddClaimAsync(user,
-            new Claim(claimType, JsonSerializer.Serialize(allowed)));
-        if (!result.Succeeded) return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
+        var result = await _userManager.AddClaimAsync(
+            user, new Claim(claimType, JsonSerializer.Serialize(selected)));
+
+        if (!result.Succeeded)
+            return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
 
         TempData["Success"] = "منوی دسترسی سریع ذخیره شد.";
-        return RedirectToAction(nameof(Configure), new { area = "" });
+        return RedirectToAction(nameof(Configure));
     }
 }
