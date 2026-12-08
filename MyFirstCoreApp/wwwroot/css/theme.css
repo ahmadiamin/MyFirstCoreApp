@@ -1383,3 +1383,47 @@ html[dir="rtl"] .main-header #menuSearchForm .input-group > .input-group-append 
     cursor: pointer;
     margin: 0;
 }
+
+
+/* Quick access side panel follows the same slide-in interaction as theme settings. */
+.quick-access-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: auto;
+    left: 0;
+    width: 300px;
+    max-width: 88vw;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform .25s ease-in-out;
+    z-index: 1050;
+    visibility: hidden;
+}
+.quick-access-panel.control-sidebar-slide-open {
+    transform: translateX(0);
+    visibility: visible;
+}
+.quick-access-panel .quick-access-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.quick-access-panel .quick-access-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    color: inherit;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background-color .15s ease;
+}
+.quick-access-panel .quick-access-link:hover {
+    background: rgba(255,255,255,.1);
+}
+.quick-access-panel .quick-access-link i {
+    width: 20px;
+    text-align: center;
+}
