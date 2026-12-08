@@ -42,6 +42,23 @@ public static class QuickAccessCatalog
             AddMenu(result, child, title);
     }
 
+
+    public static Dictionary<string, string> ReadCustomTitles(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(value)
+                ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+        }
+    }
+
     public static List<string> ReadSelection(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
