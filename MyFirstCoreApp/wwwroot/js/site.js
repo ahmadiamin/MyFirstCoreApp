@@ -147,6 +147,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if (clearButton) clearButton.hidden = !searching;
     }
 
+    const searchForm = document.getElementById("menuSearchForm");
+    if (searchForm) {
+        searchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (input) filterMenus();
+        });
+    }
+
     if (input && clearButton) {
         input.addEventListener("focus", function () {
             if (input.value.trim()) openMobileSidebar();
