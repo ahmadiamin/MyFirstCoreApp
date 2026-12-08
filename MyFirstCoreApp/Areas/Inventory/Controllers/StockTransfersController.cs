@@ -105,6 +105,24 @@ public sealed class StockTransfersController : Controller
         if (model.Items.GroupBy(x => x.ProductId).Any(g => g.Key > 0 && g.Count() > 1))
             ModelState.AddModelError(nameof(model.Items), "هر کالا را فقط یک‌بار به سند اضافه کنید.");
 
+        var transferProductIds = model.Items.Where(x => x.ProductId > 0)
+            .Select(x => x.ProductId).Distinct().ToList();
+        var quantityProducts = await _context.Products
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && transferProductIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Name, x.IsDecimalQuantity })
+            .ToDictionaryAsync(x => x.Id);
+
+        foreach (var item in model.Items.Where(x => x.ProductId > 0 && quantityProducts.ContainsKey(x.ProductId)))
+        {
+            var product = quantityProducts[item.ProductId];
+            if (item.Quantity != decimal.Round(item.Quantity, 3))
+                ModelState.AddModelError(nameof(model.Items), $"مقدار کالای «{product.Name}» حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
+            if (!product.IsDecimalQuantity && item.Quantity != decimal.Truncate(item.Quantity))
+                ModelState.AddModelError(nameof(model.Items), $"برای کالای «{product.Name}» فقط مقدار صحیح مجاز است.");
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateOptionsAsync(model, tenantId);
