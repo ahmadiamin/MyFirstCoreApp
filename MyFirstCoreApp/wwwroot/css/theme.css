@@ -1231,3 +1231,53 @@ html[data-vira-theme="dark"] body .progress {
     border-color: #394149 !important;
 }
 
+
+
+/* AdminLTE navbar search and control-sidebar integration. */
+.main-header.navbar.navbar-border {
+    border-bottom: 1px solid rgba(0, 0, 0, .12);
+}
+html[data-vira-theme="dark"] .main-header.navbar.navbar-border {
+    border-bottom-color: #344252;
+}
+html[data-vira-theme="dark"] .main-header .form-control-navbar {
+    color: #e5e7eb;
+    background-color: rgba(0, 0, 0, .2);
+    border-color: rgba(255, 255, 255, .2);
+}
+html[data-vira-theme="dark"] .main-header .form-control-navbar::placeholder {
+    color: #aebdcb;
+}
+html[data-vira-theme="dark"] .main-header .btn-navbar {
+    color: #cbd5e1;
+    background-color: rgba(0, 0, 0, .2);
+    border-color: rgba(255, 255, 255, .2);
+}
+.control-sidebar {
+    direction: rtl;
+    text-align: right;
+    z-index: 1040;
+}
+.control-sidebar .theme-setting-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.control-sidebar .form-control {
+    width: 100%;
+}
+@media (max-width: 575.98px) {
+    .main-header .form-inline.ml-3 {
+        min-width: 0;
+        flex: 1 1 auto;
+        margin-left: .5rem !important;
+    }
+    .main-header .form-inline .input-group {
+        width: 100%;
+    }
+    .main-header .form-control-navbar {
+        min-width: 0;
+        width: 1%;
+    }
+}
