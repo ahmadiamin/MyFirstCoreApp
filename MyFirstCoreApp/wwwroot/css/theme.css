@@ -1281,3 +1281,24 @@ html[data-vira-theme="dark"] .main-header .btn-navbar {
         width: 1%;
     }
 }
+
+
+/* Navbar search: preserve the original AdminLTE input-group geometry in RTL,
+   including the clear action inside the appended button group. */
+html[dir="rtl"] .main-header .input-group > .form-control:not(:last-child),
+html[dir="rtl"] .main-header .input-group > .custom-select:not(:last-child) {
+    border-top-right-radius: .25rem;
+    border-bottom-right-radius: .25rem;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+html[dir="rtl"] .main-header .input-group > .input-group-append > .btn:last-child {
+    border-top-left-radius: .25rem;
+    border-bottom-left-radius: .25rem;
+}
+.main-header .form-control-navbar {
+    transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.main-header .btn-navbar {
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+}
