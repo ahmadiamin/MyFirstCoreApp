@@ -277,6 +277,22 @@ function toEnglishNumber(input) {
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 }
 
+// فرمت تعداد کالاهای دارای مقدار اعشاری؛ نقطه و بخش اعشاری را هنگام تایپ حفظ می‌کند.
+function formatDecimalQuantity(value) {
+    if (value === null || value === undefined || value === '') return '';
+
+    let english = toEnglishNumber(value.toString())
+        .replace(/[٫٬]/g, '.')
+        .replace(/[^0-9.]/g, '');
+
+    const firstDot = english.indexOf('.');
+    if (firstDot !== -1) {
+        english = english.slice(0, firstDot + 1) + english.slice(firstDot + 1).replace(/\./g, '');
+    }
+
+    return toPersianNumber(english);
+}
+
 // 🆕 فرمت عدد بدون کاما (برای SortOrder, TaxRate)
 function formatNumberSimple(value) {
     if (value === null || value === undefined || value === '') return '';
@@ -311,12 +327,14 @@ function formatNumberWithComma(value) {
 }
 
 // تبدیل مقدار نمایشی به مقدار ارسالی
-function normalizeNumber(value) {
+function normalizeNumber(value, preserveDecimal = false) {
     if (value === null || value === undefined) return '';
-    let english = toEnglishNumber(value.toString());
+    let english = toEnglishNumber(value.toString()).replace(/[٫٬]/g, '.');
     english = english.replace(/[^0-9.-]/g, '');
 
-    // 🆕 فقط بخش صحیح
+    if (preserveDecimal) return english;
+
+    // 🆕 فقط بخش صحیح برای فیلدهای عدد صحیح
     const parts = english.split('.');
     return parts[0] || '';
 }
@@ -329,7 +347,9 @@ $(document).ready(function () {
         if (!targetId) return;
 
         const displayVal = $displayInput.val();
-        const hiddenVal = normalizeNumber(displayVal);
+        const preserveDecimal = $displayInput.hasClass('quantity-input') &&
+            $displayInput.attr('data-is-decimal-quantity') === 'true';
+        const hiddenVal = normalizeNumber(displayVal, preserveDecimal);
 
         $('#' + targetId).val(hiddenVal);
     }
@@ -350,7 +370,10 @@ $(document).ready(function () {
 
         if (initialVal) {
             // 🆕 اگه کلاس persian-number-comma داره، با کاما
-            if ($input.hasClass('persian-number-comma')) {
+            if ($input.hasClass('quantity-input') &&
+                $input.attr('data-is-decimal-quantity') === 'true') {
+                $input.val(formatDecimalQuantity(initialVal));
+            } else if ($input.hasClass('persian-number-comma')) {
                 $input.val(formatNumberWithComma(initialVal));
             } else {
                 $input.val(formatNumberSimple(initialVal));
@@ -367,7 +390,10 @@ $(document).ready(function () {
 
         // 🆕 انتخاب تابع فرمت بر اساس کلاس
         let newVal;
-        if ($input.hasClass('persian-number-comma')) {
+        if ($input.hasClass('quantity-input') &&
+            $input.attr('data-is-decimal-quantity') === 'true') {
+            newVal = formatDecimalQuantity(oldVal);
+        } else if ($input.hasClass('persian-number-comma')) {
             newVal = formatNumberWithComma(oldVal);
         } else {
             newVal = formatNumberSimple(oldVal);
