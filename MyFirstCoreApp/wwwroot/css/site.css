@@ -375,3 +375,36 @@ body.sidebar-collapsed .app-content {
         z-index: 2;
     }
 }
+
+
+/* Quick-access shortcuts are displayed as ordinary navbar links. */
+.main-header .quick-access-navbar-item .nav-link {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    padding-right: .45rem;
+    padding-left: .45rem;
+    font-size: .82rem;
+}
+
+.main-header .quick-access-navbar-item .nav-link i {
+    font-size: .9rem;
+}
+
+.main-header .quick-access-config-item .nav-link {
+    padding-right: .5rem;
+    padding-left: .5rem;
+}
+
+@media (max-width: 767.98px) {
+    .main-header .quick-access-navbar-item .nav-link {
+        padding-right: .3rem;
+        padding-left: .3rem;
+        font-size: .7rem;
+    }
+
+    .main-header .quick-access-navbar-item .nav-link i {
+        margin-left: .2rem !important;
+        font-size: .78rem;
+    }
+}
