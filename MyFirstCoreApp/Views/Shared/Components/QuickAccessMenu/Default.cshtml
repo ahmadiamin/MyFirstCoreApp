@@ -49,3 +49,28 @@
         </a>
     </div>
 </li>
+<style>
+    /* نمایش میانبرها به‌صورت مستقیم در دسکتاپ */
+    .quick-access-mobile {
+        display: none !important;
+    }
+
+    /* در موبایل، میانبرهای تکی مخفی و همگی داخل منوی صاعقه نمایش داده شوند. */
+    @media (max-width: 767.98px) {
+        .quick-access-navbar-item,
+        .quick-access-config-item {
+            display: none !important;
+        }
+
+        .quick-access-mobile {
+            display: list-item !important;
+        }
+
+        .quick-access-mobile-menu {
+            min-width: 190px;
+            max-height: 70vh;
+            overflow-y: auto;
+            text-align: right;
+        }
+    }
+</style>
