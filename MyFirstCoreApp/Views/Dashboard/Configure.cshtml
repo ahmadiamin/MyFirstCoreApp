@@ -111,6 +111,18 @@
                                                     <option value="6" selected="@(mobileValue == "6")">نصف‌عرض</option>
                                                 </select>
                                             </div>
+                                            @{
+                                                var heightKey = innerItem.Key + ":height";
+                                                var heightValue = Model.Widgets[i].InnerItemSizes.TryGetValue(heightKey, out var savedHeight) ? savedHeight : "normal";
+                                            }
+                                            <div class="form-group">
+                                                <label>@innerItem.Title - ارتفاع</label>
+                                                <select class="form-control" name="Widgets[@i].InnerItemSizes[@heightKey]">
+                                                    <option value="compact" selected="@(heightValue == "compact")">فشرده</option>
+                                                    <option value="normal" selected="@(heightValue == "normal")">معمولی</option>
+                                                    <option value="tall" selected="@(heightValue == "tall")">بلند</option>
+                                                </select>
+                                            </div>
                                         </div>
                                     }
                                 </div>
