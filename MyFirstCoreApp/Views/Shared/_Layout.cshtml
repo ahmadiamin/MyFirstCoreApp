@@ -78,12 +78,7 @@
                         <i class="fa fa-bars"></i>
                     </a>
                 </li>
-                @* منوهای اصلی کاربر در محل لینک‌های خانه و تماس نمایش داده می‌شوند. *@
-                @await Component.InvokeAsync("TopNavbarMenu")
-            </ul>
-
-            @* دسترسی سریع در نوار مستقل و در سمت راست جستجو قرار می‌گیرد. *@
-            <ul class="navbar-nav quick-access-navbar">
+                @* دسترسی سریع در محل لینک‌های خانه و تماس قرار می‌گیرد. *@
                 @await Component.InvokeAsync("QuickAccessMenu")
             </ul>
 
