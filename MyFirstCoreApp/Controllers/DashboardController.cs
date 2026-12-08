@@ -535,6 +535,20 @@ namespace MyFirstCoreApp.Controllers
                     new("completed", "پروژه‌های تکمیل‌شده"),
                     new("delayed", "مرحله‌های عقب‌افتاده")
                 },
+                "finance-summary" => new()
+                {
+                    new("cash-bank", "موجودی نقد و بانک"),
+                    new("receivables", "مطالبات"),
+                    new("payables", "بدهی‌ها"),
+                    new("sales-purchases", "فروش منهای خرید")
+                },
+                "invoices-summary" => new()
+                {
+                    new("sales", "فروش سال مالی"),
+                    new("purchases", "خرید سال مالی"),
+                    new("open-sales", "فاکتور فروش باز"),
+                    new("open-purchases", "فاکتور خرید باز")
+                },
                 _ => new()
             };
 
