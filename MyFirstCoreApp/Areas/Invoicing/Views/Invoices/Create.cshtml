@@ -183,7 +183,7 @@
                                 unitName: p.unitName,
                                 taxRate: p.taxRate,
                                 trackInventory: p.trackInventory,
-                                isDecimalQuantity: p.isDecimalQuantity === true,
+                                isDecimalQuantity: p.isDecimalQuantity === true || p.isDecimalQuantity === 'true' || p.isDecimalQuantity === 1,
                                 stock: p.stock
                             };
                         });
@@ -277,8 +277,16 @@
                                 if (selection && selection.length > 0) {
                                     var item = selection[0];
 
+                                    // از داده اصلی جست‌وجو استفاده کن؛ بعضی نسخه‌های MagicSuggest
+                                    // شیء انتخاب‌شده را بدون فیلدهای سفارشی برمی‌گردانند.
+                                    var selectedProduct = data.find(function (p) {
+                                        return String(p.id) === String(item.id);
+                                    }) || item;
+                                    var decimalFlag = selectedProduct.isDecimalQuantity;
+                                    var allowsDecimalQuantity = decimalFlag === true ||
+                                        decimalFlag === 'true' || decimalFlag === 1;
+
                                     var $quantityInput = $row.find('.quantity-input');
-                                    var allowsDecimalQuantity = item.isDecimalQuantity === true;
                                     $quantityInput.attr('step', allowsDecimalQuantity ? '0.001' : '1')
                                         .attr('inputmode', allowsDecimalQuantity ? 'decimal' : 'numeric')
                                         .attr('data-is-decimal-quantity', allowsDecimalQuantity ? 'true' : 'false');
