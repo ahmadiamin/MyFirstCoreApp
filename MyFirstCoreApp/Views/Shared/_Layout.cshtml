@@ -88,11 +88,11 @@
                         <button class="btn btn-navbar" type="submit" aria-label="جستجو">
                             <i class="fa fa-search" aria-hidden="true"></i>
                         </button>
+                        <button id="clearMenuSearch" class="btn btn-navbar" type="button"
+                                aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
                     </div>
-                    <button id="clearMenuSearch" class="btn btn-navbar" type="button"
-                            aria-label="پاک کردن جستجو" title="پاک کردن" hidden>
-                        <i class="fa fa-times" aria-hidden="true"></i>
-                    </button>
                 </div>
             </form>
 
@@ -120,13 +120,15 @@
                 <hr class="mb-2" />
                 <h6>رنگ‌های نوار ناوبری</h6>
                 <div class="form-group mb-3">
-                    <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار بالایی</label>
+                    <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار</label>
                     <select id="themeNavbarSelect" class="form-control form-control-sm">
-                        <option value="default">پیش‌فرض (هماهنگ با حالت روشن/تاریک)</option>
-                        <option value="white">سفید</option><option value="dark">ذغالی</option>
-                        <option value="primary">آبی</option><option value="secondary">خاکستری</option>
-                        <option value="success">سبز</option><option value="info">فیروزه‌ای</option>
-                        <option value="warning">زرد</option><option value="danger">قرمز</option><option value="light">روشن</option>
+                        <option value="default">پیش‌فرض</option>
+                        <option value="primary">آبی</option>
+                        <option value="secondary">خاکستری</option>
+                        <option value="success">سبز</option>
+                        <option value="info">فیروزه‌ای</option>
+                        <option value="warning">زرد</option>
+                        <option value="danger">قرمز</option>
                     </select>
                 </div>
                 <div class="mb-3">
