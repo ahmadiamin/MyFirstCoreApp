@@ -15,6 +15,19 @@
     string WidgetIcon(string key, string fallback) => Model.Widgets.TryGetValue(key, out var w) ? w.Icon : fallback;
     int WidgetOrder(string key) => Model.Widgets.TryGetValue(key, out var w) ? w.SortOrder : 999;
     int WidgetSpan(string key) => Model.Widgets.TryGetValue(key, out var w) ? w.Size switch { "sm" => 3, "md" => 6, "lg" => 9, _ => 12 } : 12;
+    int InnerDesktopSpan(string widgetKey, string itemKey)
+    {
+        if (!Model.Widgets.TryGetValue(widgetKey, out var widget) || !widget.InnerItemSizes.TryGetValue(itemKey, out var value)) return 3;
+        return int.TryParse(value, out var span) && new[] { 3, 4, 6, 8, 9, 12 }.Contains(span) ? span : 3;
+    }
+    int InnerMobileSpan(string widgetKey, string itemKey)
+    {
+        if (!Model.Widgets.TryGetValue(widgetKey, out var widget) || !widget.InnerItemSizes.TryGetValue(itemKey + ":mobile", out var value)) return 12;
+        return value == "6" ? 6 : 12;
+    }
+    string InnerColumnClass(string widgetKey, string itemKey)
+        => $"col-{InnerMobileSpan(widgetKey, itemKey)} col-lg-{InnerDesktopSpan(widgetKey, itemKey)}";
+
 
     // عرض ستون نمودار نسبت به بزرگ‌ترین مقدار ماهانه
     string Pct(decimal value)
@@ -158,17 +171,17 @@
         </div>
         <div class="card-body pb-2">
             <div class="row">
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("bank-financing-summary", "active")">
                     <div class="info-box"><span class="info-box-icon bg-info"><i class="fa-solid fa-file-contract"></i></span>
                         <div class="info-box-content"><span class="info-box-text">قراردادهای فعال</span><span class="info-box-number">@Model.BankFinancingCount</span></div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("bank-financing-summary", "principal")">
                     <div class="info-box"><span class="info-box-icon bg-primary"><i class="fa-solid fa-scale-balanced"></i></span>
                         <div class="info-box-content"><span class="info-box-text">مانده اصل بدهی (ریال)</span><span class="info-box-number persian-number-comma">@Model.BankFinancingOutstandingPrincipal.ToString("N0")</span></div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("bank-financing-summary", "overdue")">
                     <div class="info-box"><span class="info-box-icon bg-danger"><i class="fa-solid fa-calendar-xmark"></i></span>
                         <div class="info-box-content"><span class="info-box-text">اقساط معوق</span><span class="info-box-number">@Model.OverdueBankFinancingInstallmentCount</span><small class="persian-number-comma">@Model.OverdueBankFinancingAmount.ToString("N0") ریال</small></div>
                     </div>
@@ -187,7 +200,7 @@
         </div>
         <div class="card-body pb-2">
             <div class="row">
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("cheques-summary", "pending-received")">
                     <div class="info-box">
                         <span class="info-box-icon bg-success"><i class="fa fa-arrow-down"></i></span>
                         <div class="info-box-content">
@@ -197,7 +210,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("cheques-summary", "pending-issued")">
                     <div class="info-box">
                         <span class="info-box-icon bg-danger"><i class="fa fa-arrow-up"></i></span>
                         <div class="info-box-content">
@@ -207,7 +220,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("cheques-summary", "due-received")">
                     <div class="info-box">
                         <span class="info-box-icon bg-warning"><i class="fa fa-calendar-check"></i></span>
                         <div class="info-box-content">
@@ -217,7 +230,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="@InnerColumnClass("cheques-summary", "due-issued")">
                     <div class="info-box">
                         <span class="info-box-icon bg-secondary"><i class="fa fa-calendar-day"></i></span>
                         <div class="info-box-content">
@@ -244,10 +257,10 @@
         </div>
         <div class="card-body pb-2">
             <div class="row">
-                <div class="col-12 col-md-6 col-lg-3"><div class="info-box"><span class="info-box-icon bg-primary"><i class="fa fa-play"></i></span><div class="info-box-content"><span class="info-box-text">در حال اجرا</span><span class="info-box-number">@Model.ActiveProjectCount</span></div></div></div>
-                <div class="col-12 col-md-6 col-lg-3"><div class="info-box"><span class="info-box-icon bg-warning"><i class="fa fa-pause"></i></span><div class="info-box-content"><span class="info-box-text">متوقف</span><span class="info-box-number">@Model.OnHoldProjectCount</span></div></div></div>
-                <div class="col-12 col-md-6 col-lg-3"><div class="info-box"><span class="info-box-icon bg-success"><i class="fa fa-check"></i></span><div class="info-box-content"><span class="info-box-text">تکمیل‌شده</span><span class="info-box-number">@Model.CompletedProjectCount</span></div></div></div>
-                <div class="col-12 col-md-6 col-lg-3"><div class="info-box"><span class="info-box-icon bg-danger"><i class="fa fa-clock"></i></span><div class="info-box-content"><span class="info-box-text">مرحله عقب‌افتاده</span><span class="info-box-number">@Model.DelayedProjectStageCount</span></div></div></div>
+                <div class="@InnerColumnClass("projects-summary", "active")"><div class="info-box"><span class="info-box-icon bg-primary"><i class="fa fa-play"></i></span><div class="info-box-content"><span class="info-box-text">در حال اجرا</span><span class="info-box-number">@Model.ActiveProjectCount</span></div></div></div>
+                <div class="@InnerColumnClass("projects-summary", "on-hold")"><div class="info-box"><span class="info-box-icon bg-warning"><i class="fa fa-pause"></i></span><div class="info-box-content"><span class="info-box-text">متوقف</span><span class="info-box-number">@Model.OnHoldProjectCount</span></div></div></div>
+                <div class="@InnerColumnClass("projects-summary", "completed")"><div class="info-box"><span class="info-box-icon bg-success"><i class="fa fa-check"></i></span><div class="info-box-content"><span class="info-box-text">تکمیل‌شده</span><span class="info-box-number">@Model.CompletedProjectCount</span></div></div></div>
+                <div class="@InnerColumnClass("projects-summary", "delayed")"><div class="info-box"><span class="info-box-icon bg-danger"><i class="fa fa-clock"></i></span><div class="info-box-content"><span class="info-box-text">مرحله عقب‌افتاده</span><span class="info-box-number">@Model.DelayedProjectStageCount</span></div></div></div>
             </div>
             @if (Model.DelayedProjectStages.Count > 0)
             {
