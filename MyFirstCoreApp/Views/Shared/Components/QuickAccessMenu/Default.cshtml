@@ -1,0 +1,23 @@
+@{
+    var items = ViewData["QuickAccessItems"] as List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>
+        ?? new List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>();
+}
+<li class="nav-item dropdown quick-access-menu">
+    <a class="nav-link" href="#" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" title="دسترسی سریع">
+        <i class="fa fa-bolt"></i>
+        <span class="d-inline d-md-none mr-1">دسترسی سریع</span>
+    </a>
+    <div class="dropdown-menu dropdown-menu-right shadow">
+        <h6 class="dropdown-header">دسترسی سریع</h6>
+        @foreach (var item in items)
+        {
+            <a class="dropdown-item" href="@item.Url">
+                <i class="@item.Icon ml-2 text-muted"></i>@item.Title
+            </a>
+        }
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item text-primary" asp-controller="QuickAccess" asp-action="Configure">
+            <i class="fa fa-sliders ml-2"></i>شخصی‌سازی منو
+        </a>
+    </div>
+</li>
