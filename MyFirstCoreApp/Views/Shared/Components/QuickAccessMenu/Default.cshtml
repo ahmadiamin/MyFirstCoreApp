@@ -2,42 +2,19 @@
     var items = ViewData["QuickAccessItems"] as List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>
         ?? new List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>();
 }
-<li class="nav-item">
-    <a id="quickAccessToggle" class="nav-link" href="#" role="button"
-       aria-controls="quickAccessPanel" aria-expanded="false"
-       title="دسترسی سریع">
-        <i class="fa fa-bolt"></i>
-        <span class="d-inline d-md-none mr-1">دسترسی سریع</span>
-    </a>
-<aside id="quickAccessPanel" class="control-sidebar control-sidebar-dark quick-access-panel" dir="rtl" aria-hidden="true">
-    <div class="p-3">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h5 class="mb-0"><i class="fa fa-bolt ml-2"></i>دسترسی سریع</h5>
-            <button type="button" class="btn btn-sm btn-link text-light" id="quickAccessClose" aria-label="بستن">
-                <i class="fa fa-times"></i>
-            </button>
-        </div>
-        <hr />
-        @if (items.Count == 0)
-        {
-            <p class="text-muted">هنوز دسترسی سریعی انتخاب نشده است.</p>
-        }
-        else
-        {
-            <div class="quick-access-links">
-                @foreach (var item in items)
-                {
-                    <a class="quick-access-link" href="@item.Url">
-                        <i class="@item.Icon"></i>
-                        <span>@(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)</span>
-                    </a>
-                }
-            </div>
-        }
-        <hr />
-        <a class="btn btn-outline-light btn-block" asp-area="" asp-controller="QuickAccess" asp-action="Configure">
-            <i class="fa fa-sliders ml-2"></i>شخصی‌سازی دسترسی سریع
+
+@foreach (var item in items)
+{
+    <li class="nav-item quick-access-navbar-item">
+        <a class="nav-link" href="@item.Url" title="@item.Title" aria-label="@item.Title">
+            <i class="@item.Icon ml-1" aria-hidden="true"></i>
+            <span>@(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)</span>
         </a>
-    </div>
-</aside>
+    </li>
+}
+<li class="nav-item quick-access-config-item">
+    <a class="nav-link" asp-area="" asp-controller="QuickAccess" asp-action="Configure"
+       title="شخصی‌سازی دسترسی سریع" aria-label="شخصی‌سازی دسترسی سریع">
+        <i class="fa fa-sliders-h" aria-hidden="true"></i>
+    </a>
 </li>
