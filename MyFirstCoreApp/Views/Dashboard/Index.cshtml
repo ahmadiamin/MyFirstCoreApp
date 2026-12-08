@@ -289,7 +289,7 @@
     <div class="dashboard-widget" style="order:@WidgetOrder("finance-summary");grid-column:span @WidgetSpan("finance-summary")">
         <h5><i class="@(WidgetIcon("finance-summary", "fa fa-wallet"))"></i> @WidgetTitle("finance-summary", "خلاصه مالی")</h5>
         <div class="row">
-        <div class="col-lg-3 col-md-12 col-sm-6">
+        <div class="@InnerColumnClass("finance-summary", "cash-bank")">
             <div class="small-box bg-info">
                 <div class="inner">
                     <h3>@summary.CashAndBankBalance.ToString("N0")</h3>
@@ -298,7 +298,7 @@
                 <div class="icon"><i class="fa fa-wallet"></i></div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-12 col-sm-6">
+        <div class="@InnerColumnClass("finance-summary", "receivables")">
             <div class="small-box bg-success">
                 <div class="inner">
                     <h3>@summary.ReceivableBalance.ToString("N0")</h3>
@@ -307,7 +307,7 @@
                 <div class="icon"><i class="fa fa-hand-holding-dollar"></i></div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-12 col-sm-6">
+        <div class="@InnerColumnClass("finance-summary", "payables")">
             <div class="small-box bg-danger">
                 <div class="inner">
                     <h3>@summary.PayableBalance.ToString("N0")</h3>
@@ -316,7 +316,7 @@
                 <div class="icon"><i class="fa fa-file-invoice-dollar"></i></div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-12 col-sm-6">
+        <div class="@InnerColumnClass("finance-summary", "sales-purchases")">
             <div class="small-box bg-primary">
                 <div class="inner">
                     <h3>@((summary.SalesTotal - summary.PurchasesTotal).ToString("N0"))</h3>
@@ -338,7 +338,7 @@
     <div class="dashboard-widget" style="order:@WidgetOrder("invoices-summary");grid-column:span @WidgetSpan("invoices-summary")">
         <h5><i class="@(WidgetIcon("invoices-summary", "fa fa-file-invoice"))"></i> @WidgetTitle("invoices-summary", "خلاصه فاکتورها")</h5>
         <div class="row">
-        <div class="col-lg-3 col-md-6 col-sm-12">
+        <div class="@InnerColumnClass("invoices-summary", "sales")">
             <div class="info-box">
                 <span class="info-box-icon bg-success"><i class="fa fa-cart-shopping"></i></span>
                 <div class="info-box-content">
@@ -347,7 +347,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 col-sm-12">
+        <div class="@InnerColumnClass("invoices-summary", "purchases")">
             <div class="info-box">
                 <span class="info-box-icon bg-warning"><i class="fa fa-truck"></i></span>
                 <div class="info-box-content">
@@ -356,7 +356,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 col-sm-12">
+        <div class="@InnerColumnClass("invoices-summary", "open-sales")">
             <div class="info-box">
                 <span class="info-box-icon bg-info"><i class="fa fa-hourglass-half"></i></span>
                 <div class="info-box-content">
@@ -369,7 +369,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 col-sm-12">
+        <div class="@InnerColumnClass("invoices-summary", "open-purchases")">
             <div class="info-box">
                 <span class="info-box-icon bg-danger"><i class="fa fa-hourglass-half"></i></span>
                 <div class="info-box-content">
