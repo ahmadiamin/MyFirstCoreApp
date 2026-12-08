@@ -486,7 +486,7 @@ namespace MyFirstCoreApp.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private sealed class DashboardWidgetConfigurationData
+        public sealed class DashboardWidgetConfigurationData
         {
             public List<int> SelectedAccountIds { get; set; } = new();
             public Dictionary<string, string> InnerItemSizes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
