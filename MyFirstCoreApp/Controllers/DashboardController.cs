@@ -472,7 +472,8 @@ namespace MyFirstCoreApp.Controllers
                 var validInnerOptions = GetInnerItemOptions(row.WidgetDefinition.Key).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var size in item.InnerItemSizes ?? new Dictionary<string, string>())
                 {
-                    if (!validInnerOptions.Contains(size.Key) || !allowedInnerSizes.Contains(size.Value))
+                    var baseKey = size.Key.EndsWith(":mobile", StringComparison.OrdinalIgnoreCase) ? size.Key[..^7] : size.Key;
+                    if (!validInnerOptions.Contains(baseKey) || !allowedInnerSizes.Contains(size.Value))
                         return BadRequest("اندازه یکی از آیتم‌های داخلی ویجت معتبر نیست.");
                     configuration.InnerItemSizes[size.Key] = size.Value;
                 }
