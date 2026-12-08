@@ -408,3 +408,51 @@ body.sidebar-collapsed .app-content {
         font-size: .78rem;
     }
 }
+
+/* Quick access: individual links on desktop, one bolt dropdown on mobile. */
+.main-header .quick-access-mobile {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .main-header .quick-access-navbar-item,
+    .main-header .quick-access-config-item {
+        display: none !important;
+    }
+
+    .main-header .quick-access-mobile {
+        display: block;
+        flex: 0 0 auto;
+    }
+
+    .main-header .quick-access-mobile > .nav-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        padding-right: .65rem;
+        padding-left: .65rem;
+        font-size: 1.15rem;
+    }
+
+    .main-header .quick-access-mobile-menu {
+        min-width: 210px;
+        max-width: min(280px, 85vw);
+        max-height: 70vh;
+        overflow-y: auto;
+        z-index: 2100;
+        text-align: right;
+    }
+
+    .main-header .quick-access-mobile-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        white-space: normal;
+        padding: .55rem 1rem;
+    }
+
+    .main-header .quick-access-mobile-menu .dropdown-item i {
+        width: 20px;
+        text-align: center;
+    }
+}
