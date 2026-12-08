@@ -81,6 +81,6 @@ public sealed class QuickAccessController : Controller
         if (!result.Succeeded) return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
 
         TempData["Success"] = "منوی دسترسی سریع ذخیره شد.";
-        return RedirectToAction(nameof(Configure));
+        return RedirectToAction(nameof(Configure), new { area = "" });
     }
 }
