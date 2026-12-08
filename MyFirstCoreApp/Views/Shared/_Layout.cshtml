@@ -96,6 +96,8 @@
                 </div>
             </form>
 
+            @await Component.InvokeAsync("QuickAccessMenu")
+
             <ul class="navbar-nav mr-auto">
                 <li class="nav-item d-flex align-items-center">
                     <button id="themeModeToggle" type="button" class="btn btn-link nav-link"
