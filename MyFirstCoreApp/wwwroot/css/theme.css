@@ -1285,14 +1285,20 @@ html[data-vira-theme="dark"] .main-header .btn-navbar {
 
 /* Navbar search: preserve the original AdminLTE input-group geometry in RTL,
    including the clear action inside the appended button group. */
-html[dir="rtl"] .main-header .input-group > .form-control:not(:last-child),
-html[dir="rtl"] .main-header .input-group > .custom-select:not(:last-child) {
-    border-top-right-radius: .25rem;
-    border-bottom-right-radius: .25rem;
-    border-top-left-radius: 0 !important;
-    border-bottom-left-radius: 0 !important;
+.main-header #menuSearchForm .input-group {
+    border-radius: .25rem;
+    overflow: hidden;
 }
-html[dir="rtl"] .main-header .input-group > .input-group-append > .btn:last-child {
+.main-header #menuSearchForm .input-group > .form-control,
+.main-header #menuSearchForm .input-group > .input-group-append,
+.main-header #menuSearchForm .input-group > .input-group-append > .btn {
+    border-radius: 0 !important;
+}
+html[dir="rtl"] .main-header #menuSearchForm .input-group > .form-control {
+    border-top-right-radius: .25rem !important;
+    border-bottom-right-radius: .25rem !important;
+}
+html[dir="rtl"] .main-header #menuSearchForm .input-group > .input-group-append {
     border-top-left-radius: .25rem;
     border-bottom-left-radius: .25rem;
 }
@@ -1302,3 +1308,29 @@ html[dir="rtl"] .main-header .input-group > .input-group-append > .btn:last-chil
 .main-header .btn-navbar {
     transition: color .2s ease, background-color .2s ease, border-color .2s ease;
 }
+
+
+/* Make the AdminLTE sidebar palette selector visibly effective. The selected
+   sidebar-dark-* / sidebar-light-* class is independent of the global page mode. */
+.main-sidebar[class*="sidebar-dark-"] {
+    color: #c2c7d0;
+}
+.main-sidebar[class*="sidebar-light-"] {
+    color: #343a40;
+}
+.main-sidebar.sidebar-dark-primary { background-color: #343a40 !important; }
+.main-sidebar.sidebar-dark-secondary { background-color: #6c757d !important; }
+.main-sidebar.sidebar-dark-success { background-color: #28a745 !important; }
+.main-sidebar.sidebar-dark-info { background-color: #17a2b8 !important; }
+.main-sidebar.sidebar-dark-warning { background-color: #ffc107 !important; }
+.main-sidebar.sidebar-dark-danger { background-color: #dc3545 !important; }
+.main-sidebar.sidebar-dark-light { background-color: #f8f9fa !important; }
+.main-sidebar.sidebar-dark-dark { background-color: #343a40 !important; }
+.main-sidebar.sidebar-light-primary { background-color: #fff !important; }
+.main-sidebar.sidebar-light-secondary { background-color: #fff !important; }
+.main-sidebar.sidebar-light-success { background-color: #fff !important; }
+.main-sidebar.sidebar-light-info { background-color: #fff !important; }
+.main-sidebar.sidebar-light-warning { background-color: #fff !important; }
+.main-sidebar.sidebar-light-danger { background-color: #fff !important; }
+.main-sidebar.sidebar-light-light { background-color: #fff !important; }
+.main-sidebar.sidebar-light-dark { background-color: #fff !important; }
