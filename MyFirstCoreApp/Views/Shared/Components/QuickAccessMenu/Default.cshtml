@@ -3,10 +3,11 @@
         ?? new List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>();
 }
 
+@* Desktop: show each selected shortcut directly in the navbar. *@
 @foreach (var item in items)
 {
     <li class="nav-item quick-access-navbar-item">
-        <a class="nav-link" href="@item.Url" title="@item.Title" aria-label="@item.Title">
+        <a class="nav-link" href="@item.Url" title="@(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)" aria-label="@(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)">
             <i class="@item.Icon ml-1" aria-hidden="true"></i>
             <span>@(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)</span>
         </a>
@@ -17,4 +18,34 @@
        title="شخصی‌سازی دسترسی سریع" aria-label="شخصی‌سازی دسترسی سریع">
         <i class="fa fa-sliders-h" aria-hidden="true"></i>
     </a>
+</li>
+
+@* Mobile: collapse all shortcuts into the bolt dropdown. *@
+<li class="nav-item dropdown quick-access-mobile">
+    <a class="nav-link" href="#" id="quickAccessMobileToggle" role="button"
+       data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+       title="دسترسی سریع" aria-label="دسترسی سریع">
+        <i class="fa fa-bolt" aria-hidden="true"></i>
+    </a>
+    <div class="dropdown-menu dropdown-menu-right quick-access-mobile-menu" aria-labelledby="quickAccessMobileToggle">
+        @if (items.Count == 0)
+        {
+            <span class="dropdown-item-text text-muted">میانبری انتخاب نشده است.</span>
+        }
+        else
+        {
+            @foreach (var item in items)
+            {
+                <a class="dropdown-item" href="@item.Url">
+                    <i class="@item.Icon ml-2" aria-hidden="true"></i>
+                    @(string.IsNullOrWhiteSpace(item.CustomTitle) ? item.Title : item.CustomTitle)
+                </a>
+            }
+        }
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" asp-area="" asp-controller="QuickAccess" asp-action="Configure">
+            <i class="fa fa-sliders-h ml-2" aria-hidden="true"></i>
+            شخصی‌سازی دسترسی سریع
+        </a>
+    </div>
 </li>
