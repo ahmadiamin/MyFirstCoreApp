@@ -13,6 +13,38 @@ public static class QuickAccessCatalog
     {
         new()
         {
+            Key = "action:contact:create",
+            Title = "ثبت طرف حساب",
+            Icon = "fa fa-address-card",
+            Url = "/Contacts/Contacts/Create",
+            Permission = "Contact.Create"
+        },
+        new()
+        {
+            Key = "action:account:create",
+            Title = "ثبت حساب",
+            Icon = "fa fa-wallet",
+            Url = "/Accounting/Accounts/Create",
+            Permission = "Account.Create"
+        },
+        new()
+        {
+            Key = "action:warehouse:create",
+            Title = "ثبت انبار",
+            Icon = "fa fa-warehouse",
+            Url = "/Inventory/Warehouses/Create",
+            Permission = "Warehouse.Create"
+        },
+        new()
+        {
+            Key = "action:cheque:create",
+            Title = "ثبت چک",
+            Icon = "fa fa-money-check",
+            Url = "/Banking/Cheques/Create",
+            Permission = "Cheque.Create"
+        },
+        new()
+        {
             Key = "action:product:create",
             Title = "ثبت کالا",
             Icon = "fa fa-cube",
