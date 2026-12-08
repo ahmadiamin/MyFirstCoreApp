@@ -1,23 +1,22 @@
-using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MyFirstCoreApp.Domain.Entities.Identity;
 using MyFirstCoreApp.Services;
+using MyFirstCoreApp.Services.Interfaces;
 
 namespace MyFirstCoreApp.ViewComponents;
 
 public sealed class QuickAccessMenuViewComponent : ViewComponent
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IAuthorizationService _authorization;
+    private readonly IMenuService _menuService;
 
     public QuickAccessMenuViewComponent(
         UserManager<ApplicationUser> userManager,
-        IAuthorizationService authorization)
+        IMenuService menuService)
     {
         _userManager = userManager;
-        _authorization = authorization;
+        _menuService = menuService;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
@@ -32,19 +31,12 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
         var claims = await _userManager.GetClaimsAsync(user);
         var saved = claims.FirstOrDefault(x => x.Type == claimType)?.Value;
-        var selected = string.IsNullOrWhiteSpace(saved)
-            ? QuickAccessCatalog.DefaultSelection
-            : JsonSerializer.Deserialize<List<string>>(saved) ?? new List<string>();
+        var selected = QuickAccessCatalog.ReadSelection(saved).ToHashSet(StringComparer.Ordinal);
 
-        var items = new List<MyFirstCoreApp.Models.ViewModels.QuickAccessItem>();
-        foreach (var key in selected.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var item = QuickAccessCatalog.Find(key);
-            if (item == null) continue;
-            if ((await _authorization.AuthorizeAsync(HttpContext.User, null, item.Permission)).Succeeded)
-                items.Add(item);
-        }
+        var available = QuickAccessCatalog.Flatten(
+            await _menuService.GetUserMenusAsync(HttpContext.User));
 
+        var items = available.Where(x => selected.Contains(x.Key)).ToList();
         ViewData["QuickAccessItems"] = items;
         return View();
     }
