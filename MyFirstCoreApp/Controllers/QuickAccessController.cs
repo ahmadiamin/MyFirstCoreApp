@@ -35,6 +35,13 @@ public sealed class QuickAccessController : Controller
         var claims = await _userManager.GetClaimsAsync(user);
         var saved = claims.FirstOrDefault(x => x.Type == claimType)?.Value;
         var available = QuickAccessCatalog.Flatten(await _menuService.GetUserMenusAsync(User));
+        var titleClaim = claims.FirstOrDefault(x => x.Type == claimType + ":Titles")?.Value;
+        var customTitles = QuickAccessCatalog.ReadCustomTitles(titleClaim);
+
+        foreach (var item in available)
+            item.CustomTitle = customTitles.TryGetValue(item.Key, out var customTitle)
+                ? customTitle
+                : item.Title;
 
         return View(new QuickAccessConfigureViewModel
         {
@@ -42,7 +49,8 @@ public sealed class QuickAccessController : Controller
             SelectedItems = QuickAccessCatalog.ReadSelection(saved)
                 .Where(key => available.Any(x => x.Key == key))
                 .Distinct(StringComparer.Ordinal)
-                .ToList()
+                .ToList(),
+            CustomTitles = customTitles
         });
     }
 
@@ -63,8 +71,19 @@ public sealed class QuickAccessController : Controller
             .ToList();
 
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
+        var titles = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var item in available.Where(x => selected.Contains(x.Key)))
+        {
+            var submitted = model.CustomTitles != null &&
+                model.CustomTitles.TryGetValue(item.Key, out var value)
+                    ? value?.Trim()
+                    : null;
+            var title = string.IsNullOrWhiteSpace(submitted) ? item.Title : submitted;
+            titles[item.Key] = title.Length > 60 ? title[..60] : title;
+        }
+
         var oldClaims = (await _userManager.GetClaimsAsync(user))
-            .Where(x => x.Type == claimType).ToList();
+            .Where(x => x.Type == claimType || x.Type == claimType + ":Titles").ToList();
 
         if (oldClaims.Count > 0)
         {
@@ -78,6 +97,12 @@ public sealed class QuickAccessController : Controller
 
         if (!result.Succeeded)
             return StatusCode(500, "ذخیره تنظیمات منوی سریع انجام نشد.");
+
+        var titleResult = await _userManager.AddClaimAsync(
+            user, new Claim(claimType + ":Titles", JsonSerializer.Serialize(titles)));
+
+        if (!titleResult.Succeeded)
+            return StatusCode(500, "ذخیره نام‌های دسترسی سریع انجام نشد.");
 
         TempData["Success"] = "منوی دسترسی سریع ذخیره شد.";
         return RedirectToAction(nameof(Configure));
