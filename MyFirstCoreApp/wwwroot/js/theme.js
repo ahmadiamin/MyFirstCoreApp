@@ -6,34 +6,22 @@
         mode: "vira.theme.mode",
         navbar: "vira.theme.navbar",
         sidebar: "vira.theme.sidebar",
+        brand: "vira.theme.brand",
+        brandText: "vira.theme.brand-text",
         navbarBorder: "vira.theme.navbar-border"
     };
 
-    // Navbar color is selected independently from the light/dark mode.
-    // The mode toggle controls the navbar's light/dark treatment; the color
-    // selector only controls its background color.
-    var navbarColors = {
-        default: null,
-        primary: "bg-primary",
-        secondary: "bg-secondary",
-        success: "bg-success",
-        info: "bg-info",
-        warning: "bg-warning",
-        danger: "bg-danger"
+    var defaults = {
+        navbar: "#f8f9fa",
+        sidebar: "#343a40",
+        brand: "#343a40",
+        brandText: "#ffffff"
     };
+
     var legacyNavbarClasses = [
         "navbar-white", "navbar-light", "navbar-dark",
         "bg-dark", "bg-primary", "bg-secondary", "bg-success",
         "bg-info", "bg-warning", "bg-danger", "bg-light"
-    ];
-
-    var sidebarOptions = [
-        "sidebar-dark-primary", "sidebar-dark-secondary", "sidebar-dark-success",
-        "sidebar-dark-info", "sidebar-dark-warning", "sidebar-dark-danger",
-        "sidebar-dark-light", "sidebar-dark-dark",
-        "sidebar-light-primary", "sidebar-light-secondary", "sidebar-light-success",
-        "sidebar-light-info", "sidebar-light-warning", "sidebar-light-danger",
-        "sidebar-light-light", "sidebar-light-dark"
     ];
 
     function read(key, fallback) {
@@ -45,29 +33,54 @@
         try { localStorage.setItem(key, value); } catch (_) { }
     }
 
-    function applyNavbar(value, dark) {
-        var navbar = document.querySelector(".main-header.navbar");
-        if (!navbar) return;
-
-        legacyNavbarClasses.forEach(function (cls) { navbar.classList.remove(cls); });
-
-        // Older saved values "white", "dark" and "light" now follow the
-        // separately selected appearance mode instead of forcing a mode.
-        var selectedColor = navbarColors[value];
-        if (selectedColor) navbar.classList.add(selectedColor);
-        else navbar.classList.add(dark ? "bg-dark" : "bg-light");
-
-        navbar.classList.add(dark ? "navbar-dark" : "navbar-light");
+    function isLightColor(hex) {
+        var value = String(hex || "").replace("#", "");
+        if (value.length !== 6) return false;
+        var r = parseInt(value.substring(0, 2), 16);
+        var g = parseInt(value.substring(2, 4), 16);
+        var b = parseInt(value.substring(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 >= 155;
     }
 
-    function applySidebar(value) {
+    function applyColor(element, color, foreground) {
+        if (!element) return;
+        element.style.setProperty("background-color", color, "important");
+        if (foreground) {
+            element.style.setProperty("color", foreground, "important");
+        }
+    }
+
+    function applyNavbar(color, dark) {
+        var navbar = document.querySelector(".main-header.navbar");
+        if (!navbar) return;
+        legacyNavbarClasses.forEach(function (cls) { navbar.classList.remove(cls); });
+        navbar.classList.add(isLightColor(color) ? "navbar-light" : "navbar-dark");
+        applyColor(navbar, color, isLightColor(color) ? "#343a40" : "#ffffff");
+    }
+
+    function applySidebar(color) {
         var sidebar = document.querySelector(".main-sidebar");
         if (!sidebar) return;
+        var light = isLightColor(color);
+        sidebar.style.setProperty("background-color", color, "important");
+        sidebar.style.setProperty("color", light ? "#343a40" : "#c2c7d0", "important");
+        sidebar.setAttribute("data-vira-sidebar-color", color);
+        sidebar.querySelectorAll(".sidebar, .nav-sidebar, .brand-link").forEach(function (el) {
+            el.style.setProperty("background-color", color, "important");
+            el.style.setProperty("color", light ? "#343a40" : "#c2c7d0", "important");
+        });
+        sidebar.querySelectorAll(".nav-sidebar .nav-link, .brand-link, .brand-link .brand-text, .brand-link .brand-image").forEach(function (el) {
+            el.style.setProperty("color", light ? "#343a40" : "#c2c7d0", "important");
+        });
+    }
 
-        sidebarOptions.forEach(function (cls) { sidebar.classList.remove(cls); });
-        var selected = sidebarOptions.indexOf(value) >= 0 ? value : "sidebar-dark-primary";
-        sidebar.classList.add(selected);
-        sidebar.setAttribute("data-vira-sidebar-theme", selected);
+    function applyBrand(background, foreground) {
+        var brand = document.querySelector(".main-sidebar .brand-link");
+        if (!brand) return;
+        applyColor(brand, background, foreground);
+        brand.querySelectorAll(".brand-text, .brand-image").forEach(function (el) {
+            el.style.setProperty("color", foreground, "important");
+        });
     }
 
     function updateGridElement(element, dark) {
@@ -86,15 +99,21 @@
 
     function applyAll() {
         var dark = document.documentElement.getAttribute("data-vira-theme") === "dark";
-        var navbar = read(keys.navbar, "default");
-        var sidebar = read(keys.sidebar, "sidebar-dark-primary");
+        var colors = {
+            navbar: read(keys.navbar, defaults.navbar),
+            sidebar: read(keys.sidebar, defaults.sidebar),
+            brand: read(keys.brand, defaults.brand),
+            brandText: read(keys.brandText, defaults.brandText)
+        };
 
         document.body.classList.toggle("dark-mode", dark);
-        applyNavbar(navbar, dark);
+        applyNavbar(colors.navbar, dark);
+        applySidebar(colors.sidebar);
+        applyBrand(colors.brand, colors.brandText);
+
         var navbarElement = document.querySelector(".main-header.navbar");
         var navbarBorder = read(keys.navbarBorder, "true") !== "false";
         if (navbarElement) navbarElement.classList.toggle("navbar-border", navbarBorder);
-        applySidebar(sidebar);
         updateGrids(dark);
 
         var toggle = document.getElementById("themeModeToggle");
@@ -106,13 +125,12 @@
             toggle.title = dark ? "فعال‌سازی حالت روشن" : "فعال‌سازی حالت تاریک";
         }
 
-        var navbarSelect = document.getElementById("themeNavbarSelect");
-        var sidebarSelect = document.getElementById("themeSidebarSelect");
-        if (navbarSelect) navbarSelect.value = navbar;
-        if (sidebarSelect) sidebarSelect.value = sidebar;
+        document.querySelectorAll("[data-theme-palette][data-color]").forEach(function (button) {
+            var key = button.getAttribute("data-theme-palette");
+            button.setAttribute("aria-pressed", colors[key] === button.getAttribute("data-color") ? "true" : "false");
+        });
     }
 
-    // Apply the stored mode before the first paint where possible.
     var initialMode = read(keys.mode, "light");
     document.documentElement.setAttribute("data-vira-theme", initialMode === "dark" ? "dark" : "light");
 
@@ -129,17 +147,13 @@
             });
         }
 
-        // The AdminLTE control-sidebar widget owns opening/closing and positioning.
-        // Keep this script responsible only for applying and persisting appearance choices.
-
-        [
-            ["themeNavbarSelect", keys.navbar],
-            ["themeSidebarSelect", keys.sidebar]
-        ].forEach(function (pair) {
-            var control = document.getElementById(pair[0]);
-            if (!control) return;
-            control.addEventListener("change", function () {
-                write(pair[1], control.value);
+        document.querySelectorAll("[data-theme-palette][data-color]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var palette = button.getAttribute("data-theme-palette");
+                var color = button.getAttribute("data-color");
+                var key = keys[palette];
+                if (!key || !/^#[0-9a-f]{6}$/i.test(color)) return;
+                write(key, color);
                 applyAll();
             });
         });
@@ -153,7 +167,6 @@
             });
         }
 
-        // Grids created after page load inherit the currently selected color mode.
         if (window.MutationObserver) {
             var observer = new MutationObserver(function (records) {
                 var dark = document.documentElement.getAttribute("data-vira-theme") === "dark";
