@@ -19,18 +19,23 @@
         red: ["#dc3545", "220, 53, 69"]
     };
 
-    var navbarOptions = {
-        default: ["navbar-white", "navbar-light"],
-        white: ["navbar-white", "navbar-light"],
-        dark: ["bg-dark", "navbar-dark"],
-        primary: ["bg-primary", "navbar-dark"],
-        secondary: ["bg-secondary", "navbar-dark"],
-        success: ["bg-success", "navbar-dark"],
-        info: ["bg-info", "navbar-dark"],
-        warning: ["bg-warning", "navbar-light"],
-        danger: ["bg-danger", "navbar-dark"],
-        light: ["bg-light", "navbar-light"]
+    // Navbar color is selected independently from the light/dark mode.
+    // The mode toggle controls the navbar's light/dark treatment; the color
+    // selector only controls its background color.
+    var navbarColors = {
+        default: null,
+        primary: "bg-primary",
+        secondary: "bg-secondary",
+        success: "bg-success",
+        info: "bg-info",
+        warning: "bg-warning",
+        danger: "bg-danger"
     };
+    var legacyNavbarClasses = [
+        "navbar-white", "navbar-light", "navbar-dark",
+        "bg-dark", "bg-primary", "bg-secondary", "bg-success",
+        "bg-info", "bg-warning", "bg-danger", "bg-light"
+    ];
 
     var sidebarOptions = [
         "sidebar-dark-primary", "sidebar-dark-secondary", "sidebar-dark-success",
@@ -54,13 +59,15 @@
         var navbar = document.querySelector(".main-header.navbar");
         if (!navbar) return;
 
-        Object.keys(navbarOptions).forEach(function (name) {
-            navbarOptions[name].forEach(function (cls) { navbar.classList.remove(cls); });
-        });
+        legacyNavbarClasses.forEach(function (cls) { navbar.classList.remove(cls); });
 
-        var selected = navbarOptions[value] || navbarOptions.default;
-        if (value === "default" && dark) selected = navbarOptions.dark;
-        selected.forEach(function (cls) { navbar.classList.add(cls); });
+        // Older saved values "white", "dark" and "light" now follow the
+        // separately selected appearance mode instead of forcing a mode.
+        var selectedColor = navbarColors[value];
+        if (selectedColor) navbar.classList.add(selectedColor);
+        else navbar.classList.add(dark ? "bg-dark" : "bg-light");
+
+        navbar.classList.add(dark ? "navbar-dark" : "navbar-light");
     }
 
     function applySidebar(value, dark) {
