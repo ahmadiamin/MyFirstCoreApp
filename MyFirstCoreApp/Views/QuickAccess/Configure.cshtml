@@ -10,10 +10,14 @@
     <form asp-area="" asp-controller="QuickAccess" asp-action="Configure" method="post">
         @Html.AntiForgeryToken()
         <div class="card-body">
-            <p class="text-muted">موارد انتخاب‌شده در ابتدای نوار بالای صفحه، کنار دکمه منوی کناری نمایش داده می‌شوند. فقط عملیات دارای مجوز شما قابل انتخاب هستند.</p>
+            <p class="text-muted">
+                همه گزینه‌های قابل دسترسی شما از منوی اصلی نمایش داده شده‌اند.
+                هر صفحه‌ای را که می‌خواهید در دسترسی سریع باشد انتخاب کنید.
+                عنوان هر گزینه مسیر آن را در منوی اصلی هم نشان می‌دهد.
+            </p>
             @if (Model.AvailableItems.Count == 0)
             {
-                <div class="alert alert-info">در حال حاضر هیچ عملیات قابل دسترسی برای افزودن وجود ندارد.</div>
+                <div class="alert alert-info">هیچ صفحه قابل انتخابی در منوهای مجاز شما پیدا نشد.</div>
             }
             else
             {
@@ -21,11 +25,12 @@
                     @foreach (var item in Model.AvailableItems)
                     {
                         var inputId = "quick-access-" + item.Key;
+                        var isSelected = Model.SelectedItems.Contains(item.Key);
                         <div class="col-12 col-md-6 col-lg-4 mb-3">
                             <div class="custom-control custom-checkbox border rounded p-3 pr-5 h-100">
-                                <input class="custom-control-input" type="checkbox" id="@inputId"
-                                       name="SelectedItems" value="@item.Key"
-                                       checked="@Model.SelectedItems.Contains(item.Key)" />
+                                <input class="custom-control-input" type="checkbox"
+                                       id="@inputId" name="SelectedItems" value="@item.Key"
+                                       checked="@(isSelected ? "checked" : null)" />
                                 <label class="custom-control-label" for="@inputId">
                                     <i class="@item.Icon ml-2 text-muted"></i>@item.Title
                                 </label>
@@ -36,7 +41,7 @@
             }
         </div>
         <div class="card-footer">
-            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره</button>
+            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره انتخاب‌ها</button>
             <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">انصراف</a>
         </div>
     </form>
