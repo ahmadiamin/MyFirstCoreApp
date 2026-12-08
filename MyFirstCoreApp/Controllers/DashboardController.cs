@@ -80,16 +80,27 @@ namespace MyFirstCoreApp.Controllers
             var tenantId = int.Parse(tenantIdClaim);
 
             await DashboardWidgetSeeder.EnsureTenantAsync(_context, tenantId);
-            var widgetSettings = await _context.TenantDashboardWidgets.AsNoTracking()
+            var widgetRows = await _context.TenantDashboardWidgets.AsNoTracking()
                 .Where(x => x.TenantId == tenantId && x.IsEnabled && x.WidgetDefinition.IsActive)
-                .Select(x => new DashboardWidgetSettingItem
+                .Select(x => new
                 {
-                    Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.TitleOverride ?? x.WidgetDefinition.Title,
-                    TitleOverride = x.TitleOverride, Icon = x.IconOverride ?? x.WidgetDefinition.Icon,
-                    IconOverride = x.IconOverride, OutputType = x.OutputTypeOverride ?? x.WidgetDefinition.OutputType,
-                    Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled,
+                    x.Id, Key = x.WidgetDefinition.Key, Title = x.TitleOverride ?? x.WidgetDefinition.Title,
+                    x.TitleOverride, Icon = x.IconOverride ?? x.WidgetDefinition.Icon,
+                    x.IconOverride, OutputType = x.OutputTypeOverride ?? x.WidgetDefinition.OutputType,
+                    x.Size, x.SortOrder, x.IsEnabled, x.ConfigurationJson,
                     RequiredPermission = x.WidgetDefinition.RequiredPermission
                 }).ToListAsync();
+            var widgetSettings = widgetRows.Select(x =>
+            {
+                var configuration = ReadWidgetConfiguration(x.ConfigurationJson);
+                return new DashboardWidgetSettingItem
+                {
+                    Id = x.Id, Key = x.Key, Title = x.Title, TitleOverride = x.TitleOverride,
+                    Icon = x.Icon, IconOverride = x.IconOverride, OutputType = x.OutputType,
+                    Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled,
+                    RequiredPermission = x.RequiredPermission, InnerItemSizes = configuration.InnerItemSizes
+                };
+            }).ToList();
 
             // اطلاعات Tenant
             var tenant = await _tenantService.GetByIdAsync(tenantId);
@@ -412,7 +423,9 @@ namespace MyFirstCoreApp.Controllers
                     Id = x.Id, Key = x.WidgetDefinition.Key, Title = x.WidgetDefinition.Title, TitleOverride = x.TitleOverride,
                     Icon = x.WidgetDefinition.Icon, IconOverride = x.IconOverride, OutputType = x.WidgetDefinition.OutputType,
                     Size = x.Size, SortOrder = x.SortOrder, IsEnabled = x.IsEnabled, RequiredPermission = x.WidgetDefinition.RequiredPermission,
-                    SelectedAccountIds = x.WidgetDefinition.Key == "account-balances" ? (JsonSerializer.Deserialize<List<int>>(x.ConfigurationJson ?? "[]") ?? new List<int>()) : new List<int>()
+                    SelectedAccountIds = ReadWidgetConfiguration(x.ConfigurationJson).SelectedAccountIds,
+                    InnerItemSizes = ReadWidgetConfiguration(x.ConfigurationJson).InnerItemSizes,
+                    InnerItemOptions = GetInnerItemOptions(x.WidgetDefinition.Key)
                 }).ToList(),
                 AccountOptions = await _context.Accounts.AsNoTracking().Where(a => a.TenantId == tenantId.Value && a.IsActive)
                     .OrderBy(a => a.AccountCategory.SortOrder).ThenBy(a => a.Code).ThenBy(a => a.Name)
@@ -446,18 +459,83 @@ namespace MyFirstCoreApp.Controllers
                 row.IconOverride = string.IsNullOrWhiteSpace(item.IconOverride) ? null : item.IconOverride.Trim();
                 row.Size = item.Size;
                 row.SortOrder = item.SortOrder;
+                var configuration = ReadWidgetConfiguration(row.ConfigurationJson);
                 if (row.WidgetDefinition.Key == "account-balances")
                 {
                     var ids = (item.SelectedAccountIds ?? new List<int>()).Distinct().ToList();
                     var validIds = await _context.Accounts.Where(a => a.TenantId == tenantId.Value && a.IsActive && ids.Contains(a.Id)).Select(a => a.Id).ToListAsync();
                     if (validIds.Count != ids.Count) return BadRequest("یکی از حساب‌های انتخاب‌شده معتبر نیست.");
-                    row.ConfigurationJson = JsonSerializer.Serialize(validIds);
+                    configuration.SelectedAccountIds = validIds;
                 }
+
+                var allowedInnerSizes = new[] { "3", "4", "6", "8", "9", "12", "mobile-6", "mobile-12" };
+                var validInnerOptions = GetInnerItemOptions(row.WidgetDefinition.Key).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var size in item.InnerItemSizes ?? new Dictionary<string, string>())
+                {
+                    if (!validInnerOptions.Contains(size.Key) || !allowedInnerSizes.Contains(size.Value))
+                        return BadRequest("اندازه یکی از آیتم‌های داخلی ویجت معتبر نیست.");
+                    configuration.InnerItemSizes[size.Key] = size.Value;
+                }
+
+                if (row.WidgetDefinition.Key == "account-balances" || validInnerOptions.Count > 0)
+                    row.ConfigurationJson = JsonSerializer.Serialize(configuration);
             }
             await _context.SaveChangesAsync();
             TempData["Success"] = "چیدمان داشبورد شرکت ذخیره شد.";
             return RedirectToAction(nameof(Index));
         }
+
+        private sealed class DashboardWidgetConfigurationData
+        {
+            public List<int> SelectedAccountIds { get; set; } = new();
+            public Dictionary<string, string> InnerItemSizes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static DashboardWidgetConfigurationData ReadWidgetConfiguration(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return new DashboardWidgetConfigurationData();
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                if (document.RootElement.ValueKind == JsonValueKind.Array)
+                    return new DashboardWidgetConfigurationData
+                    {
+                        SelectedAccountIds = JsonSerializer.Deserialize<List<int>>(json) ?? new List<int>()
+                    };
+                if (document.RootElement.ValueKind == JsonValueKind.Object)
+                    return JsonSerializer.Deserialize<DashboardWidgetConfigurationData>(json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                        ?? new DashboardWidgetConfigurationData();
+            }
+            catch (JsonException) { }
+            return new DashboardWidgetConfigurationData();
+        }
+
+        private static List<DashboardWidgetInnerItemOption> GetInnerItemOptions(string widgetKey)
+            => widgetKey switch
+            {
+                "bank-financing-summary" => new()
+                {
+                    new("active", "قراردادهای فعال"),
+                    new("principal", "مانده اصل بدهی"),
+                    new("overdue", "اقساط معوق")
+                },
+                "cheques-summary" => new()
+                {
+                    new("pending-received", "چک دریافتنی در جریان"),
+                    new("pending-issued", "چک پرداختنی در جریان"),
+                    new("due-received", "چک دریافتنی برای پیگیری"),
+                    new("due-issued", "چک پرداختنی برای پیگیری")
+                },
+                "projects-summary" => new()
+                {
+                    new("active", "پروژه‌های در حال اجرا"),
+                    new("on-hold", "پروژه‌های متوقف"),
+                    new("completed", "پروژه‌های تکمیل‌شده"),
+                    new("delayed", "مرحله‌های عقب‌افتاده")
+                },
+                _ => new()
+            };
 
         private int? GetCurrentTenantId()
             => int.TryParse(User.FindFirst("TenantId")?.Value, out var tenantId) ? tenantId : null;
@@ -470,7 +548,7 @@ namespace MyFirstCoreApp.Controllers
             var userId = _userManager.GetUserId(User);
             if (tenantId == null || string.IsNullOrEmpty(userId) || !await HasAsync("Report.Ledger")) return Forbid();
             var configJson = await _context.TenantDashboardWidgets.AsNoTracking().Where(x => x.TenantId == tenantId.Value && x.WidgetDefinition.Key == "account-balances" && x.IsEnabled).Select(x => x.ConfigurationJson).FirstOrDefaultAsync();
-            var ids = JsonSerializer.Deserialize<List<int>>(configJson ?? "[]") ?? new List<int>();
+            var ids = ReadWidgetConfiguration(configJson).SelectedAccountIds;
             if (!ids.Contains(accountId)) return NotFound();
             var account = await _context.Accounts.AsNoTracking().Where(a => a.TenantId == tenantId.Value && a.IsActive && a.Id == accountId).Select(a => new { a.AccountType }).FirstOrDefaultAsync();
             if (account == null) return NotFound();
