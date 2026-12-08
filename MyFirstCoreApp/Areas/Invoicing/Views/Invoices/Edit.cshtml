@@ -140,6 +140,7 @@
             var showStock = false;
             var ms = null;
             var currentQuery = '';
+            var productData = [];
             var isRestoringInitialSelection = false;
 
             function getProductName(item) {
@@ -200,6 +201,7 @@
                                 stock: p.stock
                             };
                         });
+                        productData = data;
 
                         if (!ms) {
                             ms = $('#' + containerId).magicSuggest({
@@ -268,7 +270,7 @@
 
                                     // از داده اصلی جست‌وجو استفاده کن؛ بعضی نسخه‌های MagicSuggest
                                     // شیء انتخاب‌شده را بدون فیلدهای سفارشی برمی‌گردانند.
-                                    var selectedProduct = data.find(function (p) {
+                                    var selectedProduct = productData.find(function (p) {
                                         return String(p.id) === String(item.id);
                                     }) || item;
                                     var decimalFlag = selectedProduct.isDecimalQuantity;
