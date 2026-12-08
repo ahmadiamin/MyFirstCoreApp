@@ -1334,3 +1334,52 @@ html[dir="rtl"] .main-header #menuSearchForm .input-group > .input-group-append 
 .main-sidebar.sidebar-light-danger { background-color: #fff !important; }
 .main-sidebar.sidebar-light-light { background-color: #fff !important; }
 .main-sidebar.sidebar-light-dark { background-color: #fff !important; }
+
+
+/* Visual color palettes for AdminLTE theme settings. */
+.theme-settings h6 {
+    margin-bottom: .65rem;
+    font-weight: 600;
+}
+.theme-color-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+}
+.theme-color-swatch {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    padding: 3px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(127, 127, 127, .45);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+.theme-color-swatch span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    border: 1px solid rgba(0, 0, 0, .12);
+}
+.theme-color-swatch:hover {
+    transform: translateY(-2px);
+}
+.theme-color-swatch[aria-pressed="true"] {
+    border: 2px solid #fff;
+    outline: 2px solid #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, .18);
+}
+.theme-color-swatch:focus {
+    outline: 2px solid #80bdff;
+    outline-offset: 2px;
+}
+.theme-setting-check {
+    cursor: pointer;
+    margin: 0;
+}
