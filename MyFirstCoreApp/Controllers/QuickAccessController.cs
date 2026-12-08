@@ -15,13 +15,16 @@ public sealed class QuickAccessController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IMenuService _menuService;
+    private readonly IAuthorizationService _authorizationService;
 
     public QuickAccessController(
         UserManager<ApplicationUser> userManager,
-        IMenuService menuService)
+        IMenuService menuService,
+        IAuthorizationService authorizationService)
     {
         _userManager = userManager;
         _menuService = menuService;
+        _authorizationService = authorizationService;
     }
 
     [HttpGet]
@@ -34,7 +37,8 @@ public sealed class QuickAccessController : Controller
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
         var claims = await _userManager.GetClaimsAsync(user);
         var saved = claims.FirstOrDefault(x => x.Type == claimType)?.Value;
-        var available = QuickAccessCatalog.Flatten(await _menuService.GetUserMenusAsync(User));
+        var available = await QuickAccessCatalog.BuildAsync(
+            await _menuService.GetUserMenusAsync(User), User, _authorizationService);
         var titleClaim = claims.FirstOrDefault(x => x.Type == claimType + ":Titles")?.Value;
         var customTitles = QuickAccessCatalog.ReadCustomTitles(titleClaim);
 
@@ -63,7 +67,8 @@ public sealed class QuickAccessController : Controller
         if (!int.TryParse(User.FindFirst("TenantId")?.Value, out var tenantId)) return Forbid();
 
         // انتخاب‌های ارسالی دوباره با منوهای مجاز همین کاربر تطبیق داده می‌شوند.
-        var available = QuickAccessCatalog.Flatten(await _menuService.GetUserMenusAsync(User));
+        var available = await QuickAccessCatalog.BuildAsync(
+            await _menuService.GetUserMenusAsync(User), User, _authorizationService);
         var allowedKeys = available.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
         var selected = (model.SelectedItems ?? new List<string>())
             .Where(allowedKeys.Contains)
