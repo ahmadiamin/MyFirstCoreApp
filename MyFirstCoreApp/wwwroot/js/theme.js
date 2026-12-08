@@ -6,17 +6,7 @@
         mode: "vira.theme.mode",
         navbar: "vira.theme.navbar",
         sidebar: "vira.theme.sidebar",
-        accent: "vira.theme.accent",
         navbarBorder: "vira.theme.navbar-border"
-    };
-
-    var accents = {
-        blue: ["#007bff", "0, 123, 255"],
-        purple: ["#6f42c1", "111, 66, 193"],
-        teal: ["#20c997", "32, 201, 151"],
-        green: ["#28a745", "40, 167, 69"],
-        orange: ["#fd7e14", "253, 126, 20"],
-        red: ["#dc3545", "220, 53, 69"]
     };
 
     // Navbar color is selected independently from the light/dark mode.
@@ -70,20 +60,14 @@
         navbar.classList.add(dark ? "navbar-dark" : "navbar-light");
     }
 
-    function applySidebar(value, dark) {
+    function applySidebar(value) {
         var sidebar = document.querySelector(".main-sidebar");
         if (!sidebar) return;
 
         sidebarOptions.forEach(function (cls) { sidebar.classList.remove(cls); });
-        var selected = value || "sidebar-dark-primary";
-        if (dark && selected.indexOf("sidebar-light-") === 0) selected = "sidebar-dark-primary";
+        var selected = sidebarOptions.indexOf(value) >= 0 ? value : "sidebar-dark-primary";
         sidebar.classList.add(selected);
-    }
-
-    function applyAccent(value) {
-        var selected = accents[value] || accents.blue;
-        document.documentElement.style.setProperty("--vira-accent", selected[0]);
-        document.documentElement.style.setProperty("--vira-accent-rgb", selected[1]);
+        sidebar.setAttribute("data-vira-sidebar-theme", selected);
     }
 
     function updateGridElement(element, dark) {
@@ -104,15 +88,13 @@
         var dark = document.documentElement.getAttribute("data-vira-theme") === "dark";
         var navbar = read(keys.navbar, "default");
         var sidebar = read(keys.sidebar, "sidebar-dark-primary");
-        var accent = read(keys.accent, "blue");
 
         document.body.classList.toggle("dark-mode", dark);
         applyNavbar(navbar, dark);
         var navbarElement = document.querySelector(".main-header.navbar");
         var navbarBorder = read(keys.navbarBorder, "true") !== "false";
         if (navbarElement) navbarElement.classList.toggle("navbar-border", navbarBorder);
-        applySidebar(sidebar, dark);
-        applyAccent(accent);
+        applySidebar(sidebar);
         updateGrids(dark);
 
         var toggle = document.getElementById("themeModeToggle");
@@ -126,10 +108,8 @@
 
         var navbarSelect = document.getElementById("themeNavbarSelect");
         var sidebarSelect = document.getElementById("themeSidebarSelect");
-        var accentSelect = document.getElementById("themeAccentSelect");
         if (navbarSelect) navbarSelect.value = navbar;
         if (sidebarSelect) sidebarSelect.value = sidebar;
-        if (accentSelect) accentSelect.value = accent;
     }
 
     // Apply the stored mode before the first paint where possible.
@@ -154,8 +134,7 @@
 
         [
             ["themeNavbarSelect", keys.navbar],
-            ["themeSidebarSelect", keys.sidebar],
-            ["themeAccentSelect", keys.accent]
+            ["themeSidebarSelect", keys.sidebar]
         ].forEach(function (pair) {
             var control = document.getElementById(pair[0]);
             if (!control) return;
