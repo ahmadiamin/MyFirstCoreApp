@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using MyFirstCoreApp.Models.ViewModels;
 
 namespace MyFirstCoreApp.Services;
@@ -5,6 +7,52 @@ namespace MyFirstCoreApp.Services;
 public static class QuickAccessCatalog
 {
     public const string ClaimPrefix = "QuickAccessMenu:";
+
+    // عملیات مهمی که صفحه مستقل دارند اما در درخت منوی اصلی گزینه جداگانه‌ای نیستند.
+    private static readonly QuickAccessItem[] ActionItems =
+    {
+        new()
+        {
+            Key = "action:invoice:create-preinvoice",
+            Title = "ثبت پیش‌فاکتور",
+            Icon = "fa-solid fa-file-circle-plus",
+            Url = "/Invoicing/Invoices/Create?invoiceType=1",
+            Permission = "Invoice.Create"
+        },
+        new()
+        {
+            Key = "action:payment:create-paid",
+            Title = "ثبت پرداخت",
+            Icon = "fa-solid fa-money-bill-transfer",
+            Url = "/Banking/Payments/Create?paymentType=2",
+            Permission = "Payment.Create"
+        }
+    };
+
+    public static async Task<List<QuickAccessItem>> BuildAsync(
+        IEnumerable<MenuViewModel> menus,
+        ClaimsPrincipal user,
+        IAuthorizationService authorizationService)
+    {
+        var result = Flatten(menus);
+
+        foreach (var action in ActionItems)
+        {
+            var authorization = await authorizationService.AuthorizeAsync(user, action.Permission);
+            if (authorization.Succeeded)
+                result.Add(new QuickAccessItem
+                {
+                    Key = action.Key,
+                    Title = action.Title,
+                    CustomTitle = action.Title,
+                    Icon = action.Icon,
+                    Url = action.Url,
+                    Permission = action.Permission
+                });
+        }
+
+        return result;
+    }
 
     // منوها از ساختار اصلی منوی برنامه می‌آیند؛ بنابراین فهرست ثابت و ناقص نداریم.
     public static List<QuickAccessItem> Flatten(IEnumerable<MenuViewModel> menus)
