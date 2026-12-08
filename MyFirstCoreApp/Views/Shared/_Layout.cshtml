@@ -78,6 +78,7 @@
                         <i class="fa fa-bars"></i>
                     </a>
                 </li>
+                @await Component.InvokeAsync("QuickAccessMenu")
             </ul>
 
             <form id="menuSearchForm" class="form-inline ml-3" role="search" autocomplete="off">
@@ -97,7 +98,6 @@
             </form>
 
             <ul class="navbar-nav mr-auto">
-                @await Component.InvokeAsync("QuickAccessMenu")
                 <li class="nav-item d-flex align-items-center">
                     <button id="themeModeToggle" type="button" class="btn btn-link nav-link"
                             aria-label="تغییر حالت رنگ" aria-pressed="false" title="فعال‌سازی حالت تاریک">
