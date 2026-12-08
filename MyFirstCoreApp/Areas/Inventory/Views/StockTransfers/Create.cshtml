@@ -136,7 +136,7 @@
                                     <input name="Items[@i].Quantity"
                                            value="@Model.Items[i].Quantity"
                                            class="form-control qty-input"
-                                           type="number" min="0.000001" step="any" required />
+                                           type="number" min="0.000001" step="@(Model.DecimalProductIds.Contains(Model.Items[i].ProductId) ? "0.001" : "1")" inputmode="@(Model.DecimalProductIds.Contains(Model.Items[i].ProductId) ? "decimal" : "numeric")" required />
                                 </td>
                                 <td class="text-center">
                                     <button type="button"
@@ -176,7 +176,7 @@
                         <input name="Items[@i].Quantity"
                                value="@Model.Items[i].Quantity"
                                class="form-control qty-input"
-                               type="number" min="0.000001" step="any" required />
+                               type="number" min="0.000001" step="@(Model.DecimalProductIds.Contains(Model.Items[i].ProductId) ? "0.001" : "1")" inputmode="@(Model.DecimalProductIds.Contains(Model.Items[i].ProductId) ? "decimal" : "numeric")" required />
                         <div class="text-right mt-2">
                             <button type="button"
                                     class="btn btn-sm btn-outline-danger remove-item"
@@ -201,7 +201,7 @@
                     </select>
                     <div class="row-line mt-2">مقدار</div>
                     <input class="form-control qty-input" type="number"
-                           min="0.000001" step="any" value="1" required />
+                           min="0.000001" step="1" inputmode="numeric" value="1" required />
                     <div class="text-right mt-2">
                         <button type="button"
                                 class="btn btn-sm btn-outline-danger remove-item"
@@ -271,6 +271,11 @@
                 var allowsDecimal = select.selectedOptions.length > 0 && select.selectedOptions[0].dataset.isDecimal === "true";
                 quantity.step = allowsDecimal ? "0.001" : "1";
                 quantity.inputMode = allowsDecimal ? "decimal" : "numeric";
+                quantity.setAttribute("data-is-decimal-quantity", allowsDecimal ? "true" : "false");
+                if (!allowsDecimal && quantity.value && !/^\\d+$/.test(quantity.value)) {
+                    quantity.value = quantity.value.split(".")[0];
+                }
+                quantity.setCustomValidity("");
             }
             document.addEventListener("change", function (event) {
                 if (!event.target.matches(".product-select")) return;
