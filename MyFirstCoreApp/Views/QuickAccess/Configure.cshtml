@@ -5,12 +5,12 @@
 <div class="card card-primary card-outline">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
         <h3 class="card-title"><i class="fa fa-bolt"></i> تنظیم منوی دسترسی سریع</h3>
-        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-secondary">بازگشت به داشبورد</a>
+        <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-secondary">بازگشت به داشبورد</a>
     </div>
-    <form asp-action="Configure" method="post">
+    <form asp-area="" asp-controller="QuickAccess" asp-action="Configure" method="post">
         @Html.AntiForgeryToken()
         <div class="card-body">
-            <p class="text-muted">موارد انتخاب‌شده در نوار بالای صفحه و کنار جستجو نمایش داده می‌شوند. فقط عملیات دارای مجوز شما قابل انتخاب هستند.</p>
+            <p class="text-muted">موارد انتخاب‌شده در ابتدای نوار بالای صفحه، کنار دکمه منوی کناری نمایش داده می‌شوند. فقط عملیات دارای مجوز شما قابل انتخاب هستند.</p>
             @if (Model.AvailableItems.Count == 0)
             {
                 <div class="alert alert-info">در حال حاضر هیچ عملیات قابل دسترسی برای افزودن وجود ندارد.</div>
@@ -37,7 +37,7 @@
         </div>
         <div class="card-footer">
             <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره</button>
-            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">انصراف</a>
+            <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">انصراف</a>
         </div>
     </form>
 </div>
