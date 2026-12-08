@@ -14,6 +14,8 @@ public sealed class DashboardWidgetSettingItem
     public bool IsEnabled { get; set; }
     public string? RequiredPermission { get; set; }
     public List<int> SelectedAccountIds { get; set; } = new();
+    public Dictionary<string, string> InnerItemSizes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<DashboardWidgetInnerItemOption> InnerItemOptions { get; set; } = new();
 }
 
 public sealed class DashboardAccountOption
@@ -28,3 +30,5 @@ public sealed class DashboardConfigureViewModel
     public List<DashboardWidgetSettingItem> Widgets { get; set; } = new();
     public List<DashboardAccountOption> AccountOptions { get; set; } = new();
 }
+
+public sealed record DashboardWidgetInnerItemOption(string Key, string Title);
