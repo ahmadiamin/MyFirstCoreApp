@@ -6,15 +6,55 @@ public static class QuickAccessCatalog
 {
     public const string ClaimPrefix = "QuickAccessMenu:";
 
-    public static readonly IReadOnlyList<QuickAccessItem> Items = new List<QuickAccessItem>
+    // منوها از ساختار اصلی منوی برنامه می‌آیند؛ بنابراین فهرست ثابت و ناقص نداریم.
+    public static List<QuickAccessItem> Flatten(IEnumerable<MenuViewModel> menus)
     {
-        new() { Key = "invoice-sale", Title = "ثبت فاکتور فروش", Icon = "fa fa-file-invoice-dollar", Url = "/Invoicing/Invoices/Create?invoiceType=Sale", Permission = "Invoice.Create" },
-        new() { Key = "invoice-purchase", Title = "ثبت فاکتور خرید", Icon = "fa fa-cart-shopping", Url = "/Invoicing/Invoices/Create?invoiceType=Purchase", Permission = "Invoice.Create" },
-        new() { Key = "expense", Title = "ثبت هزینه", Icon = "fa fa-receipt", Url = "/Accounting/Expenses/Create", Permission = "ProjectExpense.Create" }
-    };
+        var result = new List<QuickAccessItem>();
+        foreach (var menu in menus)
+            AddMenu(result, menu, null);
 
-    public static List<string> DefaultSelection => new() { "invoice-sale", "expense" };
+        return result;
+    }
 
-    public static QuickAccessItem? Find(string key)
-        => Items.FirstOrDefault(x => string.Equals(x.Key, key, StringComparison.OrdinalIgnoreCase));
+    private static void AddMenu(
+        ICollection<QuickAccessItem> result,
+        MenuViewModel menu,
+        string? parentTitle)
+    {
+        var title = string.IsNullOrWhiteSpace(parentTitle)
+            ? menu.Title
+            : $"{parentTitle} / {menu.Title}";
+
+        // فقط گزینه‌هایی که مقصد واقعی دارند قابل افزودن به دسترسی سریع هستند.
+        if (!string.IsNullOrWhiteSpace(menu.Url) &&
+            !string.Equals(menu.Url.Trim(), "#", StringComparison.Ordinal))
+        {
+            result.Add(new QuickAccessItem
+            {
+                Key = menu.Id.ToString(),
+                Title = title,
+                Icon = string.IsNullOrWhiteSpace(menu.Icon) ? "fa fa-link" : menu.Icon,
+                Url = menu.Url
+            });
+        }
+
+        foreach (var child in menu.Children)
+            AddMenu(result, child, title);
+    }
+
+    public static List<string> ReadSelection(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return new List<string>();
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(value)
+                ?? new List<string>();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new List<string>();
+        }
+    }
 }
