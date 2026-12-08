@@ -78,6 +78,10 @@
                         <i class="fa fa-bars"></i>
                     </a>
                 </li>
+            </ul>
+
+            @* دسترسی سریع در نوار مستقل و در سمت راست جستجو قرار می‌گیرد. *@
+            <ul class="navbar-nav quick-access-navbar">
                 @await Component.InvokeAsync("QuickAccessMenu")
             </ul>
 
