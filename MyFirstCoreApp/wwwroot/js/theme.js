@@ -6,7 +6,8 @@
         mode: "vira.theme.mode",
         navbar: "vira.theme.navbar",
         sidebar: "vira.theme.sidebar",
-        accent: "vira.theme.accent"
+        accent: "vira.theme.accent",
+        navbarBorder: "vira.theme.navbar-border"
     };
 
     var accents = {
@@ -100,6 +101,9 @@
 
         document.body.classList.toggle("dark-mode", dark);
         applyNavbar(navbar, dark);
+        var navbarElement = document.querySelector(".main-header.navbar");
+        var navbarBorder = read(keys.navbarBorder, "true") !== "false";
+        if (navbarElement) navbarElement.classList.toggle("navbar-border", navbarBorder);
         applySidebar(sidebar, dark);
         applyAccent(accent);
         updateGrids(dark);
@@ -138,74 +142,8 @@
             });
         }
 
-        var settingsToggle = document.getElementById("themeSettingsToggle");
-        var settingsPanel = document.getElementById("themeSettingsPanel");
-        var settingsClose = document.getElementById("themeSettingsClose");
-
-        function positionSettingsPanel() {
-            if (!settingsToggle || !settingsPanel || settingsPanel.hidden) return;
-
-            var triggerRect = settingsToggle.getBoundingClientRect();
-            var panelWidth = Math.min(320, window.innerWidth - 24);
-            var maxRight = Math.max(12, window.innerWidth - panelWidth - 12);
-            var right = Math.min(Math.max(12, window.innerWidth - triggerRect.right), maxRight);
-
-            settingsPanel.style.width = panelWidth + "px";
-            settingsPanel.style.right = right + "px";
-            settingsPanel.style.left = "auto";
-
-            var panelHeight = settingsPanel.offsetHeight;
-            var top = triggerRect.bottom + 8;
-            if (top + panelHeight > window.innerHeight - 12) {
-                top = Math.max(12, triggerRect.top - panelHeight - 8);
-            }
-            settingsPanel.style.top = top + "px";
-        }
-
-        function closeSettingsPanel() {
-            if (!settingsPanel || !settingsToggle) return;
-            settingsPanel.hidden = true;
-            settingsToggle.setAttribute("aria-expanded", "false");
-        }
-
-        if (settingsToggle && settingsPanel) {
-            settingsToggle.addEventListener("click", function (event) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                if (!settingsPanel.hidden) {
-                    closeSettingsPanel();
-                    return;
-                }
-
-                settingsPanel.hidden = false;
-                settingsToggle.setAttribute("aria-expanded", "true");
-                positionSettingsPanel();
-            });
-
-            settingsPanel.addEventListener("click", function (event) {
-                event.stopPropagation();
-            });
-
-            document.addEventListener("click", function (event) {
-                if (settingsPanel.hidden) return;
-                if (settingsPanel.contains(event.target) || settingsToggle.contains(event.target)) return;
-                closeSettingsPanel();
-            });
-
-            if (settingsClose) {
-                settingsClose.addEventListener("click", function (event) {
-                    event.preventDefault();
-                    closeSettingsPanel();
-                });
-            }
-
-            document.addEventListener("keydown", function (event) {
-                if (event.key === "Escape") closeSettingsPanel();
-            });
-
-            window.addEventListener("resize", positionSettingsPanel);
-        }
+        // The AdminLTE control-sidebar widget owns opening/closing and positioning.
+        // Keep this script responsible only for applying and persisting appearance choices.
 
         [
             ["themeNavbarSelect", keys.navbar],
@@ -219,6 +157,15 @@
                 applyAll();
             });
         });
+
+        var navbarBorderToggle = document.getElementById("themeNavbarBorder");
+        if (navbarBorderToggle) {
+            navbarBorderToggle.checked = read(keys.navbarBorder, "true") !== "false";
+            navbarBorderToggle.addEventListener("change", function () {
+                write(keys.navbarBorder, navbarBorderToggle.checked ? "true" : "false");
+                applyAll();
+            });
+        }
 
         // Grids created after page load inherit the currently selected color mode.
         if (window.MutationObserver) {
