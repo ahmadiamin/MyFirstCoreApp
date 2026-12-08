@@ -103,6 +103,12 @@ public sealed class StockAdjustmentsController : Controller
         model.UnitName = product.UnitName;
         model.IsDecimalQuantity = product.IsDecimalQuantity;
 
+        if (model.TargetQuantity != decimal.Round(model.TargetQuantity, 3))
+            ModelState.AddModelError(nameof(model.TargetQuantity), "موجودی حداکثر می‌تواند سه رقم اعشار داشته باشد.");
+
+        if (!product.IsDecimalQuantity && model.TargetQuantity != decimal.Truncate(model.TargetQuantity))
+            ModelState.AddModelError(nameof(model.TargetQuantity), $"برای کالای «{product.Name}» فقط مقدار صحیح مجاز است.");
+
         if (!ModelState.IsValid)
         {
             await PopulateFormAsync(model, tenantId);
