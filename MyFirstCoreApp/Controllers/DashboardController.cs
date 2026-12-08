@@ -136,7 +136,7 @@ namespace MyFirstCoreApp.Controllers
             if (model.ShowAccountBalances)
             {
                 var configJson = await _context.TenantDashboardWidgets.AsNoTracking().Where(x => x.TenantId == tenantId && x.WidgetDefinition.Key == "account-balances").Select(x => x.ConfigurationJson).FirstOrDefaultAsync();
-                var selectedIds = JsonSerializer.Deserialize<List<int>>(configJson ?? "[]") ?? new List<int>();
+                var selectedIds = ReadWidgetConfiguration(configJson).SelectedAccountIds;
                 if (selectedIds.Count > 0)
                 {
                     var today = _timeProvider.Today();
