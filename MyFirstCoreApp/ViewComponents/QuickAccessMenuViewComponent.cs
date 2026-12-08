@@ -21,11 +21,12 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        if (HttpContext.User.Identity?.IsAuthenticated != true)
+        var currentUser = ViewContext.HttpContext.User;
+        if (currentUser.Identity?.IsAuthenticated != true)
             return Content(string.Empty);
 
-        var user = await _userManager.GetUserAsync(HttpContext.User);
-        if (user == null || !int.TryParse(HttpContext.User.FindFirst("TenantId")?.Value, out var tenantId))
+        var user = await _userManager.GetUserAsync(currentUser);
+        if (user == null || !int.TryParse(currentUser.FindFirst("TenantId")?.Value, out var tenantId))
             return Content(string.Empty);
 
         var claimType = QuickAccessCatalog.ClaimPrefix + tenantId;
@@ -34,7 +35,7 @@ public sealed class QuickAccessMenuViewComponent : ViewComponent
         var selected = QuickAccessCatalog.ReadSelection(saved).ToHashSet(StringComparer.Ordinal);
 
         var available = QuickAccessCatalog.Flatten(
-            await _menuService.GetUserMenusAsync(HttpContext.User));
+            await _menuService.GetUserMenusAsync(currentUser));
 
         var items = available.Where(x => selected.Contains(x.Key)).ToList();
         ViewData["QuickAccessItems"] = items;
