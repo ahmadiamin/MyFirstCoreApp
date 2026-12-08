@@ -115,46 +115,61 @@
         </nav>
 
         <aside id="themeSettingsPanel" class="control-sidebar control-sidebar-dark" dir="rtl">
-            <div class="p-3">
+            <div class="p-3 theme-settings">
                 <h5>تنظیمات قالب</h5>
-                <hr class="mb-2" />
-                <h6>رنگ‌های نوار ناوبری</h6>
-                <div class="form-group mb-3">
-                    <label class="theme-setting-label" for="themeNavbarSelect">رنگ نوار</label>
-                    <select id="themeNavbarSelect" class="form-control form-control-sm">
-                        <option value="default">پیش‌فرض</option>
-                        <option value="primary">آبی</option>
-                        <option value="secondary">خاکستری</option>
-                        <option value="success">سبز</option>
-                        <option value="info">فیروزه‌ای</option>
-                        <option value="warning">زرد</option>
-                        <option value="danger">قرمز</option>
-                    </select>
+                <hr class="mb-3" />
+
+                <h6>رنگ نوار ناوبری</h6>
+                <div class="theme-color-palette mb-3" role="group" aria-label="رنگ نوار ناوبری">
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#f8f9fa" title="پیش‌فرض روشن" aria-label="پیش‌فرض روشن"><span style="background:#f8f9fa"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#343a40" title="تیره" aria-label="تیره"><span style="background:#343a40"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#007bff" title="آبی" aria-label="آبی"><span style="background:#007bff"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#6c757d" title="خاکستری" aria-label="خاکستری"><span style="background:#6c757d"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#28a745" title="سبز" aria-label="سبز"><span style="background:#28a745"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#17a2b8" title="فیروزه‌ای" aria-label="فیروزه‌ای"><span style="background:#17a2b8"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#ffc107" title="زرد" aria-label="زرد"><span style="background:#ffc107"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="navbar" data-color="#dc3545" title="قرمز" aria-label="قرمز"><span style="background:#dc3545"></span></button>
                 </div>
+
                 <div class="mb-3">
-                    <label><input id="themeNavbarBorder" type="checkbox" class="mr-1" checked /> مرز نوار ناوبری</label>
+                    <label class="theme-setting-check"><input id="themeNavbarBorder" type="checkbox" class="mr-1" checked /> مرز نوار ناوبری</label>
                 </div>
+
+                <hr class="mb-3" />
                 <h6>رنگ منوی کناری</h6>
-                <div class="form-group mb-3">
-                    <label class="theme-setting-label" for="themeSidebarSelect">رنگ منوی کناری</label>
-                    <select id="themeSidebarSelect" class="form-control form-control-sm">
-                        <option value="sidebar-dark-primary">تیره - آبی</option>
-                        <option value="sidebar-dark-secondary">تیره - خاکستری</option>
-                        <option value="sidebar-dark-success">تیره - سبز</option>
-                        <option value="sidebar-dark-info">تیره - فیروزه‌ای</option>
-                        <option value="sidebar-dark-warning">تیره - زرد</option>
-                        <option value="sidebar-dark-danger">تیره - قرمز</option>
-                        <option value="sidebar-dark-light">تیره - روشن</option>
-                        <option value="sidebar-dark-dark">تیره - مشکی</option>
-                        <option value="sidebar-light-primary">روشن - آبی</option>
-                        <option value="sidebar-light-secondary">روشن - خاکستری</option>
-                        <option value="sidebar-light-success">روشن - سبز</option>
-                        <option value="sidebar-light-info">روشن - فیروزه‌ای</option>
-                        <option value="sidebar-light-warning">روشن - زرد</option>
-                        <option value="sidebar-light-danger">روشن - قرمز</option>
-                        <option value="sidebar-light-light">روشن - سفید</option>
-                        <option value="sidebar-light-dark">روشن - مشکی</option>
-                    </select>
+                <div class="theme-color-palette mb-3" role="group" aria-label="رنگ منوی کناری">
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#343a40" title="ذغالی" aria-label="ذغالی"><span style="background:#343a40"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#23272b" title="مشکی" aria-label="مشکی"><span style="background:#23272b"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#007bff" title="آبی" aria-label="آبی"><span style="background:#007bff"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#6c757d" title="خاکستری" aria-label="خاکستری"><span style="background:#6c757d"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#28a745" title="سبز" aria-label="سبز"><span style="background:#28a745"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#17a2b8" title="فیروزه‌ای" aria-label="فیروزه‌ای"><span style="background:#17a2b8"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#ffc107" title="زرد" aria-label="زرد"><span style="background:#ffc107"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#dc3545" title="قرمز" aria-label="قرمز"><span style="background:#dc3545"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="sidebar" data-color="#f8f9fa" title="سفید" aria-label="سفید"><span style="background:#f8f9fa"></span></button>
+                </div>
+
+                <hr class="mb-3" />
+                <h6>رنگ پس‌زمینه برند</h6>
+                <div class="theme-color-palette mb-3" role="group" aria-label="رنگ پس‌زمینه برند">
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#343a40" title="ذغالی" aria-label="ذغالی"><span style="background:#343a40"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#007bff" title="آبی" aria-label="آبی"><span style="background:#007bff"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#6c757d" title="خاکستری" aria-label="خاکستری"><span style="background:#6c757d"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#28a745" title="سبز" aria-label="سبز"><span style="background:#28a745"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#17a2b8" title="فیروزه‌ای" aria-label="فیروزه‌ای"><span style="background:#17a2b8"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#ffc107" title="زرد" aria-label="زرد"><span style="background:#ffc107"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#dc3545" title="قرمز" aria-label="قرمز"><span style="background:#dc3545"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brand" data-color="#ffffff" title="سفید" aria-label="سفید"><span style="background:#ffffff"></span></button>
+                </div>
+
+                <h6>رنگ لوگو و نوشته برند</h6>
+                <div class="theme-color-palette mb-2" role="group" aria-label="رنگ لوگو و نوشته برند">
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#ffffff" title="سفید" aria-label="سفید"><span style="background:#ffffff"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#212529" title="مشکی" aria-label="مشکی"><span style="background:#212529"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#007bff" title="آبی" aria-label="آبی"><span style="background:#007bff"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#28a745" title="سبز" aria-label="سبز"><span style="background:#28a745"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#ffc107" title="زرد" aria-label="زرد"><span style="background:#ffc107"></span></button>
+                    <button type="button" class="theme-color-swatch" data-theme-palette="brandText" data-color="#dc3545" title="قرمز" aria-label="قرمز"><span style="background:#dc3545"></span></button>
                 </div>
             </div>
         </aside>
