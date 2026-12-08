@@ -10,7 +10,6 @@ using MyFirstCoreApp.Infrastructure.Persistence;
 
 namespace MyFirstCoreApp.Infrastructure.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
     partial class AddProductDecimalQuantity
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
