@@ -445,12 +445,30 @@ public class LegacyAccountReconciliationController : Controller
             }
         }
 
+        var suggestedMappings = lines
+            .Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode))
+            .GroupBy(x => new { Code = x.SuggestedTargetCode!, Name = x.SuggestedTargetName ?? string.Empty })
+            .Select(g => new LegacyAccountSuggestedMappingSummaryViewModel
+            {
+                TargetCode = g.Key.Code,
+                TargetName = g.Key.Name,
+                LineCount = g.Count(),
+                PostedLineCount = g.Count(x => x.IsPosted),
+                UnclassifiedScopeLineCount = g.Count(x => x.AccountingScopeName == "تعیین‌نشده"),
+                Debit = g.Sum(x => x.Debit),
+                Credit = g.Sum(x => x.Credit)
+            })
+            .OrderBy(x => x.TargetCode)
+            .ToList();
+
         var model = new LegacyAccountReconciliationDetailsViewModel
         {
             AccountId = account.Id,
             AccountCode = account.Code,
             AccountName = account.Name,
             AccountTypeName = account.AccountTypeName,
+            UnmappedLineCount = lines.Count(x => string.IsNullOrWhiteSpace(x.SuggestedTargetCode)),
+            SuggestedMappings = suggestedMappings,
             Lines = lines
         };
 
