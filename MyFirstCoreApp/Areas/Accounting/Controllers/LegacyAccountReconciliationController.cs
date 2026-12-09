@@ -210,6 +210,12 @@ public class LegacyAccountReconciliationController : Controller
         {
             if (counterpartGroups.TryGetValue(line.TransactionId, out var related))
                 line.Counterparts = related;
+
+            var recommendation = GetLineMappingSuggestion(account.Name, line.ReferenceType);
+            line.SuggestedTargetCode = recommendation.Code;
+            line.SuggestedTargetName = recommendation.Name;
+            line.MappingStatus = recommendation.Status;
+            line.MappingReason = recommendation.Reason;
         }
 
         var model = new LegacyAccountReconciliationDetailsViewModel
@@ -229,7 +235,6 @@ public class LegacyAccountReconciliationController : Controller
         // پیشنهادها فقط راهنمای بررسی هستند؛ این صفحه هیچ گردش یا حسابی را جابه‌جا نمی‌کند.
         var exact = name.Trim() switch
         {
-            "دریافتنی" => ("10302", "حساب‌های دریافتنی تجاری"),
             "اتومبیل" => ("80202", "هزینه تعمیر و نگهداری"),
             "درآمد فروش" => ("60101", "فروش کالا"),
             "خرید کالا" => ("80201", "خرید کالا"),
@@ -257,6 +262,9 @@ public class LegacyAccountReconciliationController : Controller
         if (name.Trim() == "دریافتنی")
             return (null, null, "ترکیبی؛ تفکیک مطالبات لازم است", "بخش عمده گردش به فاکتورها و دریافت‌وپرداخت مربوط است، اما وام پرداختی و اسناد دستی هم وجود دارد. فقط سطرهای مطالبات تجاری به 10302 و وام‌های پرداختی به سایر حساب‌های دریافتنی منتقل شوند.");
 
+        if (name.Trim() == "پرداختنی")
+            return (null, null, "حساب ترکیبی؛ تفکیک سطرها لازم است", "فاکتورهای خرید به 3010301، چک‌های پرداختنی به 30101، تسهیلات بانکی شخصی به 30203 و قرض‌های غیربانکی به 30201 مربوط‌اند. پرداخت فروشندگان باید با تخصیص فاکتور تطبیق داده شود و هزینه‌ها تا تعیین ماهیت شخصی/شرکتی جابه‌جا نشوند.");
+
         if (name.Trim() == "سود بانکی")
             return (null, null, "ترکیبی؛ تفکیک هزینه مالی لازم است", "اقساط تسهیلات به تفکیک اصل و سود بررسی و بخش سود به 80401 منتقل شود؛ کارمزد انتقال و خدمات بانکی به 80402 و جرائم تأییدشده به 80403 برود. این حساب، حساب بانکی نیست.");
 
@@ -273,6 +281,31 @@ public class LegacyAccountReconciliationController : Controller
             return (exact.Item1, exact.Item2, "پیشنهاد مشخص؛ نیازمند تأیید", "نام حساب با یک سرفصل استاندارد متناظر است؛ این پیشنهاد به معنی انتقال خودکار نیست و گردش‌ها و ماهیت شخصی/شرکتی باید تأیید شوند.");
 
         return (null, null, "نیازمند بررسی", "برای تعیین کد استاندارد، شرح گردش‌ها، حساب‌های مقابل و کاربرد حساب باید بررسی شود.");
+    }
+
+    private static (string? Code, string? Name, string Status, string Reason) GetLineMappingSuggestion(
+        string accountName, string? referenceType)
+    {
+        if (accountName != "پرداختنی")
+            return (null, null, "نیازمند بررسی", "برای این حساب هنوز پیشنهاد سطرمحور تعریف نشده است.");
+
+        return referenceType switch
+        {
+            "Invoice" => ("3010301", "حساب‌های پرداختنی تجاری", "پیشنهاد مشخص؛ تطبیق فاکتور",
+                "این سطر از سند فاکتور است. مقصد پیشنهادی حساب پرداختنی تجاری است؛ نوع فاکتور و طرف حساب باید با خود فاکتور کنترل شود."),
+            "Cheque" => ("30101", "اسناد پرداختنی تجاری", "پیشنهاد مشخص؛ کنترل وضعیت چک",
+                "این سطر به گردش چک مربوط است. قبل از انتقال، وضعیت چک و ارتباط آن با بدهی تجاری بررسی شود."),
+            "BankFinancing" or "BankFinancingPayment" => ("30203", "تسهیلات بانکی شخصی مالک", "پیشنهاد مشخص؛ شخصی",
+                "طبق تصمیم کاربر، تسهیلات بانکی شخصی هستند. در پرداخت قسط، فقط اصل بدهی در این حساب قرار می‌گیرد؛ سود و کارمزد حساب هزینه جداگانه دارند."),
+            "LoanTaken" or "LoanTakenRepayment" => ("30201", "قرض‌ها و وام‌های دریافتی غیربانکی", "پیشنهاد مشروط",
+                "این مرجع مربوط به قرض دریافتی از شخص است؛ هویت وام‌گیرنده و اینکه قرض برای خود کاربر بوده یا شخص دیگری باید کنترل شود."),
+            "Payment" => (null, null, "نیازمند تطبیق با تخصیص فاکتور",
+                "پرداخت فروشنده را نباید فقط بر اساس نام طرف حساب یا مبلغ به فاکتور نسبت داد. تخصیص‌های واقعی پرداخت به فاکتورها باید بررسی شوند."),
+            "ProjectExpense" or "ProjectExpensePayment" => (null, null, "نیازمند تعیین ماهیت شخصی/شرکتی",
+                "هزینه و پرداخت آن باید به هم مرتبط شوند و ماهیت هزینه و مالکیت حساب بانکی پرداخت‌کننده مشخص شود. سطرهای قدیمی با ماهیت تعیین‌نشده خودکار منتقل نمی‌شوند."),
+            _ => (null, null, "نیازمند بررسی",
+                "نوع مرجع برای تعیین حساب مقصد کافی نیست؛ شرح سند و حساب‌های مقابل باید بررسی شوند.")
+        };
     }
 
     private static string GetReferenceTypeName(string? referenceType) => referenceType switch
