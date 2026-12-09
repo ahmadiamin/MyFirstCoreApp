@@ -7,6 +7,7 @@
 CREATE OR ALTER PROCEDURE dbo.usp_Report_Contact
     @TenantId   INT,
     @ContactId  INT,
+    @AccountingScope INT = NULL,
     @FromDate   DATE,
     @ToDate     DATE,
     @OnlyPosted BIT = 1
@@ -22,6 +23,7 @@ BEGIN
     WHERE l.TenantId = @TenantId
       AND t.TenantId = @TenantId
       AND l.ContactId = @ContactId
+      AND (@AccountingScope IS NULL OR l.AccountingScope = @AccountingScope)
       AND l.IsDeleted = 0
       AND t.IsDeleted = 0
       AND (@OnlyPosted = 0 OR t.IsPosted = 1)
@@ -50,6 +52,7 @@ BEGIN
     WHERE l.TenantId = @TenantId
       AND t.TenantId = @TenantId
       AND l.ContactId = @ContactId
+      AND (@AccountingScope IS NULL OR l.AccountingScope = @AccountingScope)
       AND l.IsDeleted = 0
       AND t.IsDeleted = 0
       AND (@OnlyPosted = 0 OR t.IsPosted = 1)
