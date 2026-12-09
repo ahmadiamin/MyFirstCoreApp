@@ -30,8 +30,8 @@
     </div>
     <div class="card-body">
         <p>
-            این الگو شامل گروه‌ها، حساب‌های کل و نمونه‌های معین درج‌شده در فایل مبناست.
-            قبل از ثبت، کدها و مشخصات حساب‌ها بررسی می‌شوند؛ حساب‌های موجود حذف یا بازنویسی نخواهند شد.
+            این الگو شامل گروه‌ها، حساب‌های کل و حساب‌های معین تکمیلی است.
+            قبل از ثبت، کدها و مشخصات حساب‌ها بررسی می‌شوند؛ حساب‌های دارای گردش یا ساختار متعارض به‌صورت خودکار تغییر نمی‌کنند.
         </p>
 
         <div class="row text-center mb-3">
@@ -53,7 +53,13 @@
                     <strong class="text-success">@Model.ExistingCount.ToString("N0")</strong>
                 </div>
             </div>
-            <div class="col-6 col-md-3 mb-2">
+            <div class="col-6 col-md-4 col-xl-2 mb-2">
+                <div class="border rounded p-2">
+                    <div class="text-muted">اصلاح ساختار والد</div>
+                    <strong class="text-warning">@Model.UpdateCount.ToString("N0")</strong>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2 mb-2">
                 <div class="border rounded p-2">
                     <div class="text-muted">تعارض</div>
                     <strong class="@(Model.ConflictCount > 0 ? "text-danger" : "text-muted")">@Model.ConflictCount.ToString("N0")</strong>
@@ -115,6 +121,10 @@
                                 else if (row.IsConflict)
                                 {
                                     <span class="badge badge-danger">@row.Status</span>
+                                }
+                                else if (row.Status == "اصلاح ساختار")
+                                {
+                                    <span class="badge badge-warning">اصلاح ساختار</span>
                                 }
                                 else
                                 {
