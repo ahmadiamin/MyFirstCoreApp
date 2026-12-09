@@ -346,7 +346,7 @@ public class LegacyAccountReconciliationController : Controller
                     line.SourceDetail = $"فاکتور {GetInvoiceTypeName(invoice.InvoiceType)} شماره {invoice.Number:N0} | فروشنده/طرف حساب: {invoice.ContactName ?? "بدون طرف حساب"} | مبلغ: {invoice.TotalAmount:N0}" +
                         (string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber) ? string.Empty : $" | شماره فاکتور فروشنده: {invoice.SupplierInvoiceNumber}");
 
-                    if (account.Name == "پرداختنی" && invoice.InvoiceType is "Purchase" or "PurchaseReturn")
+                    if (account.Name == "پرداختنی" && (invoice.InvoiceType is "Purchase" or "PurchaseReturn"))
                     {
                         line.SuggestedTargetCode = "3010301";
                         line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
