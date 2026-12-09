@@ -18,6 +18,9 @@ public class Payment : TenantEntity
     /// <summary>نوع (دریافت/پرداخت)</summary>
     public PaymentType PaymentType { get; set; }
 
+    /// <summary>نوع فعالیتی که این دریافت یا پرداخت به آن تعلق دارد.</summary>
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
+
     /// <summary>وضعیت</summary>
     public PaymentStatus Status { get; set; } = PaymentStatus.Draft;
 
