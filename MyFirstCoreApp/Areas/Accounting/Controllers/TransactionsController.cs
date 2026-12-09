@@ -418,7 +418,7 @@ public class TransactionsController : Controller
                     && x.AuxiliaryDimension.IsActive)
                 .Select(x => new { x.Id, DimensionId = x.AuxiliaryDimensionId })
                 .ToListAsync())
-                .Select(x => (x.Id, x.DimensionId))
+                .Select(x => (Id: x.Id, DimensionId: x.DimensionId))
                 .ToList();
 
         if (selectedValues.Count != distinctSelectedValueIds.Count)
