@@ -170,3 +170,50 @@
     </div>
 
 </div>
+
+<script>
+    (function () {
+        const postingDefaults = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LevelPostingDefaults));
+        const parentLevels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ParentLevelMap));
+        const levelSelect = document.getElementById('LevelNumber');
+        const parentSelect = document.getElementById('ParentId');
+        const postingCheckbox = document.getElementById('IsPostingAllowed');
+
+        if (!levelSelect || !parentSelect || !postingCheckbox) return;
+
+        function refreshLevelOptions(updatePostingDefault) {
+            const level = parseInt(levelSelect.value || '0', 10);
+            const requiredParentLevel = level - 1;
+
+            Array.from(parentSelect.options).forEach(function (option) {
+                if (!option.value) {
+                    option.hidden = false;
+                    option.disabled = false;
+                    return;
+                }
+
+                const parentLevel = parentLevels[option.value];
+                const allowed = level > 1 && Number(parentLevel) === requiredParentLevel;
+                option.hidden = !allowed;
+                option.disabled = !allowed;
+            });
+
+            const selected = parentSelect.options[parentSelect.selectedIndex];
+            if (selected && selected.value && selected.disabled) {
+                parentSelect.value = '';
+            }
+
+            if (updatePostingDefault && Object.prototype.hasOwnProperty.call(postingDefaults, level)) {
+                postingCheckbox.checked = postingDefaults[level];
+            }
+
+            if (window.jQuery) $(parentSelect).trigger('change');
+        }
+
+        levelSelect.addEventListener('change', function () {
+            refreshLevelOptions(true);
+        });
+
+        refreshLevelOptions(false);
+    })();
+</script>
