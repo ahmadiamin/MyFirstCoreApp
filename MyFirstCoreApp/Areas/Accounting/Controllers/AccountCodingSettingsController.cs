@@ -65,6 +65,9 @@ public class AccountCodingSettingsController : Controller
         if (model.Levels.Count is < 2 or > 10)
             ModelState.AddModelError(nameof(model.Levels), "تعداد سطوح کدینگ باید بین ۲ تا ۱۰ سطح باشد.");
 
+        if (!model.AutoGenerateCodes && !model.AllowManualCodeEdit)
+            ModelState.AddModelError(nameof(model.AllowManualCodeEdit), "حداقل یکی از روش‌های تولید خودکار یا ورود دستی کد باید فعال باشد.");
+
         var orderedLevels = model.Levels.OrderBy(x => x.LevelNumber).ToList();
         if (orderedLevels.Select(x => x.LevelNumber).Distinct().Count() != orderedLevels.Count ||
             orderedLevels.Where((x, index) => x.LevelNumber != index + 1).Any())
