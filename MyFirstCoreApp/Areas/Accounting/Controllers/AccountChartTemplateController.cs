@@ -65,7 +65,7 @@ public class AccountChartTemplateController : Controller
             foreach (var group in groupNodes)
             {
                 var categoryCode = AccountChartTemplate.CategoryCodePrefix + group.Code;
-                var category = categories.SingleOrDefault(x => x.Code == categoryCode);
+                var category = categories.FirstOrDefault(x => x.Code == categoryCode);
 
                 if (category == null)
                 {
@@ -184,15 +184,18 @@ public class AccountChartTemplateController : Controller
         foreach (var group in nodes.Where(x => x.LevelNumber == 1))
         {
             var categoryCode = AccountChartTemplate.CategoryCodePrefix + group.Code;
-            var category = categories.SingleOrDefault(x => x.Code == categoryCode);
-            if (category != null &&
-                (category.Name != group.Name || category.DefaultAccountType != AccountType.General))
+            var categoryMatches = categories.Where(x => x.Code == categoryCode).ToList();
+            if (categoryMatches.Count > 1)
+            {
+                model.Conflicts.Add($"برای کد دسته‌بندی رزروشده «{categoryCode}» بیش از یک رکورد وجود دارد.");
+            }
+            else if (categoryMatches.Count == 1 &&
+                (categoryMatches[0].Name != group.Name || categoryMatches[0].DefaultAccountType != AccountType.General))
             {
                 model.Conflicts.Add($"کد دسته‌بندی رزروشده «{categoryCode}» قبلاً با مشخصات دیگری استفاده شده است.");
             }
         }
 
-        var matchedCodes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var node in nodes.OrderBy(x => x.LevelNumber).ThenBy(x => x.Code, StringComparer.Ordinal))
         {
             var status = "جدید";
@@ -224,7 +227,6 @@ public class AccountChartTemplateController : Controller
                     else
                     {
                         status = "موجود";
-                        matchedCodes.Add(node.Code);
                         model.ExistingCount++;
                     }
                 }
