@@ -5,6 +5,8 @@ namespace MyFirstCoreApp.Areas.Projects.ViewModels;
 
 public sealed class ProjectExpenseFormViewModel
 {
+    [Display(Name = "نوع فعالیت")]
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
     public int? ProjectId { get; set; }
     public int? ContactId { get; set; }
     [Required(ErrorMessage = "حساب هزینه را انتخاب کنید.")]
