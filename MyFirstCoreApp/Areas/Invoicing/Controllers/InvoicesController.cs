@@ -841,14 +841,19 @@ public class InvoicesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = "Invoice.Edit")]
-    public Task<IActionResult> ExtendDueDate(int id, string newDueDate, string? reason)
+    public Task<IActionResult> ExtendDueDate(int id, string? newDueDate, string? reason)
     {
-        if (!PersianDate.TryParse(newDueDate, out var due))
-            return Task.FromResult<IActionResult>(Json(new { success = false, message = InvalidDateMessage }));
+        DateOnly? due = null;
+        if (!string.IsNullOrWhiteSpace(newDueDate))
+        {
+            if (!PersianDate.TryParse(newDueDate, out var parsed))
+                return Task.FromResult<IActionResult>(Json(new { success = false, message = InvalidDateMessage }));
+            due = parsed;
+        }
 
         return RunAjaxAsync(
             tenantId => _invoiceService.ExtendDueDateAsync(id, tenantId, due, reason),
-            "سررسید فاکتور تغییر کرد.");
+            due.HasValue ? "سررسید فاکتور تغییر کرد." : "تاریخ سررسید فاکتور حذف شد.");
     }
 
     // ============================================
