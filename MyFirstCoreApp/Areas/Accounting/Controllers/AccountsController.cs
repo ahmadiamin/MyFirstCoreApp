@@ -189,6 +189,9 @@ public class AccountsController : Controller
         if (entity == null) return NotFound();
 
         var wasInChart = entity.LevelNumber > 0;
+        var originalCode = entity.Code;
+        var originalLevelNumber = entity.LevelNumber;
+        var originalParentId = entity.ParentId;
 
         // اگه IsDefault = true، بقیه‌ی حساب‌های هم‌نوع رو از پیش‌فرض بودن دربیار
         if (model.IsDefault && !entity.IsDefault)
@@ -227,7 +230,7 @@ public class AccountsController : Controller
                 ModelState.AddModelError(nameof(model.LevelNumber), "حسابی که زیرحساب یا گردش سند دارد، نمی‌تواند از ساختار کدینگ خارج شود.");
         }
 
-        await PrepareCodingAsync(entity, model);
+        await PrepareCodingAsync(entity, model, originalCode, originalLevelNumber, originalParentId);
         if (!ModelState.IsValid)
         {
             await PopulateFormOptionsAsync(model, id);
@@ -336,7 +339,12 @@ public class AccountsController : Controller
         }
     }
 
-    private async Task PrepareCodingAsync(Account account, AccountFormViewModel model)
+    private async Task PrepareCodingAsync(
+        Account account,
+        AccountFormViewModel model,
+        string? originalCode = null,
+        int? originalLevelNumber = null,
+        int? originalParentId = null)
     {
         if (model.LevelNumber <= 0)
         {
@@ -368,16 +376,29 @@ public class AccountsController : Controller
             return;
         }
 
-        if (setting.AutoGenerateCodes && (!setting.AllowManualCodeEdit || string.IsNullOrWhiteSpace(model.Code)))
+        if (setting.AutoGenerateCodes)
         {
-            try
+            var hierarchyChanged = account.Id == 0
+                || originalLevelNumber != model.LevelNumber
+                || originalParentId != model.ParentId;
+
+            if (!setting.AllowManualCodeEdit && !hierarchyChanged)
+                model.Code = originalCode;
+
+            var shouldGenerate = string.IsNullOrWhiteSpace(model.Code)
+                || (!setting.AllowManualCodeEdit && hierarchyChanged);
+
+            if (shouldGenerate)
             {
-                model.Code = await _accountCodingService.GenerateNextCodeAsync(model.LevelNumber, model.ParentId);
-            }
-            catch (InvalidOperationException ex)
-            {
-                ModelState.AddModelError(nameof(model.Code), ex.Message);
-                return;
+                try
+                {
+                    model.Code = await _accountCodingService.GenerateNextCodeAsync(model.LevelNumber, model.ParentId);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    ModelState.AddModelError(nameof(model.Code), ex.Message);
+                    return;
+                }
             }
         }
 
