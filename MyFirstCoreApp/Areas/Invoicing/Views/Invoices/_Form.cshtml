@@ -32,8 +32,11 @@
                 <option value="1" selected="@(Model.InvoiceType == (MyFirstCoreApp.Domain.Enums.InvoiceType)1)">پیش‌فاکتور</option>
                 <option value="2" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale)">فروش</option>
                 <option value="3" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Purchase)">خرید</option>
-                <option value="4" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn)">برگشت از فروش</option>
-                <option value="5" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn)">برگشت از خرید</option>
+                @if (ViewBag.IsCopyMode != true)
+                {
+                    <option value="4" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn)">برگشت از فروش</option>
+                    <option value="5" selected="@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn)">برگشت از خرید</option>
+                }
             </select>
             <span asp-validation-for="InvoiceType" class="text-danger"></span>
         </div>
