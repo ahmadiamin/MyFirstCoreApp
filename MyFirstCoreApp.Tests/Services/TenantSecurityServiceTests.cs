@@ -213,7 +213,7 @@ public class TenantSecurityServiceTests : IDisposable
 
         var names = groups.SelectMany(g => g.Permissions).Select(p => p.Name).OrderBy(x => x).ToArray();
 
-        Assert.Equal(new[] { InvoiceCreate, InvoiceView, RoleView, UserView, WarehouseView }, names);
+        Assert.Equal(new[] { InvoiceCreate, InvoiceView, PaymentEdit, RoleView, UserView, WarehouseView }, names);
         Assert.Contains(groups, g => g.GroupName == "فاکتور" && g.Permissions.Count == 2);
     }
 
