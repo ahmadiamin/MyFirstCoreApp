@@ -143,7 +143,7 @@
                 ماهیت حساب‌ها در الگو تعریف شده و حساب‌های دارای زیرحساب، محل ثبت مستقیم نخواهند بود.
             </small>
             <form asp-area="Accounting" asp-controller="AccountChartTemplate" asp-action="Import" method="post"
-                  onsubmit="return confirm('الگوی کدینگ برای شرکت فعال بارگذاری شود؟ حساب‌های موجود بدون تغییر باقی می‌مانند.');">
+                  onsubmit="return confirm('الگوی کدینگ برای شرکت فعال بارگذاری شود؟ فقط حساب‌های جدید ایجاد و مجوز ثبت حساب‌های والدِ بدون گردش اصلاح می‌شود؛ حساب‌های دارای گردش تغییر نمی‌کنند.');">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-primary" disabled="@(!Model.CanImport)">
                     <i class="fa fa-cloud-download-alt"></i> بارگذاری الگو برای این شرکت
