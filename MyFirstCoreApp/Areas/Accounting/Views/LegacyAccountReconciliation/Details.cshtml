@@ -26,7 +26,7 @@
     </div>
     <div class="card-body">
         <div class="alert alert-info">
-            این صفحه فقط سطرهای اسناد مرتبط با حساب را به همراه حساب‌های طرف مقابل نشان می‌دهد؛ هیچ اطلاعاتی تغییر نمی‌کند.
+            این صفحه فقط سطرهای اسناد مرتبط با حساب را به همراه حساب‌های طرف مقابل و شناسه مرجع نشان می‌دهد؛ هیچ اطلاعاتی تغییر نمی‌کند. برای حساب‌های ترکیبی، نوع مرجع و محدوده شخصی/شرکتی مبنای بررسی سطر به سطر است.
         </div>
         <div class="legacy-detail-summary">
             <div class="legacy-detail-box">نام حساب<strong class="d-block mt-1">@Model.AccountName</strong></div>
@@ -48,11 +48,12 @@
                         <div>
                             <strong>سند شماره @line.TransactionNumber.ToString("N0")</strong>
                             <span class="legacy-muted"> | تاریخ: @line.TransactionDate.ToString("yyyy/MM/dd")</span>
+                            <span class="legacy-muted"> | سطر: @line.LineNumber (شناسه: @line.TransactionLineId)</span>
                             <span class="badge @(line.IsPosted ? "badge-success" : "badge-warning")">
                                 @(line.IsPosted ? "قطعی" : "پیش‌نویس")
                             </span>
                         </div>
-                        <div class="legacy-muted">مرجع: @(string.IsNullOrWhiteSpace(line.ReferenceType) ? "سند دستی / بدون مرجع" : line.ReferenceType)</div>
+                        <div class="legacy-muted">مرجع: @(string.IsNullOrWhiteSpace(line.ReferenceType) ? "سند دستی / بدون مرجع" : line.ReferenceType)@(line.ReferenceId.HasValue ? $" | شناسه مرجع: {line.ReferenceId}" : "") | نوع سند: @line.TransactionType | ماهیت: @line.AccountingScopeName</div>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(line.TransactionDescription))
                     {
