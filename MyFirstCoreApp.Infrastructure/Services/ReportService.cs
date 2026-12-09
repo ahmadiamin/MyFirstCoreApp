@@ -47,6 +47,7 @@ public class ReportService : IReportService
         var parameters = new DynamicParameters();
         parameters.Add("TenantId", tenantId, DbType.Int32);
         parameters.Add("AccountId", query.AccountId, DbType.Int32);
+        parameters.Add("AccountingScope", query.Scope.HasValue ? (int?)query.Scope.Value : null, DbType.Int32);
         AddDate(parameters, "FromDate", query.From);
         AddDate(parameters, "ToDate", query.To);
         AddDate(parameters, "OpeningFromDate", openingFrom);
@@ -105,6 +106,7 @@ public class ReportService : IReportService
         parameters.Add("TenantId", tenantId, DbType.Int32);
         parameters.Add("AccountId", query.AccountId, DbType.Int32);
         parameters.Add("ContactId", query.ContactId is > 0 ? (int?)query.ContactId : null, DbType.Int32);
+        parameters.Add("AccountingScope", query.Scope.HasValue ? (int?)query.Scope.Value : null, DbType.Int32);
         AddDate(parameters, "FromDate", query.From);
         AddDate(parameters, "ToDate", query.To);
         AddDate(parameters, "OpeningFromDate", openingFrom);
@@ -210,6 +212,7 @@ public class ReportService : IReportService
         var parameters = new DynamicParameters();
         parameters.Add("TenantId", tenantId, DbType.Int32);
         parameters.Add("ContactId", query.ContactId, DbType.Int32);
+        parameters.Add("AccountingScope", query.Scope.HasValue ? (int?)query.Scope.Value : null, DbType.Int32);
         AddDate(parameters, "FromDate", query.From);
         AddDate(parameters, "ToDate", query.To);
         parameters.Add("OnlyPosted", query.OnlyPosted, DbType.Boolean);
