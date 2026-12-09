@@ -26,7 +26,7 @@ public class PaymentFormViewModel
     [Display(Name = "طرف حساب")]
     public int? ContactId { get; set; }
 
-    [Display(Name = "حساب بانکی")]
+    [Display(Name = "حساب بانکی یا صندوق")]
     public int? BankAccountId { get; set; }
     [Display(Name = "چک")]
     public int? ChequeId { get; set; }
