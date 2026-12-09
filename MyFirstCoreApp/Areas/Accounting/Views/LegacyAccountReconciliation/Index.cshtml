@@ -1,0 +1,100 @@
+@model MyFirstCoreApp.Areas.Accounting.ViewModels.LegacyAccountReconciliation.LegacyAccountReconciliationViewModel
+@{
+    ViewData["Title"] = "بررسی حساب‌های قدیمی";
+}
+
+<style>
+    .legacy-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; margin-bottom: 16px; }
+    .legacy-summary-item { border: 1px solid var(--border-color, #dee2e6); border-radius: 6px; padding: 12px; }
+    .legacy-summary-item .value { display:block; font-size: 19px; font-weight: 700; margin-top: 4px; }
+    .legacy-account { border: 1px solid var(--border-color, #dee2e6); border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+    .legacy-account summary { cursor: pointer; font-weight: 600; }
+    .legacy-account .muted { color: #6c757d; font-size: 12px; }
+    .legacy-account .amount { direction: ltr; text-align: left; white-space: nowrap; }
+    .legacy-account table { width:100%; margin-top:10px; }
+    .legacy-account th,.legacy-account td { padding:7px; border-bottom:1px solid var(--border-color,#dee2e6); }
+    @@media(max-width:767.98px) { .legacy-account { padding:9px; } .legacy-account table { font-size:12px; } }
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-search"></i> بررسی حساب‌های قدیمی</h3>
+        <div class="card-tools">
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-arrow-right"></i> بازگشت به حساب‌ها
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            این صفحه فقط گزارش‌گیری می‌کند. هیچ حساب، سند، گردش یا مانده‌ای در این مرحله تغییر نمی‌کند.
+            حساب‌های سطح صفر به‌عنوان حساب‌های قدیمیِ خارج از کدینگ جدید نمایش داده شده‌اند.
+        </div>
+
+        <div class="legacy-summary">
+            <div class="legacy-summary-item">تعداد حساب‌های قدیمی<span class="value">@Model.TotalAccounts.ToString("N0")</span></div>
+            <div class="legacy-summary-item">حساب دارای گردش<span class="value">@Model.AccountsWithActivity.ToString("N0")</span></div>
+            <div class="legacy-summary-item">تعداد سطرهای سند<span class="value">@Model.TotalLines.ToString("N0")</span></div>
+            <div class="legacy-summary-item">جمع بدهکار اسناد قطعی<span class="value">@Model.PostedDebit.ToString("N0")</span></div>
+            <div class="legacy-summary-item">جمع بستانکار اسناد قطعی<span class="value">@Model.PostedCredit.ToString("N0")</span></div>
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="alert alert-success">حساب قدیمیِ سطح صفر برای این شرکت پیدا نشد.</div>
+        }
+        else
+        {
+            <div class="mb-3 text-muted">برای مشاهده تفکیک گردش هر حساب بر اساس نوع مرجع و وضعیت سند، ردیف آن را باز کنید.</div>
+            @foreach (var row in Model.Rows)
+            {
+                <details class="legacy-account">
+                    <summary>
+                        <span>@row.Name</span>
+                        <span class="muted"> | کد: @(string.IsNullOrWhiteSpace(row.Code) ? "بدون کد" : row.Code)</span>
+                        <span class="muted"> | سطر سند: @row.TotalLineCount.ToString("N0")</span>
+                        <span class="muted"> | مانده قطعی: @row.NetBalance.ToString("N0")</span>
+                    </summary>
+                    <div class="row mt-2">
+                        <div class="col-md-3"><span class="muted">نوع حساب:</span> @row.AccountTypeName</div>
+                        <div class="col-md-3"><span class="muted">سطر قطعی:</span> @row.PostedLineCount.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">سطر پیش‌نویس:</span> @row.DraftLineCount.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">مانده بدهکار منهای بستانکار:</span> @row.NetBalance.ToString("N0")</div>
+                    </div>
+                    @if (row.Movements.Count == 0)
+                    {
+                        <div class="text-muted mt-2">این حساب گردش ثبت‌شده‌ای ندارد.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>نوع مرجع</th>
+                                        <th>وضعیت سند</th>
+                                        <th>تعداد سطر</th>
+                                        <th class="text-left">بدهکار</th>
+                                        <th class="text-left">بستانکار</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var movement in row.Movements)
+                                    {
+                                        <tr>
+                                            <td>@movement.ReferenceTypeName</td>
+                                            <td>@(movement.IsPosted ? "قطعی" : "پیش‌نویس")</td>
+                                            <td>@movement.LineCount.ToString("N0")</td>
+                                            <td class="amount">@movement.Debit.ToString("N0")</td>
+                                            <td class="amount">@movement.Credit.ToString("N0")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </details>
+            }
+        }
+    </div>
+</div>
