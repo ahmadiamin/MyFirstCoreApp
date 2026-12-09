@@ -1,0 +1,114 @@
+@model MyFirstCoreApp.Areas.Accounting.ViewModels.LegacyAccountReconciliation.LegacyAccountReconciliationDetailsViewModel
+@{
+    ViewData["Title"] = "جزئیات گردش حساب قدیمی";
+}
+
+<style>
+    .legacy-detail-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+    .legacy-detail-box { border:1px solid var(--border-color,#dee2e6); border-radius:6px; padding:10px; }
+    .legacy-document { border:1px solid var(--border-color,#dee2e6); border-radius:7px; padding:12px; margin-bottom:12px; }
+    .legacy-document-header { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; justify-content:space-between; }
+    .legacy-document table { width:100%; margin-top:10px; }
+    .legacy-document th,.legacy-document td { padding:7px; border-bottom:1px solid var(--border-color,#dee2e6); }
+    .legacy-number { direction:ltr; text-align:left; white-space:nowrap; }
+    .legacy-muted { color:#6c757d; font-size:12px; }
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-file-invoice"></i> جزئیات گردش حساب: @Model.AccountName</h3>
+        <div class="card-tools">
+            <a asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="Index"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-arrow-right"></i> بازگشت به گزارش
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            این صفحه فقط سطرهای اسناد مرتبط با حساب را به همراه حساب‌های طرف مقابل نشان می‌دهد؛ هیچ اطلاعاتی تغییر نمی‌کند.
+        </div>
+        <div class="legacy-detail-summary">
+            <div class="legacy-detail-box">نام حساب<strong class="d-block mt-1">@Model.AccountName</strong></div>
+            <div class="legacy-detail-box">کد قدیمی<strong class="d-block mt-1">@(Model.AccountCode ?? "بدون کد")</strong></div>
+            <div class="legacy-detail-box">نوع حساب<strong class="d-block mt-1">@Model.AccountTypeName</strong></div>
+            <div class="legacy-detail-box">تعداد سطر سند<strong class="d-block mt-1">@Model.Lines.Count.ToString("N0")</strong></div>
+        </div>
+
+        @if (Model.Lines.Count == 0)
+        {
+            <div class="alert alert-secondary">برای این حساب سطری از سند پیدا نشد.</div>
+        }
+        else
+        {
+            @foreach (var line in Model.Lines)
+            {
+                <section class="legacy-document">
+                    <div class="legacy-document-header">
+                        <div>
+                            <strong>سند شماره @line.TransactionNumber.ToString("N0")</strong>
+                            <span class="legacy-muted"> | تاریخ: @line.TransactionDate.ToString("yyyy/MM/dd")</span>
+                            <span class="badge @(line.IsPosted ? "badge-success" : "badge-warning")">
+                                @(line.IsPosted ? "قطعی" : "پیش‌نویس")
+                            </span>
+                        </div>
+                        <div class="legacy-muted">مرجع: @(string.IsNullOrWhiteSpace(line.ReferenceType) ? "سند دستی / بدون مرجع" : line.ReferenceType)</div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(line.TransactionDescription))
+                    {
+                        <div class="legacy-muted mt-2">شرح سند: @line.TransactionDescription</div>
+                    }
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>نوع سطر</th>
+                                    <th>حساب / طرف حساب</th>
+                                    <th class="text-left">بدهکار</th>
+                                    <th class="text-left">بستانکار</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>حساب مورد بررسی</strong></td>
+                                    <td>
+                                        @Model.AccountName
+                                        @if (!string.IsNullOrWhiteSpace(line.ContactName))
+                                        {
+                                            <div class="legacy-muted">طرف حساب: @line.ContactName</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(line.Description))
+                                        {
+                                            <div class="legacy-muted">@line.Description</div>
+                                        }
+                                    </td>
+                                    <td class="legacy-number">@line.Debit.ToString("N0")</td>
+                                    <td class="legacy-number">@line.Credit.ToString("N0")</td>
+                                </tr>
+                                @foreach (var other in line.Counterparts)
+                                {
+                                    <tr>
+                                        <td>حساب مقابل</td>
+                                        <td>
+                                            @other.AccountName
+                                            @if (!string.IsNullOrWhiteSpace(other.AccountCode))
+                                            {
+                                                <span class="legacy-muted">(@other.AccountCode)</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(other.ContactName))
+                                            {
+                                                <div class="legacy-muted">طرف حساب: @other.ContactName</div>
+                                            }
+                                        </td>
+                                        <td class="legacy-number">@other.Debit.ToString("N0")</td>
+                                        <td class="legacy-number">@other.Credit.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+    </div>
+</div>
