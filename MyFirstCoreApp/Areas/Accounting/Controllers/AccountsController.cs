@@ -188,6 +188,8 @@ public class AccountsController : Controller
 
         if (entity == null) return NotFound();
 
+        var wasInChart = entity.LevelNumber > 0;
+
         // اگه IsDefault = true، بقیه‌ی حساب‌های هم‌نوع رو از پیش‌فرض بودن دربیار
         if (model.IsDefault && !entity.IsDefault)
         {
@@ -217,7 +219,7 @@ public class AccountsController : Controller
         entity.IsPostingAllowed = model.IsPostingAllowed;
         entity.UpdatedAt = DateTime.UtcNow;
 
-        if (entity.LevelNumber == 0 && model.LevelNumber == 0)
+        if (wasInChart && model.LevelNumber == 0)
         {
             var hasChildren = await _context.Accounts.AnyAsync(x => x.ParentId == id && x.Id != id);
             var hasLines = await _context.TransactionLines.AnyAsync(x => x.AccountId == id);
