@@ -624,6 +624,7 @@ public class ChequeService : IChequeService
 
         var instrumentLine = new TransactionLine
         {
+            AccountingScope = cheque.AccountingScope,
             AccountId = accounts.Instrument.Id,
             Debit = instrumentIsDebit ? cheque.Amount : 0,
             Credit = instrumentIsDebit ? 0 : cheque.Amount,
@@ -632,6 +633,7 @@ public class ChequeService : IChequeService
 
         var partyLine = new TransactionLine
         {
+            AccountingScope = cheque.AccountingScope,
             AccountId = accounts.Party.Id,
             ContactId = cheque.ContactId,
             Debit = instrumentIsDebit ? 0 : cheque.Amount,
@@ -656,24 +658,102 @@ public class ChequeService : IChequeService
         if (!string.IsNullOrEmpty(cheque.BankName))
             description += $" - بانک {cheque.BankName}";
 
-        // دریافتنی: بانک (بدهکار) / چک (بستانکار) — پرداختنی: چک (بدهکار) / بانک (بستانکار)
-        var bankLine = new TransactionLine
-        {
-            AccountId = accounts.Bank.Id,
-            Debit = received ? cheque.Amount : 0,
-            Credit = received ? 0 : cheque.Amount,
-            Description = title
-        };
+        // اگر چک به حسابی با مالکیت متفاوت از ماهیت چک وصول شود، تسویه از جاری مالک عبور می‌کند.
+        var bankScope = cheque.BankAccountId.HasValue
+            ? accounts.Bank.BankOwnershipScope
+            : cheque.AccountingScope;
+        if (bankScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی چک را مشخص کنید.");
 
-        var instrumentLine = new TransactionLine
+        var lines = new List<TransactionLine>();
+        if (bankScope == cheque.AccountingScope)
         {
-            AccountId = accounts.Instrument.Id,
-            Debit = received ? 0 : cheque.Amount,
-            Credit = received ? cheque.Amount : 0,
-            Description = title
-        };
+            lines.Add(new TransactionLine
+            {
+                AccountId = accounts.Bank.Id,
+                AccountingScope = cheque.AccountingScope,
+                Debit = received ? cheque.Amount : 0,
+                Credit = received ? 0 : cheque.Amount,
+                Description = title
+            });
+            lines.Add(new TransactionLine
+            {
+                AccountId = accounts.Instrument.Id,
+                AccountingScope = cheque.AccountingScope,
+                Debit = received ? 0 : cheque.Amount,
+                Credit = received ? cheque.Amount : 0,
+                Description = title
+            });
+        }
+        else
+        {
+            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(
+                cheque.TenantId, "جاری مالک", AccountType.Payable);
+            if (received)
+            {
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = cheque.AccountingScope,
+                    Debit = cheque.Amount,
+                    Description = "طلب شرکت بابت وصول چک در حساب شخصی"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accounts.Instrument.Id,
+                    AccountingScope = cheque.AccountingScope,
+                    Credit = cheque.Amount,
+                    Description = title
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accounts.Bank.Id,
+                    AccountingScope = bankScope,
+                    Debit = cheque.Amount,
+                    Description = title
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = bankScope,
+                    Credit = cheque.Amount,
+                    Description = "بدهی مالک بابت واریز چک شرکتی به حساب شخصی"
+                });
+            }
+            else
+            {
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accounts.Instrument.Id,
+                    AccountingScope = cheque.AccountingScope,
+                    Debit = cheque.Amount,
+                    Description = title
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = cheque.AccountingScope,
+                    Credit = cheque.Amount,
+                    Description = "بدهی شرکت به مالک بابت پرداخت چک از حساب شخصی"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = bankScope,
+                    Debit = cheque.Amount,
+                    Description = "طلب مالک بابت پرداخت چک از حساب شخصی"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accounts.Bank.Id,
+                    AccountingScope = bankScope,
+                    Credit = cheque.Amount,
+                    Description = title
+                });
+            }
+        }
 
-        return NewDocument(cheque, date, description, new List<TransactionLine> { bankLine, instrumentLine });
+        return NewDocument(cheque, date, description, lines);
     }
 
     private static Transaction NewDocument(Cheque cheque, DateOnly date, string description, List<TransactionLine> lines)
@@ -755,6 +835,9 @@ public class ChequeService : IChequeService
         if (!Enum.IsDefined(request.Direction))
             throw new InvalidOperationException("جهت چک نامعتبر است.");
 
+        if (request.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("نوع فعالیت چک باید شخصی یا شرکتی باشد.");
+
         if (request.Amount <= 0)
             throw new InvalidOperationException("مبلغ چک باید بیشتر از صفر باشد.");
 
@@ -833,6 +916,7 @@ public class ChequeService : IChequeService
     {
         cheque.ChequeNumber = request.ChequeNumber.Trim();
         cheque.Direction = request.Direction;
+        cheque.AccountingScope = request.AccountingScope;
         cheque.Amount = request.Amount;
         cheque.IssueDate = request.IssueDate;
         cheque.DueDate = request.DueDate;
