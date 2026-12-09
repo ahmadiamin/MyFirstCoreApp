@@ -296,7 +296,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
                     b.HasKey("Id");
                     b.HasIndex("AccountCodingSettingId");
-                    b.HasIndex("TenantId", "LevelNumber").IsUnique();
+                    b.HasIndex("TenantId", "LevelNumber").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.ToTable("AccountCodingLevels", (string)null);
                 });
 
@@ -318,7 +318,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
                     b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
                     b.HasKey("Id");
-                    b.HasIndex("TenantId", "Code").IsUnique();
+                    b.HasIndex("TenantId", "Code").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.ToTable("AuxiliaryDimensions", (string)null);
                 });
 
@@ -343,7 +343,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.HasKey("Id");
                     b.HasIndex("AuxiliaryDimensionId");
                     b.HasIndex("TenantId");
-                    b.HasIndex("TenantId", "AuxiliaryDimensionId", "Code").IsUnique();
+                    b.HasIndex("TenantId", "AuxiliaryDimensionId", "Code").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.ToTable("AuxiliaryDimensionValues", (string)null);
                 });
 
