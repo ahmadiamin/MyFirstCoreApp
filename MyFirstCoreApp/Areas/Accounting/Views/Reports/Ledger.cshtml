@@ -101,14 +101,14 @@
              ========================================== -->
         <form asp-action="Ledger" method="get">
             <div class="row">
-                <div class="col-md-4 col-12 mb-2">
+                <div class="col-md-3 col-12 mb-2">
                     <label asp-for="AccountId">حساب</label>
                     <select asp-for="AccountId" class="form-control select2"
                             asp-items="Model.AccountOptions">
                         <option value="">-- انتخاب حساب --</option>
                     </select>
                 </div>
-                <div class="col-md-3 col-6 mb-2">
+                <div class="col-md-2 col-6 mb-2">
                     <label asp-for="FromDate">از تاریخ</label>
                     <input asp-for="FromDate" type="text" class="form-control datepicker"
                            autocomplete="off" dir="ltr" />
@@ -117,6 +117,15 @@
                     <label asp-for="ToDate">تا تاریخ</label>
                     <input asp-for="ToDate" type="text" class="form-control datepicker"
                            autocomplete="off" dir="ltr" />
+                </div>
+                <div class="col-md-3 col-12 mb-2">
+                    <label asp-for="Scope">دامنه گزارش</label>
+                    <select asp-for="Scope" class="form-control">
+                        <option value="">تجمیعی (شخصی + شرکتی + نامشخص)</option>
+                        <option value="1">شخصی</option>
+                        <option value="2">شرکتی</option>
+                        <option value="0">فقط نامشخص / سوابق قدیمی</option>
+                    </select>
                 </div>
                 <div class="col-md-2 col-12 mb-2 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary btn-block">
