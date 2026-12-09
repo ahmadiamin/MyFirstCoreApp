@@ -102,6 +102,28 @@ public static class AccountChartTemplate
         new("30102", "معلق خرید", 3, "301", AccountNature.Credit),
         new("30103", "حساب‌های پرداختنی تجاری", 3, "301", AccountNature.Credit),
 
+        // بدهی‌های غیرتجاری و هزینه‌های ثبت‌شده اما پرداخت‌نشده
+        new("30201", "قرض‌ها و وام‌های دریافتی غیر بانکی", 3, "302", AccountNature.Credit),
+        new("30202", "هزینه‌های پرداختنی و تسویه‌نشده", 3, "302", AccountNature.Credit),
+
+        // تفکیک تسهیلات بانکی بر اساس سررسید
+        new("30701", "تسهیلات بانکی کوتاه‌مدت", 3, "307", AccountNature.Credit),
+        new("40301", "تسهیلات بانکی بلندمدت", 3, "403", AccountNature.Credit),
+
+        // موجودی‌های اصلی قابل ردیابی در انبار
+        new("10501", "موجودی کالای بازرگانی", 3, "105", AccountNature.Debit),
+        new("10502", "موجودی مواد و ملزومات", 3, "105", AccountNature.Debit),
+
+        // درآمد فروش و حساب‌های کاهنده آن
+        new("60101", "فروش کالا", 3, "601", AccountNature.Credit),
+        new("60102", "برگشت از فروش", 3, "601", AccountNature.Debit),
+        new("60103", "تخفیفات فروش", 3, "601", AccountNature.Debit),
+
+        // تفکیک هزینه‌های مالی
+        new("80401", "هزینه سود تسهیلات و وام", 3, "804", AccountNature.Debit),
+        new("80402", "کارمزد خدمات بانکی و انتقال وجه", 3, "804", AccountNature.Debit),
+        new("80403", "جرائم و دیرکرد تسهیلات", 3, "804", AccountNature.Debit),
+
         new("50301", "اندوخته احتیاطی", 3, "503", AccountNature.Credit),
         new("50302", "اندوخته توسعه و تکمیل", 3, "503", AccountNature.Credit),
         new("50303", "اندوخته عمومی", 3, "503", AccountNature.Credit),
