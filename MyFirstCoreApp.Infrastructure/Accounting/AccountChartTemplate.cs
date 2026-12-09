@@ -86,6 +86,13 @@ public static class AccountChartTemplate
 
         // نمونه‌های معین سطح اول
         new("10101", "موجودی نزد بانک‌ها", 3, "101", AccountNature.Debit),
+        new("10102", "موجودی صندوق", 3, "101", AccountNature.Debit),
+        new("1010201", "ریالی", 4, "10102", AccountNature.Debit),
+        new("10301", "اسناد دریافتنی تجاری", 3, "103", AccountNature.Debit),
+        new("506", "حساب جاری مالک", 2, "5", AccountNature.Neutral),
+        new("80201", "خرید کالا", 3, "802", AccountNature.Debit),
+        new("80203", "برگشت از خرید", 3, "802", AccountNature.Credit),
+        new("80204", "تخفیفات خرید", 3, "802", AccountNature.Credit),
 
         new("20101", "زمین", 3, "201", AccountNature.Debit),
         new("20102", "ساختمان", 3, "201", AccountNature.Debit),
