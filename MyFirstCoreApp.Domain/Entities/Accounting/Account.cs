@@ -18,6 +18,15 @@ public class Account : TenantEntity
     /// </summary>
     public string? Code { get; set; }
 
+    /// <summary>شماره سطح حساب در الگوی کدینگ شرکت؛ صفر برای حساب‌های قدیمیِ طبقه‌بندی‌نشده.</summary>
+    public int LevelNumber { get; set; }
+
+    /// <summary>ماهیت حساب در ساختار حسابداری.</summary>
+    public AccountNature Nature { get; set; } = AccountNature.Neutral;
+
+    /// <summary>آیا ثبت مستقیم سند روی این حساب مجاز است؟</summary>
+    public bool IsPostingAllowed { get; set; } = true;
+
     public string? Description { get; set; }
 
     public int AccountCategoryId { get; set; }
