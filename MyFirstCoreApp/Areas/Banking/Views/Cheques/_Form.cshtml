@@ -65,6 +65,19 @@
 <div class="row">
     <div class="col-md-3">
         <div class="form-group">
+            <label asp-for="AccountingScope"></label>
+            <select asp-for="AccountingScope" class="form-control">
+                <option value="0">نامشخص (چک قدیمی)</option>
+                <option value="2">شرکتی</option>
+                <option value="1">شخصی</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="form-group">
             <label asp-for="IssueDate"></label>
             <input asp-for="IssueDate" class="form-control datepicker" autocomplete="off" dir="ltr" />
             <span asp-validation-for="IssueDate" class="text-danger"></span>
