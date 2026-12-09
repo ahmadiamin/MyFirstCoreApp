@@ -76,4 +76,6 @@ public class AccountFormViewModel
     public List<SelectListItem> LevelOptions { get; set; } = new();
     public List<SelectListItem> ParentOptions { get; set; } = new();
     public List<SelectListItem> NatureOptions { get; set; } = new();
+    public Dictionary<int, bool> LevelPostingDefaults { get; set; } = new();
+    public Dictionary<int, int> ParentLevelMap { get; set; } = new();
 }
