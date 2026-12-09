@@ -87,6 +87,7 @@ public class LegacyAccountReconciliationController : Controller
                     movement.ReferenceTypeName = GetReferenceTypeName(movement.ReferenceType);
 
                 var posted = accountMovements.Where(x => x.IsPosted).ToList();
+                var suggestion = GetMappingSuggestion(account.Name, account.AccountType.ToString());
 
                 return new LegacyAccountReconciliationRowViewModel
                 {
@@ -94,6 +95,10 @@ public class LegacyAccountReconciliationController : Controller
                     Code = account.Code,
                     Name = account.Name,
                     AccountTypeName = account.AccountType.ToString(),
+                    SuggestedCode = suggestion.Code,
+                    SuggestedName = suggestion.Name,
+                    SuggestionStatus = suggestion.Status,
+                    SuggestionReason = suggestion.Reason,
                     Movements = accountMovements
                         .OrderBy(x => x.ReferenceTypeName)
                         .ThenByDescending(x => x.IsPosted)
@@ -201,6 +206,39 @@ public class LegacyAccountReconciliationController : Controller
         };
 
         return View(model);
+    }
+
+    private static (string? Code, string? Name, string Status, string Reason) GetMappingSuggestion(string name, string accountType)
+    {
+        // پیشنهادها فقط راهنمای بررسی هستند؛ این صفحه هیچ گردش یا حسابی را جابه‌جا نمی‌کند.
+        var exact = name.Trim() switch
+        {
+            "دریافتنی" => ("10302", "حساب‌های دریافتنی تجاری"),
+            "درآمد فروش" => ("60101", "فروش کالا"),
+            "خرید کالا" => ("80201", "خرید کالا"),
+            "چک‌های دریافتنی" => ("10301", "اسناد دریافتنی تجاری"),
+            "تخفیف فروش" => ("60103", "تخفیفات فروش"),
+            "چک‌های پرداختنی" => ("30101", "اسناد پرداختنی تجاری"),
+            "برگشت از فروش" => ("60102", "برگشت از فروش"),
+            "برگشت از خرید" => ("80203", "برگشت از خرید"),
+            "تخفیف خرید" => ("80204", "تخفیفات خرید"),
+            "تراز افتتاحیه" => ("903", "تراز افتتاحیه"),
+            _ => ((string?)null, (string?)null)
+        };
+
+        if (exact.Item1 != null)
+            return (exact.Item1, exact.Item2, "پیشنهاد مشخص؛ نیازمند تأیید", "نام حساب با یک سرفصل استاندارد متناظر است؛ پیش از هر انتقالی، گردش‌ها و حساب‌های مقابل باید بررسی شوند.");
+
+        if (name.Trim() == "پرداختنی")
+            return (null, null, "ترکیبی؛ عدم نگاشت خودکار", "این حساب گردش فاکتور، چک، تسهیلات و هزینه را با هم دارد؛ باید بر اساس نوع سند و ماهیت شخصی/شرکتی تفکیک شود.");
+
+        if (accountType == "Bank" || name.Contains("بانک", StringComparison.Ordinal))
+            return (null, null, "حساب بانکی؛ بررسی مالکیت", "حساب‌های بانکی شخصی نباید به موجودی بانک شرکت منتقل شوند. مالکیت حساب و تفصیلی بانکی باید حفظ شود.");
+
+        if (name.Trim() == "سود بانکی")
+            return (null, null, "ماهیت نامشخص", "باید ریز گردش مشخص کند مبلغ درآمد سود سپرده است یا هزینه سود تسهیلات و کارمزد بانکی.");
+
+        return (null, null, "نیازمند بررسی", "برای تعیین کد استاندارد، شرح گردش‌ها، حساب‌های مقابل و کاربرد حساب باید بررسی شود.");
     }
 
     private static string GetReferenceTypeName(string? referenceType) => referenceType switch
