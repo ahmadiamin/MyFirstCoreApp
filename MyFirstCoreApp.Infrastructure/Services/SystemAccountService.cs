@@ -14,7 +14,7 @@ public class SystemAccountService : ISystemAccountService
         {
             [("بانک", AccountType.Bank)] = "1010101",
             [("صندوق", AccountType.Cash)] = "1010201",
-            [("دریافتنی", AccountType.Receivable)] = "103",
+            [("دریافتنی", AccountType.Receivable)] = "10302",
             [("پرداختنی", AccountType.Payable)] = "3010301",
             [("جاری مالک", AccountType.Payable)] = "506",
             [("درآمد فروش", AccountType.Income)] = "60101",
