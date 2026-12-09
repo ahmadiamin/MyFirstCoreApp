@@ -51,6 +51,9 @@ public class Account : TenantEntity
     /// <summary>شماره شبا</summary>
     public string? ShebaNumber { get; set; }
 
+    /// <summary>مالکیت حساب بانکی؛ برای تفکیک دارایی شخصی مالک از حساب‌های شرکت.</summary>
+    public AccountingScope BankOwnershipScope { get; set; } = AccountingScope.Unclassified;
+
     // ---- مالی ----
 
     /// <summary>
