@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Common.Interfaces;
+using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Infrastructure.Persistence;
 
@@ -97,7 +98,11 @@ public sealed class AccountCodingService : IAccountCodingService
         if (level.CodeLength is < 1 or > 18)
             return "طول کد سطح باید بین ۱ تا ۱۸ رقم باشد.";
 
-        if (string.IsNullOrWhiteSpace(account.Code) || account.Code.Any(c => !char.IsDigit(c)))
+        account.Code = string.IsNullOrWhiteSpace(account.Code)
+            ? account.Code
+            : PersianDate.NormalizeDigits(account.Code.Trim());
+
+        if (string.IsNullOrWhiteSpace(account.Code) || account.Code.Any(c => c < '0' || c > '9'))
             return "کد حساب باید فقط شامل رقم باشد.";
 
         string prefix = string.Empty;
