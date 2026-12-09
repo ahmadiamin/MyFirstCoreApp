@@ -94,6 +94,7 @@
                     </td>
                     <td>
                         <select name="Lines[@i].AccountingScope" class="form-control">
+                            <option value="0" selected="@(Model.Lines[i].AccountingScope == AccountingScope.Unclassified)">نامشخص (سند قدیمی)</option>
                             <option value="2" selected="@(Model.Lines[i].AccountingScope == AccountingScope.Business)">شرکتی</option>
                             <option value="1" selected="@(Model.Lines[i].AccountingScope == AccountingScope.Personal)">شخصی</option>
                         </select>
