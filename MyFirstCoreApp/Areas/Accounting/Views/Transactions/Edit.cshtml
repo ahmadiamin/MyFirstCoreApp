@@ -141,7 +141,7 @@
                 $('#linesBody tr').each(function (i) {
                     $(this).find('.line-number').text(i + 1);
                     $(this).find('[name]').each(function () {
-                        this.name = this.name.replace(/Lines\\[\\d+\\]/, 'Lines[' + i + ']');
+                        this.name = this.name.replace(/Lines\[\d+\]/, 'Lines[' + i + ']');
                     });
                 });
             }
