@@ -40,7 +40,7 @@ public class TenantAccessServiceTests : IDisposable
         var permissions = await PermissionsAsync("owner", CompanyA);
 
         Assert.Equal(
-            new[] { InvoiceCreate, InvoiceView, RoleView, UserView, WarehouseView }.OrderBy(x => x),
+            new[] { InvoiceCreate, InvoiceView, PaymentEdit, RoleView, UserView, WarehouseView }.OrderBy(x => x),
             permissions.OrderBy(x => x));
 
         Assert.DoesNotContain(PermissionView, permissions);     // سراسری
