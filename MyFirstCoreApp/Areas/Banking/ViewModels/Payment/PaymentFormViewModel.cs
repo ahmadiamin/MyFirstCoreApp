@@ -1,6 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Areas.Banking.ViewModels.Payment;
 
@@ -14,9 +13,6 @@ public class PaymentFormViewModel
     [Required(ErrorMessage = "نوع الزامی است")]
     [Display(Name = "نوع")]
     public PaymentType PaymentType { get; set; } = PaymentType.Received;
-
-    [Display(Name = "نوع فعالیت")]
-    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
 
     [Required(ErrorMessage = "تاریخ الزامی است")]
     [Display(Name = "تاریخ")]
