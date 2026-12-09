@@ -71,6 +71,12 @@
                         }
                         <div class="legacy-muted mt-1">@line.MappingReason</div>
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(line.SourceDetail))
+                    {
+                        <div class="alert alert-info py-2 mb-2">
+                            <strong>اطلاعات رکورد مرجع:</strong> @line.SourceDetail
+                        </div>
+                    }
                     <div class="table-responsive">
                         <table>
                             <thead>
