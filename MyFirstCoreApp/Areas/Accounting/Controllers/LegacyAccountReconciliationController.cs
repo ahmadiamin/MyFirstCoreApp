@@ -445,6 +445,22 @@ public class LegacyAccountReconciliationController : Controller
             }
         }
 
+        // وجود کد مقصد به‌تنهایی به معنی تأیید انتقال نیست.
+        // تا زمانی که ماهیت تاریخی و تطبیق منبع/مقصد تأیید نشده باشد، همه پیشنهادها مشروط می‌مانند.
+        foreach (var line in lines.Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
+        {
+            if (line.AccountingScopeName == "تعیین‌نشده")
+            {
+                line.MappingStatus = "مشروط؛ ماهیت تاریخی تعیین‌نشده";
+                line.MappingReason += " ماهیت این سطر در دیتابیس هنوز تعیین‌نشده است؛ کد مقصد صرفاً پیشنهاد است و انتقال مجاز نیست.";
+            }
+            else
+            {
+                line.MappingStatus = "مشروط؛ نیازمند تأیید تطبیق";
+                line.MappingReason += " پیش از انتقال، تطبیق سند مرجع، حساب مقابل و ماهیت سطر باید تأیید شود.";
+            }
+        }
+
         var suggestedMappings = lines
             .Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode))
             .GroupBy(x => new { Code = x.SuggestedTargetCode!, Name = x.SuggestedTargetName ?? string.Empty })
@@ -470,6 +486,8 @@ public class LegacyAccountReconciliationController : Controller
             AccountName = account.Name,
             AccountTypeName = account.AccountTypeName,
             UnmappedLineCount = lines.Count(x => string.IsNullOrWhiteSpace(x.SuggestedTargetCode)),
+            ConditionalLineCount = lines.Count(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)),
+            ConfirmedLineCount = 0,
             SuggestedMappings = suggestedMappings,
             Lines = lines
         };
