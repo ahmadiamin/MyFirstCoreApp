@@ -405,8 +405,8 @@ public class TransactionsController : Controller
             .Where(l => l.AccountId > 0 && ((l.Debit ?? 0) > 0 || (l.Credit ?? 0) > 0))
             .ToList();
 
-        if (inputLines.Any(line => line.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business)))
-            throw new InvalidOperationException("برای هر سطر سند، نوع فعالیت شخصی یا شرکتی را انتخاب کنید.");
+        if (inputLines.Any(line => !Enum.IsDefined(line.AccountingScope)))
+            throw new InvalidOperationException("نوع فعالیت یکی از سطرهای سند معتبر نیست.");
 
         var selectedValueIds = inputLines
             .SelectMany(l => l.AuxiliaryDimensionValueIds ?? new List<int>())
