@@ -320,6 +320,7 @@ public class PaymentsController : Controller
             Id = model.Id,
             TenantId = tenantId.Value,
             PaymentType = model.PaymentType,
+            AccountingScope = model.AccountingScope,
             Date = date,
             ContactId = model.ContactId,
             BankAccountId = model.BankAccountId,
