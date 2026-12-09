@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Areas.Banking.ViewModels.Payment;
 
