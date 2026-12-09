@@ -81,6 +81,7 @@ public sealed class SqlServerTestDatabase : IDisposable
             {
                 Name = name,
                 AccountType = type,
+                BankOwnershipScope = type is MyFirstCoreApp.Domain.Enums.AccountType.Bank or MyFirstCoreApp.Domain.Enums.AccountType.Cash ? MyFirstCoreApp.Domain.Enums.AccountingScope.Business : MyFirstCoreApp.Domain.Enums.AccountingScope.Unclassified,
                 AccountCategoryId = category.Id,
                 IsActive = true
             };
