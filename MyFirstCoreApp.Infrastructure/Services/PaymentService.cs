@@ -279,6 +279,9 @@ public class PaymentService : IPaymentService
         if (payment.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
             throw new InvalidOperationException("نوع فعالیت پرداخت یا دریافت باید شخصی یا شرکتی باشد.");
 
+        if (payment.Allocations.Any() && payment.AccountingScope != AccountingScope.Business)
+            throw new InvalidOperationException("پرداخت یا دریافت تخصیص‌یافته به فاکتورهای شرکت باید شرکتی باشد.");
+
         if (!Enum.IsDefined(payment.PaymentMethod))
             throw new InvalidOperationException("روش پرداخت معتبر نیست.");
 
