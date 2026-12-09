@@ -43,14 +43,18 @@ public class AccountChartTemplateController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
+        // پیش‌نمایش و اعمال تغییرات در یک تراکنش Serializable انجام می‌شوند
+        // تا بین کنترل گردش حساب و اصلاح ساختار، ثبت هم‌زمانی وارد نشود.
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
         var preview = await BuildPreviewAsync(tenantId.Value);
         if (!preview.CanImport)
         {
+            await transaction.RollbackAsync();
             TempData["Error"] = preview.BlockReason ?? "امکان بارگذاری الگو وجود ندارد.";
             return View("Index", preview);
         }
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
 
         try
         {
