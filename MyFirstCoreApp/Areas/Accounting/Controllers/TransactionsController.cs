@@ -8,6 +8,7 @@ using MyFirstCoreApp.Application.Common.Utilities;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Areas.Accounting.ViewModels.Transaction;
 using MyFirstCoreApp.Domain.Entities.Accounting;
+using MyFirstCoreApp.Domain.Enums;
 using MyFirstCoreApp.Infrastructure.Persistence;
 
 namespace MyFirstCoreApp.Areas.Accounting.Controllers;
@@ -236,6 +237,7 @@ public class TransactionsController : Controller
                 {
                     Id = l.Id,
                     AccountId = l.AccountId,
+                    AccountingScope = l.AccountingScope,
                     ContactId = l.ContactId,
                     Debit = l.Debit,
                     Credit = l.Credit,
@@ -403,6 +405,9 @@ public class TransactionsController : Controller
             .Where(l => l.AccountId > 0 && ((l.Debit ?? 0) > 0 || (l.Credit ?? 0) > 0))
             .ToList();
 
+        if (inputLines.Any(line => line.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business)))
+            throw new InvalidOperationException("برای هر سطر سند، نوع فعالیت شخصی یا شرکتی را انتخاب کنید.");
+
         var selectedValueIds = inputLines
             .SelectMany(l => l.AuxiliaryDimensionValueIds ?? new List<int>())
             .ToList();
@@ -449,6 +454,7 @@ public class TransactionsController : Controller
         {
             TenantId = tenantId,
             AccountId = line.AccountId,
+            AccountingScope = line.AccountingScope,
             ContactId = line.ContactId,
             Debit = line.Debit ?? 0,
             Credit = line.Credit ?? 0,
