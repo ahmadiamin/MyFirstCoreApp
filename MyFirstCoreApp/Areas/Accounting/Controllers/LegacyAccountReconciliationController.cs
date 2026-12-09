@@ -207,6 +207,53 @@ public class LegacyAccountReconciliationController : Controller
             .ToDictionary(x => x.Key, x => x.ToList());
 
         // اطلاعات مرجع واقعی برای تطبیق پرداخت‌ها و هزینه‌ها؛ فقط خواندنی و محدود به شرکت فعال.
+        var invoiceIds = lines
+            .Where(x => x.ReferenceType == "Invoice" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var invoiceSources = invoiceIds.Length == 0
+            ? new List<InvoiceSourceInfo>()
+            : await _context.Invoices
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && invoiceIds.Contains(x.Id))
+                .Select(x => new InvoiceSourceInfo
+                {
+                    Id = x.Id,
+                    Number = x.Number,
+                    SupplierInvoiceNumber = x.SupplierInvoiceNumber,
+                    InvoiceType = x.InvoiceType.ToString(),
+                    ContactName = x.Contact != null ? x.Contact.Name : null,
+                    TotalAmount = x.TotalAmount
+                })
+                .ToListAsync();
+        var invoiceSourceById = invoiceSources.ToDictionary(x => x.Id);
+
+        var chequeIds = lines
+            .Where(x => x.ReferenceType == "Cheque" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var chequeSources = chequeIds.Length == 0
+            ? new List<ChequeSourceInfo>()
+            : await _context.Cheques
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && chequeIds.Contains(x.Id))
+                .Select(x => new ChequeSourceInfo
+                {
+                    Id = x.Id,
+                    ChequeNumber = x.ChequeNumber,
+                    Direction = x.Direction.ToString(),
+                    Amount = x.Amount,
+                    ContactName = x.Contact != null ? x.Contact.Name : null,
+                    InvoiceNumber = x.Invoice != null ? x.Invoice.Number : null,
+                    AccountingScope = x.AccountingScope.ToString()
+                })
+                .ToListAsync();
+        var chequeSourceById = chequeSources.ToDictionary(x => x.Id);
+
         var paymentIds = lines
             .Where(x => x.ReferenceType == "Payment" && x.ReferenceId.HasValue)
             .Select(x => x.ReferenceId!.Value)
@@ -294,7 +341,46 @@ public class LegacyAccountReconciliationController : Controller
 
             if (line.ReferenceId.HasValue)
             {
-                if (line.ReferenceType == "Payment" && paymentSourceById.TryGetValue(line.ReferenceId.Value, out var payment))
+                if (line.ReferenceType == "Invoice" && invoiceSourceById.TryGetValue(line.ReferenceId.Value, out var invoice))
+                {
+                    line.SourceDetail = $"فاکتور {GetInvoiceTypeName(invoice.InvoiceType)} شماره {invoice.Number:N0} | فروشنده/طرف حساب: {invoice.ContactName ?? "بدون طرف حساب"} | مبلغ: {invoice.TotalAmount:N0}" +
+                        (string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber) ? string.Empty : $" | شماره فاکتور فروشنده: {invoice.SupplierInvoiceNumber}");
+
+                    if (account.Name == "پرداختنی" && invoice.InvoiceType is "Purchase" or "PurchaseReturn")
+                    {
+                        line.SuggestedTargetCode = "3010301";
+                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.MappingStatus = "پیشنهاد مشخص؛ فاکتور خرید";
+                        line.MappingReason = "نوع رکورد مرجع، خرید یا برگشت از خرید است؛ مقصد استاندارد این سطر حساب پرداختنی تجاری است.";
+                    }
+                    else if (account.Name == "پرداختنی")
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی نوع فاکتور";
+                        line.MappingReason = "نوع این فاکتور، خرید یا برگشت از خرید نیست؛ به حساب پرداختنی تجاری منتقل نشود.";
+                    }
+                }
+                else if (line.ReferenceType == "Cheque" && chequeSourceById.TryGetValue(line.ReferenceId.Value, out var cheque))
+                {
+                    line.SourceDetail = $"چک شماره {cheque.ChequeNumber} | جهت: {(cheque.Direction == "Issued" ? "پرداختنی" : "دریافتنی")} | مبلغ: {cheque.Amount:N0} | طرف حساب: {cheque.ContactName ?? "بدون طرف حساب"} | فاکتور مرتبط: {(cheque.InvoiceNumber.HasValue ? cheque.InvoiceNumber.Value.ToString("N0") : "ندارد")} | ماهیت: {GetScopeName(cheque.AccountingScope)}";
+
+                    if (account.Name == "پرداختنی" && cheque.Direction == "Issued")
+                    {
+                        line.SuggestedTargetCode = "30101";
+                        line.SuggestedTargetName = "اسناد پرداختنی تجاری";
+                        line.MappingStatus = "پیشنهاد مشخص؛ چک صادرشده";
+                        line.MappingReason = "رکورد مرجع، چک صادرشده است؛ ماهیت شخصی/شرکتی چک همچنان باید جداگانه تعیین شود.";
+                    }
+                    else if (account.Name == "پرداختنی")
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "جهت چک با حساب پرداختنی سازگار نیست";
+                        line.MappingReason = "رکورد مرجع چک دریافتنی است؛ پیش از هر انتقال باید علت ثبت آن در حساب پرداختنی بررسی شود.";
+                    }
+                }
+                else if (line.ReferenceType == "Payment" && paymentSourceById.TryGetValue(line.ReferenceId.Value, out var payment))
                 {
                     var allocations = payment.Allocations.Count == 0
                         ? "تخصیص ثبت‌شده به فاکتور ندارد"
@@ -410,10 +496,10 @@ public class LegacyAccountReconciliationController : Controller
 
         return referenceType switch
         {
-            "Invoice" => ("3010301", "حساب‌های پرداختنی تجاری", "پیشنهاد مشخص؛ تطبیق فاکتور",
-                "این سطر از سند فاکتور است. مقصد پیشنهادی حساب پرداختنی تجاری است؛ نوع فاکتور و طرف حساب باید با خود فاکتور کنترل شود."),
-            "Cheque" => ("30101", "اسناد پرداختنی تجاری", "پیشنهاد مشخص؛ کنترل وضعیت چک",
-                "این سطر به گردش چک مربوط است. قبل از انتقال، وضعیت چک و ارتباط آن با بدهی تجاری بررسی شود."),
+            "Invoice" => (null, null, "نیازمند بررسی نوع فاکتور",
+                "رکورد اصلی فاکتور باید بررسی شود؛ فقط خرید و برگشت از خرید به حساب پرداختنی تجاری نگاشت می‌شوند."),
+            "Cheque" => (null, null, "نیازمند بررسی جهت چک",
+                "رکورد اصلی چک باید بررسی شود؛ فقط چک صادرشده می‌تواند به اسناد پرداختنی تجاری نگاشت شود."),
             "BankFinancing" or "BankFinancingPayment" => ("30203", "تسهیلات بانکی شخصی مالک", "پیشنهاد مشخص؛ شخصی",
                 "طبق تصمیم کاربر، تسهیلات بانکی شخصی هستند. در پرداخت قسط، فقط اصل بدهی در این حساب قرار می‌گیرد؛ سود و کارمزد حساب هزینه جداگانه دارند."),
             "LoanTaken" or "LoanTakenRepayment" => ("30201", "قرض‌ها و وام‌های دریافتی غیربانکی", "پیشنهاد مشروط",
@@ -425,6 +511,27 @@ public class LegacyAccountReconciliationController : Controller
             _ => (null, null, "نیازمند بررسی",
                 "نوع مرجع برای تعیین حساب مقصد کافی نیست؛ شرح سند و حساب‌های مقابل باید بررسی شوند.")
         };
+    }
+
+    private sealed class InvoiceSourceInfo
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public string? SupplierInvoiceNumber { get; set; }
+        public string InvoiceType { get; set; } = string.Empty;
+        public string? ContactName { get; set; }
+        public decimal TotalAmount { get; set; }
+    }
+
+    private sealed class ChequeSourceInfo
+    {
+        public int Id { get; set; }
+        public string ChequeNumber { get; set; } = string.Empty;
+        public string Direction { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public string? ContactName { get; set; }
+        public int? InvoiceNumber { get; set; }
+        public string AccountingScope { get; set; } = string.Empty;
     }
 
     private sealed class PaymentSourceInfo
