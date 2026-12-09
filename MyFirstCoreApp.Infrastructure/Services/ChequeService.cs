@@ -605,6 +605,9 @@ public class ChequeService : IChequeService
     private async Task<Transaction> BuildRegistrationDocumentAsync(
         Cheque cheque, DateOnly date, bool reverse, string? reason = null)
     {
+        if (cheque.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا نوع فعالیت شخصی یا شرکتی چک را مشخص کنید.");
+
         var received = cheque.Direction == ChequeDirection.Received;
         var accounts = await GetAccountsAsync(cheque);
 
