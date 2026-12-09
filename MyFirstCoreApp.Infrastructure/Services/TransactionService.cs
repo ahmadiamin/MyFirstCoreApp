@@ -107,6 +107,7 @@ public class TransactionService : ITransactionService
             .Select(l => new TransactionLine
             {
                 AccountId = l.AccountId,
+                AccountingScope = l.AccountingScope,
                 ContactId = l.ContactId,
                 Debit = l.Debit,
                 Credit = l.Credit,
