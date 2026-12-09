@@ -52,7 +52,7 @@ public class ReportsController : Controller
     // ============================================
 
     [Authorize(Policy = "Report.Ledger")]
-    public async Task<IActionResult> Ledger(int? accountId = null, string? fromDate = null, string? toDate = null)
+    public async Task<IActionResult> Ledger(int? accountId = null, string? fromDate = null, string? toDate = null, AccountingScope? scope = null)
     {
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
@@ -63,6 +63,7 @@ public class ReportsController : Controller
         var model = new LedgerReportViewModel
         {
             AccountId = accountId,
+            Scope = scope,
             FromDate = DefaultOrGiven(fromDate, PersianDate.StartOfMonth(today)),
             ToDate = DefaultOrGiven(toDate, PersianDate.EndOfMonth(today)),
             AccountOptions = await GetAccountOptionsAsync()
@@ -82,7 +83,7 @@ public class ReportsController : Controller
         try
         {
             var report = await _reportService.GetLedgerAsync(
-                new LedgerReportQuery { AccountId = accountId.Value, From = from, To = to });
+                new LedgerReportQuery { AccountId = accountId.Value, From = from, To = to, Scope = scope });
 
             model.AccountName = report.AccountName;
             model.AccountCode = report.AccountCode;
@@ -126,7 +127,8 @@ public class ReportsController : Controller
         int? contactId = null,
         string? fromDate = null,
         string? toDate = null,
-        bool onlyPosted = true)
+        bool onlyPosted = true,
+        AccountingScope? scope = null)
     {
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
@@ -137,6 +139,7 @@ public class ReportsController : Controller
         {
             AccountId = accountId,
             ContactId = contactId,
+            Scope = scope,
             FromDate = DefaultOrGiven(fromDate, yearStart),
             ToDate = DefaultOrGiven(toDate, yearEnd),
             OnlyPosted = onlyPosted,
@@ -163,7 +166,8 @@ public class ReportsController : Controller
                 ContactId = contactId,
                 From = from,
                 To = to,
-                OnlyPosted = onlyPosted
+                OnlyPosted = onlyPosted,
+                Scope = scope
             });
 
             model.AccountName = report.AccountName;
@@ -211,7 +215,8 @@ public class ReportsController : Controller
         int? contactId = null,
         string? fromDate = null,
         string? toDate = null,
-        bool onlyPosted = true)
+        bool onlyPosted = true,
+        AccountingScope? scope = null)
     {
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
@@ -221,6 +226,7 @@ public class ReportsController : Controller
         var model = new ContactReportViewModel
         {
             ContactId = contactId,
+            Scope = scope,
             FromDate = DefaultOrGiven(fromDate, yearStart),
             ToDate = DefaultOrGiven(toDate, yearEnd),
             OnlyPosted = onlyPosted,
@@ -245,7 +251,8 @@ public class ReportsController : Controller
                 ContactId = contactId.Value,
                 From = from,
                 To = to,
-                OnlyPosted = onlyPosted
+                OnlyPosted = onlyPosted,
+                Scope = scope
             });
 
             model.ContactName = report.ContactName;
