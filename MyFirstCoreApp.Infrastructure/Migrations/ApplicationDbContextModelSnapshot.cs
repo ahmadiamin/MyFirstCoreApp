@@ -4939,7 +4939,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AccountCodingSetting", b =>
                 {
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.Tenant", null).WithMany().HasForeignKey("TenantId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Levels");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AccountCodingLevel", b =>
@@ -4952,7 +4951,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AuxiliaryDimension", b =>
                 {
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.Tenant", null).WithMany().HasForeignKey("TenantId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("Values");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AuxiliaryDimensionValue", b =>
