@@ -7,6 +7,8 @@ public class LegacyAccountReconciliationDetailsViewModel
     public string AccountName { get; set; } = string.Empty;
     public string AccountTypeName { get; set; } = string.Empty;
     public int UnmappedLineCount { get; set; }
+    public int ConditionalLineCount { get; set; }
+    public int ConfirmedLineCount { get; set; }
     public List<LegacyAccountSuggestedMappingSummaryViewModel> SuggestedMappings { get; set; } = new();
     public List<LegacyAccountDocumentLineViewModel> Lines { get; set; } = new();
 }
