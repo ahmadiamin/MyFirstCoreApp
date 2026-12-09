@@ -5,6 +5,7 @@ namespace MyFirstCoreApp.Application.Projects;
 public sealed class ProjectExpenseRequest
 {
     public DateOnly Date { get; set; }
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
     public int? ProjectId { get; set; }
     public int? ContactId { get; set; }
     public int ExpenseAccountId { get; set; }
