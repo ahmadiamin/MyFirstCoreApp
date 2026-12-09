@@ -661,10 +661,15 @@
                     </div>
                 </div>
                 <div class="card-body p-0 table-responsive">
-                    <table class="table table-sm mb-0">
+                    <table class="table table-sm mb-0" style="width:100%;table-layout:fixed">
+                        <colgroup>
+                            <col style="width:110px" />
+                            <col style="width:calc((100% - 110px) / 2)" />
+                            <col style="width:calc((100% - 110px) / 2)" />
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th style="width:110px">ماه</th>
+                                <th>ماه</th>
                                 <th>فروش / خرید</th>
                                 <th>دریافت / پرداخت</th>
                             </tr>
