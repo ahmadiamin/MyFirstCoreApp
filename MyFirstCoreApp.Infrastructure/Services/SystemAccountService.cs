@@ -68,7 +68,8 @@ public class SystemAccountService : ISystemAccountService
                 || existing.LevelNumber != node.LevelNumber
                 || existing.ParentId != parent?.Id
                 || existing.Nature != node.Nature
-                || existing.IsPostingAllowed != expectedPosting)
+                || existing.IsPostingAllowed != expectedPosting
+                || !existing.IsActive)
             {
                 throw new InvalidOperationException(
                     $"حساب کد «{node.Code}» با الگوی حسابداری همخوانی ندارد. ابتدا پیش‌نمایش و بارگذاری الگوی کدینگ را بررسی کنید.");
@@ -98,7 +99,7 @@ public class SystemAccountService : ISystemAccountService
                 _context.AccountCategories.Add(category);
                 await _context.SaveChangesAsync();
             }
-            else if (category.Name != node.Name || category.DefaultAccountType != AccountType.General)
+            else if (category.Name != node.Name || category.DefaultAccountType != AccountType.General || !category.IsActive)
             {
                 throw new InvalidOperationException(
                     $"دسته‌بندی کدینگ «{categoryCode}» با الگوی حسابداری همخوانی ندارد.");
