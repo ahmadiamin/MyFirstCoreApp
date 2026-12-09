@@ -6,7 +6,21 @@ public class LegacyAccountReconciliationDetailsViewModel
     public string? AccountCode { get; set; }
     public string AccountName { get; set; } = string.Empty;
     public string AccountTypeName { get; set; } = string.Empty;
+    public int UnmappedLineCount { get; set; }
+    public List<LegacyAccountSuggestedMappingSummaryViewModel> SuggestedMappings { get; set; } = new();
     public List<LegacyAccountDocumentLineViewModel> Lines { get; set; } = new();
+}
+
+public class LegacyAccountSuggestedMappingSummaryViewModel
+{
+    public string TargetCode { get; set; } = string.Empty;
+    public string TargetName { get; set; } = string.Empty;
+    public int LineCount { get; set; }
+    public int PostedLineCount { get; set; }
+    public int UnclassifiedScopeLineCount { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+}
 }
 
 public class LegacyAccountDocumentLineViewModel
