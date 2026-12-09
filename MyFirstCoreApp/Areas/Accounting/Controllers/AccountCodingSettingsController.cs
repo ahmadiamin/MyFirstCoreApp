@@ -85,28 +85,31 @@ public class AccountCodingSettingsController : Controller
 
         if (setting != null)
         {
-            var persistedByNumber = setting.Levels.ToDictionary(x => x.LevelNumber);
-            foreach (var level in orderedLevels)
+            var hasChartAccounts = await _context.Accounts.AnyAsync(
+                x => x.TenantId == tenantId.Value && x.LevelNumber > 0);
+
+            if (hasChartAccounts)
             {
-                if (!persistedByNumber.TryGetValue(level.LevelNumber, out var existing))
-                    continue;
-
-                var hasAccounts = await _context.Accounts.AnyAsync(
-                    x => x.TenantId == tenantId.Value && x.LevelNumber == level.LevelNumber);
-
-                if (hasAccounts && existing.CodeLength != level.CodeLength)
+                if (orderedLevels.Count < setting.Levels.Count)
+                {
                     ModelState.AddModelError(nameof(model.Levels),
-                        $"طول کد سطح «{existing.Title}» قابل تغییر نیست؛ چون حساب‌هایی با این سطح ثبت شده‌اند.");
+                        "پس از ایجاد حساب، حذف سطح‌های موجود مجاز نیست؛ فقط می‌توانید سطح جدید به انتهای ساختار اضافه کنید.");
+                }
+
+                foreach (var existing in setting.Levels.OrderBy(x => x.LevelNumber))
+                {
+                    var incoming = orderedLevels.SingleOrDefault(x => x.LevelNumber == existing.LevelNumber);
+                    if (incoming == null
+                        || incoming.Title != existing.Title
+                        || incoming.CodeLength != existing.CodeLength
+                        || incoming.IsPostingAllowedByDefault != existing.IsPostingAllowedByDefault)
+                    {
+                        ModelState.AddModelError(nameof(model.Levels),
+                            "پس از ایجاد حساب، ساختار سطح‌های موجود قابل تغییر یا جابه‌جایی نیست؛ فقط افزودن سطح جدید در انتهای کدینگ مجاز است.");
+                        break;
+                    }
+                }
             }
-
-            var retainedNumbers = orderedLevels.Select(x => x.LevelNumber).ToHashSet();
-            var removedNumbers = setting.Levels.Where(x => !retainedNumbers.Contains(x.LevelNumber))
-                .Select(x => x.LevelNumber).ToList();
-
-            if (removedNumbers.Count > 0 && await _context.Accounts.AnyAsync(
-                    x => x.TenantId == tenantId.Value && removedNumbers.Contains(x.LevelNumber)))
-                ModelState.AddModelError(nameof(model.Levels),
-                    "سطحی که حساب ثبت‌شده دارد قابل حذف نیست.");
         }
 
         if (!ModelState.IsValid)
