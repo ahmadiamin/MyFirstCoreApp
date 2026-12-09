@@ -101,8 +101,9 @@ public class AuxiliaryDimensionsController : Controller
         if (normalizedCodes.Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalizedCodes.Count)
             ModelState.AddModelError(nameof(model.Values), "کد مقادیر یک بُعد نباید تکراری باشد.");
 
+        var normalizedDimensionCode = model.Code?.Trim() ?? string.Empty;
         var duplicateDimensionCode = await _context.AuxiliaryDimensions.AnyAsync(
-            x => x.TenantId == tenantId.Value && x.Id != model.Id && x.Code == model.Code.Trim());
+            x => x.TenantId == tenantId.Value && x.Id != model.Id && x.Code == normalizedDimensionCode);
         if (duplicateDimensionCode)
             ModelState.AddModelError(nameof(model.Code), "این کد بُعد قبلاً ثبت شده است.");
 
@@ -155,7 +156,7 @@ public class AuxiliaryDimensionsController : Controller
             _context.AuxiliaryDimensions.Add(entity);
         }
 
-        entity.Code = model.Code.Trim();
+        entity.Code = normalizedDimensionCode;
         entity.Name = model.Name.Trim();
         entity.IsRequired = model.IsRequired;
         entity.IsActive = model.IsActive;
