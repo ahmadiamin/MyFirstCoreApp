@@ -19,6 +19,13 @@ public partial class AddConfigurableAccountingAndFloatingDetails : Migration
         migrationBuilder.AddColumn<bool>(
             name: "IsPostingAllowed", table: "Accounts", type: "bit", nullable: false, defaultValue: true);
 
+        migrationBuilder.CreateIndex(
+            name: "IX_Accounts_TenantId_Code_Chart",
+            table: "Accounts",
+            columns: new[] { "TenantId", "Code" },
+            unique: true,
+            filter: "[LevelNumber] > 0 AND [IsDeleted] = 0 AND [Code] IS NOT NULL");
+
         migrationBuilder.CreateTable(
             name: "AccountCodingSettings",
             columns: table => new
@@ -167,6 +174,7 @@ public partial class AddConfigurableAccountingAndFloatingDetails : Migration
         migrationBuilder.DropTable(name: "AccountCodingSettings");
         migrationBuilder.DropTable(name: "AuxiliaryDimensions");
 
+        migrationBuilder.DropIndex(name: "IX_Accounts_TenantId_Code_Chart", table: "Accounts");
         migrationBuilder.DropColumn(name: "LevelNumber", table: "Accounts");
         migrationBuilder.DropColumn(name: "Nature", table: "Accounts");
         migrationBuilder.DropColumn(name: "IsPostingAllowed", table: "Accounts");
