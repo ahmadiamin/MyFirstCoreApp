@@ -8,6 +8,8 @@ namespace MyFirstCoreApp.Application.Reports;
 
 public sealed class LedgerReportQuery
 {
+    /// <summary>Null = تجمیعی؛ مقدار مشخص = فقط همان دامنه حسابداری.</summary>
+    public AccountingScope? Scope { get; set; }
     public int AccountId { get; set; }
     public DateOnly From { get; set; }
     public DateOnly To { get; set; }
@@ -45,6 +47,8 @@ public sealed class LedgerReport
 
 public sealed class DetailedReportQuery
 {
+    /// <summary>Null = تجمیعی؛ مقدار مشخص = فقط همان دامنه حسابداری.</summary>
+    public AccountingScope? Scope { get; set; }
     public int AccountId { get; set; }
     public int? ContactId { get; set; }
     public DateOnly From { get; set; }
@@ -87,6 +91,8 @@ public sealed class DetailedReport
 
 public sealed class ContactReportQuery
 {
+    /// <summary>Null = تجمیعی؛ مقدار مشخص = فقط همان دامنه حسابداری.</summary>
+    public AccountingScope? Scope { get; set; }
     public int ContactId { get; set; }
     public DateOnly From { get; set; }
     public DateOnly To { get; set; }
