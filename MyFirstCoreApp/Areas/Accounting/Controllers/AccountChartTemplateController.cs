@@ -218,11 +218,17 @@ public class AccountChartTemplateController : Controller
                             && parents.Count == 1
                             && existing.ParentId == parents[0].Id;
 
-                    if (existing.Name != node.Name || existing.LevelNumber != node.LevelNumber || !parentMatches)
+                    var expectedPostingAllowed = !nodes.Any(x => x.ParentCode == node.Code);
+                    if (existing.Name != node.Name
+                        || existing.LevelNumber != node.LevelNumber
+                        || !parentMatches
+                        || existing.Nature != node.Nature
+                        || existing.AccountType != AccountType.General
+                        || existing.IsPostingAllowed != expectedPostingAllowed)
                     {
                         status = "تعارض مشخصات";
                         isConflict = true;
-                        model.Conflicts.Add($"حساب کد «{node.Code}» با نام، سطح یا والد متفاوتی از الگو وجود دارد؛ حساب موجود تغییر نخواهد کرد.");
+                        model.Conflicts.Add($"حساب کد «{node.Code}» از نظر نام، سطح، والد، ماهیت یا نوع ثبت با الگو مطابقت ندارد؛ حساب موجود تغییر نخواهد کرد.");
                     }
                     else
                     {
