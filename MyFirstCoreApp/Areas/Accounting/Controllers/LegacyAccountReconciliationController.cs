@@ -300,6 +300,8 @@ public class LegacyAccountReconciliationController : Controller
                     Id = x.Id,
                     Number = x.Number,
                     Amount = x.Amount,
+                    PaidAmount = x.Payments.Sum(p => (decimal?)p.Amount) ?? 0,
+                    PaymentCount = x.Payments.Count,
                     Description = x.Description,
                     ExpenseAccountName = x.ExpenseAccount.Name,
                     AccountingScope = x.AccountingScope.ToString()
@@ -321,8 +323,12 @@ public class LegacyAccountReconciliationController : Controller
                 .Select(x => new ProjectExpensePaymentSourceInfo
                 {
                     Id = x.Id,
+                    ExpenseId = x.ProjectExpenseId,
                     ExpenseNumber = x.ProjectExpense.Number,
                     Amount = x.Amount,
+                    ExpenseAmount = x.ProjectExpense.Amount,
+                    ExpensePaidAmount = x.ProjectExpense.Payments.Sum(p => (decimal?)p.Amount) ?? 0,
+                    ExpensePaymentCount = x.ProjectExpense.Payments.Count,
                     ExpenseDescription = x.ProjectExpense.Description,
                     BankAccountName = x.Account.Name,
                     BankOwnershipScope = x.Account.BankOwnershipScope.ToString(),
@@ -406,7 +412,8 @@ public class LegacyAccountReconciliationController : Controller
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
-                    line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت: {GetScopeName(expense.AccountingScope)} | شرح: {expense.Description}";
+                    var expenseRemaining = expense.Amount - expense.PaidAmount;
+                    line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | پرداخت‌شده: {expense.PaidAmount:N0} از {expense.PaymentCount:N0} پرداخت | مانده: {expenseRemaining:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت ثبت‌شده: {GetScopeName(expense.AccountingScope)} | شرح: {expense.Description}";
 
                     if (account.Name == "پرداختنی" && line.Credit > 0 && line.Debit == 0)
                     {
@@ -425,7 +432,11 @@ public class LegacyAccountReconciliationController : Controller
                 }
                 else if (line.ReferenceType == "ProjectExpensePayment" && expensePaymentSourceById.TryGetValue(line.ReferenceId.Value, out var expensePayment))
                 {
-                    line.SourceDetail = $"پرداخت هزینه مرتبط با هزینه شماره {expensePayment.ExpenseNumber:N0} | مبلغ پرداخت: {expensePayment.Amount:N0} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح هزینه: {expensePayment.ExpenseDescription}";
+                    var expenseRemainingAfterPayments = expensePayment.ExpenseAmount - expensePayment.ExpensePaidAmount;
+                    var expensePaymentMatch = expensePayment.ExpensePaidAmount <= expensePayment.ExpenseAmount
+                        ? "جمع پرداخت‌ها از مبلغ هزینه بیشتر نیست"
+                        : "هشدار: جمع پرداخت‌ها از مبلغ هزینه بیشتر است";
+                    line.SourceDetail = $"پرداخت هزینه شماره {expensePayment.ExpenseNumber:N0} | پرداخت این مرحله: {expensePayment.Amount:N0} | جمع پرداخت‌ها: {expensePayment.ExpensePaidAmount:N0} از {expensePayment.ExpensePaymentCount:N0} پرداخت | مبلغ کل هزینه: {expensePayment.ExpenseAmount:N0} | مانده پس از پرداخت‌ها: {expenseRemainingAfterPayments:N0} | {expensePaymentMatch} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت ثبت‌شده هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح: {expensePayment.ExpenseDescription}";
 
                     if (account.Name == "پرداختنی" && line.Debit > 0 && line.Credit == 0)
                     {
@@ -632,6 +643,8 @@ public class LegacyAccountReconciliationController : Controller
         public int Id { get; set; }
         public int Number { get; set; }
         public decimal Amount { get; set; }
+        public decimal PaidAmount { get; set; }
+        public int PaymentCount { get; set; }
         public string Description { get; set; } = string.Empty;
         public string ExpenseAccountName { get; set; } = string.Empty;
         public string AccountingScope { get; set; } = string.Empty;
@@ -640,8 +653,12 @@ public class LegacyAccountReconciliationController : Controller
     private sealed class ProjectExpensePaymentSourceInfo
     {
         public int Id { get; set; }
+        public int ExpenseId { get; set; }
         public int ExpenseNumber { get; set; }
         public decimal Amount { get; set; }
+        public decimal ExpenseAmount { get; set; }
+        public decimal ExpensePaidAmount { get; set; }
+        public int ExpensePaymentCount { get; set; }
         public string ExpenseDescription { get; set; } = string.Empty;
         public string BankAccountName { get; set; } = string.Empty;
         public string BankOwnershipScope { get; set; } = "Unclassified";
