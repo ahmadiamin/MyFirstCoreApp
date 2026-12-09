@@ -148,6 +148,12 @@
                 { field: 'name', headerName: 'نام', flex: 2, minWidth: 200 },
                 { field: 'code', headerName: 'کد', width: 100,
                     cellStyle: { direction: 'ltr', textAlign: 'right' } },
+                { field: 'levelNumber', headerName: 'سطح', width: 75,
+                    valueFormatter: function (p) { return p.value > 0 ? toPersianDigits(p.value) : 'قدیمی'; } },
+                { field: 'parentName', headerName: 'حساب والد', width: 150 },
+                { field: 'natureName', headerName: 'ماهیت', width: 90 },
+                { field: 'isPostingAllowed', headerName: 'ثبت مستقیم', width: 105,
+                    valueFormatter: function (p) { return p.value ? 'مجاز' : 'غیرمجاز'; } },
                 { field: 'categoryName', headerName: 'دسته', width: 130 },
                 { field: 'accountTypeName', headerName: 'نوع', width: 100 },
                 { field: 'bankName', headerName: 'بانک', width: 120 },
@@ -379,6 +385,8 @@
                             '</div>' +
                         '</div>' +
                         (d.code ? '<div class="row-line">کد: <span dir="ltr">' + d.code + '</span></div>' : '') +
+                        (d.levelNumber > 0 ? '<div class="row-line">سطح: ' + toPersianDigits(d.levelNumber) + (d.parentName ? ' | والد: ' + d.parentName : '') + '</div>' : '') +
+                        (d.levelNumber > 0 ? '<div class="row-line">ماهیت: ' + (d.natureName || '-') + ' | ثبت مستقیم: ' + (d.isPostingAllowed ? 'مجاز' : 'غیرمجاز') + '</div>' : '') +
                         (d.categoryName ? '<div class="row-line">دسته: ' + d.categoryName + '</div>' : '') +
                         (d.accountTypeName ? '<div class="row-line">نوع: ' + d.accountTypeName + '</div>' : '') +
                         (d.bankName ? '<div class="row-line">بانک: ' + d.bankName + '</div>' : '') +
