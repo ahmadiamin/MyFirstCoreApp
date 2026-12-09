@@ -26,5 +26,8 @@ public enum AccountType
     Expense = 7,
 
     [Display(Name = "واسط (چک دریافتنی)")]
-    Contra = 8
+    Contra = 8,
+
+    [Display(Name = "عمومی (سرفصل کدینگ)")]
+    General = 9
 }
