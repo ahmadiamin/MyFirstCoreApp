@@ -95,6 +95,19 @@ public class AccountChartTemplateController : Controller
                 .Where(x => x.LevelNumber > 0)
                 .ToDictionary(x => x.Code!, x => x, StringComparer.Ordinal);
 
+            // اصلاح مجوز ثبت حساب‌های موجودی که در نسخه جدید والد شده‌اند؛
+            // BuildPreview فقط در صورت نداشتن گردش، این تغییر را مجاز می‌داند.
+            var expectedPostingByCode = nodes.ToDictionary(
+                x => x.Code,
+                x => !nodes.Any(child => child.ParentCode == x.Code),
+                StringComparer.Ordinal);
+
+            foreach (var existing in accountByCode.Values)
+            {
+                if (expectedPostingByCode.TryGetValue(existing.Code!, out var expectedPosting))
+                    existing.IsPostingAllowed = expectedPosting;
+            }
+
             foreach (var node in nodes.OrderBy(x => x.LevelNumber).ThenBy(x => x.Code, StringComparer.Ordinal))
             {
                 if (accountByCode.ContainsKey(node.Code))
@@ -129,7 +142,8 @@ public class AccountChartTemplateController : Controller
             await transaction.CommitAsync();
 
             var importedCount = preview.NewCount;
-            TempData["Success"] = $"الگوی کدینگ با موفقیت بارگذاری شد. {importedCount:N0} حساب جدید ایجاد شد و {preview.ExistingCount:N0} حساب موجود بدون تغییر باقی ماند.";
+            var updatedCount = preview.UpdateCount;
+            TempData["Success"] = $"الگوی کدینگ با موفقیت بارگذاری شد. {importedCount:N0} حساب جدید ایجاد و {updatedCount:N0} حساب والد از نظر مجوز ثبت اصلاح شد؛ {preview.ExistingCount:N0} حساب موجود بدون تغییر باقی ماند.";
             return RedirectToAction(nameof(Index));
         }
         catch (Exception)
@@ -169,13 +183,23 @@ public class AccountChartTemplateController : Controller
                 model.SettingsReady = true;
         }
 
+        // همه حساب‌ها را می‌خوانیم تا زیرحساب‌های عملیاتی بدون کد نیز در کنترل ساختار دیده شوند.
         var accounts = await _context.Accounts
-            .Where(x => x.TenantId == tenantId && x.Code != null)
+            .Where(x => x.TenantId == tenantId)
             .ToListAsync();
 
         var accountsByCode = accounts
+            .Where(x => x.Code != null)
             .GroupBy(x => x.Code!, StringComparer.Ordinal)
             .ToDictionary(x => x.Key, x => x.ToList(), StringComparer.Ordinal);
+
+        var accountIds = accounts.Select(x => x.Id).ToArray();
+        var accountsWithLines = await _context.TransactionLines
+            .Where(x => x.TenantId == tenantId && accountIds.Contains(x.AccountId))
+            .Select(x => x.AccountId)
+            .Distinct()
+            .ToListAsync();
+        var accountsWithLinesSet = accountsWithLines.ToHashSet();
 
         var categories = await _context.AccountCategories
             .Where(x => x.TenantId == tenantId && x.Code != null)
@@ -219,16 +243,29 @@ public class AccountChartTemplateController : Controller
                             && existing.ParentId == parents[0].Id;
 
                     var expectedPostingAllowed = !nodes.Any(x => x.ParentCode == node.Code);
+                    var hasChildren = accounts.Any(x => x.ParentId == existing.Id);
+                    var hasLines = accountsWithLinesSet.Contains(existing.Id);
+                    var postingMismatch = existing.IsPostingAllowed != expectedPostingAllowed;
+                    var structuralConflict = expectedPostingAllowed && hasChildren;
+                    var unsafePostingChange = postingMismatch &&
+                        ((expectedPostingAllowed && hasChildren) || (!expectedPostingAllowed && hasLines));
+
                     if (existing.Name != node.Name
                         || existing.LevelNumber != node.LevelNumber
                         || !parentMatches
                         || existing.Nature != node.Nature
                         || existing.AccountType != AccountType.General
-                        || existing.IsPostingAllowed != expectedPostingAllowed)
+                        || structuralConflict
+                        || unsafePostingChange)
                     {
                         status = "تعارض مشخصات";
                         isConflict = true;
-                        model.Conflicts.Add($"حساب کد «{node.Code}» از نظر نام، سطح، والد، ماهیت یا نوع ثبت با الگو مطابقت ندارد؛ حساب موجود تغییر نخواهد کرد.");
+                        model.Conflicts.Add($"حساب کد «{node.Code}» از نظر نام، سطح، والد، ماهیت یا ساختار ثبت با الگو مطابقت ندارد. اگر حساب گردش دارد یا زیرحساب خارج از الگو دارد، تغییر ساختاری آن خودکار انجام نمی‌شود.");
+                    }
+                    else if (postingMismatch)
+                    {
+                        status = "اصلاح ساختار";
+                        model.UpdateCount++;
                     }
                     else
                     {
@@ -261,9 +298,11 @@ public class AccountChartTemplateController : Controller
         if (model.BlockReason == null && model.ConflictCount > 0)
             model.BlockReason = "برای جلوگیری از تغییر اطلاعات قبلی، بارگذاری تا رفع تعارض‌های زیر متوقف شده است.";
 
-        model.CanImport = model.SettingsReady && model.ConflictCount == 0 && model.NewCount > 0;
-        if (model.SettingsReady && model.ConflictCount == 0 && model.NewCount == 0)
-            model.BlockReason = "تمام حساب‌های این الگو قبلاً ایجاد شده‌اند؛ حسابی برای بارگذاری جدید وجود ندارد.";
+        model.CanImport = model.SettingsReady && model.ConflictCount == 0
+            && (model.NewCount > 0 || model.UpdateCount > 0);
+        if (model.SettingsReady && model.ConflictCount == 0
+            && model.NewCount == 0 && model.UpdateCount == 0)
+            model.BlockReason = "تمام حساب‌های این الگو قبلاً ایجاد شده‌اند؛ تغییر یا حساب جدیدی برای بارگذاری وجود ندارد.";
 
         return model;
     }
