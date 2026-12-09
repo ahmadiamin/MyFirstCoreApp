@@ -137,16 +137,13 @@ public class AuxiliaryDimensionsController : Controller
                 var currentIds = model.Values.Where(x => x.Id > 0).Select(x => x.Id).ToHashSet();
                 foreach (var current in entity.Values.Where(x => !currentIds.Contains(x.Id)))
                 {
-                    if (await _context.TransactionLineAuxiliaries.AnyAsync(x => x.AuxiliaryDimensionValueId == current.Id))
+                    model.Values.Add(new AuxiliaryDimensionValueInputModel
                     {
-                        model.Values.Add(new AuxiliaryDimensionValueInputModel
-                        {
-                            Id = current.Id,
-                            Code = current.Code,
-                            Name = current.Name,
-                            IsActive = current.IsActive
-                        });
-                    }
+                        Id = current.Id,
+                        Code = current.Code,
+                        Name = current.Name,
+                        IsActive = current.IsActive
+                    });
                 }
             }
             return View(model);
