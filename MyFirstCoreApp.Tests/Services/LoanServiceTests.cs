@@ -447,7 +447,7 @@ public class LoanServiceTests : IDisposable
         context.AccountCategories.Add(category);
         await context.SaveChangesAsync();
 
-        var account = new Account { Name = name, AccountType = type, AccountCategoryId = category.Id, IsActive = true };
+        var account = new Account { Name = name, AccountType = type, BankOwnershipScope = type is AccountType.Bank or AccountType.Cash ? AccountingScope.Personal : AccountingScope.Unclassified, AccountCategoryId = category.Id, IsActive = true };
         context.Accounts.Add(account);
         await context.SaveChangesAsync();
 
