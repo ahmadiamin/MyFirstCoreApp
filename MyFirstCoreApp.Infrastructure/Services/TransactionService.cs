@@ -280,11 +280,11 @@ public class TransactionService : ITransactionService
         var accountIds = lineList.Select(l => l.AccountId).Distinct().ToList();
         var accountRows = await _context.Accounts
             .Where(a => accountIds.Contains(a.Id))
-            .Select(a => new { a.Id, a.LevelNumber, a.IsPostingAllowed })
+            .Select(a => new { a.Id, a.LevelNumber, a.IsPostingAllowed, a.IsActive })
             .ToListAsync();
 
-        if (accountRows.Count != accountIds.Count)
-            throw new InvalidOperationException("حساب انتخاب‌شده معتبر نیست.");
+        if (accountRows.Count != accountIds.Count || accountRows.Any(a => !a.IsActive))
+            throw new InvalidOperationException("حساب انتخاب‌شده معتبر یا فعال نیست.");
 
         if (accountRows.Any(a => a.LevelNumber > 0 && !a.IsPostingAllowed))
             throw new InvalidOperationException("ثبت سند روی حساب‌های گروهی و تجمیعی مجاز نیست؛ حساب سطح ثبت‌پذیر را انتخاب کنید.");
