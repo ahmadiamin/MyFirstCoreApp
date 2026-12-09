@@ -15,6 +15,9 @@ public class PaymentFormViewModel
     [Display(Name = "نوع")]
     public PaymentType PaymentType { get; set; } = PaymentType.Received;
 
+    [Display(Name = "نوع فعالیت")]
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
+
     [Required(ErrorMessage = "تاریخ الزامی است")]
     [Display(Name = "تاریخ")]
     public string Date { get; set; } = string.Empty;
