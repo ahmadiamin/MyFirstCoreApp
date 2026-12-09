@@ -141,7 +141,7 @@ public sealed class AccountCodingService : IAccountCodingService
             return "حساب دارای زیرحساب است و نمی‌تواند محل ثبت سند باشد.";
 
         var duplicate = await _context.Accounts.AnyAsync(
-            x => x.TenantId == tenantId.Value && x.Id != account.Id && x.Code == account.Code,
+            x => x.TenantId == tenantId.Value && x.LevelNumber > 0 && x.Id != account.Id && x.Code == account.Code,
             cancellationToken);
 
         if (duplicate)
