@@ -341,6 +341,7 @@ public class PaymentServiceTests : IDisposable
         {
             TenantId = TenantA,
             PaymentType = PaymentType.Received,
+            AccountingScope = AccountingScope.Business,
             Date = new DateOnly(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day),
             ContactId = f.Contact,
             BankAccountId = f.BankAccount,
