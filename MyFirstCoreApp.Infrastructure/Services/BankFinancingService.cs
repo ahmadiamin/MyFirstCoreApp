@@ -66,8 +66,10 @@ public sealed class BankFinancingService : IBankFinancingService
 
             var document = NewDocument(tenantId, request.DisbursementDate,
                 $"دریافت تسهیلات بانکی: {financing.Title}", DisbursementReferenceType, financing.Id,
-                new TransactionLine { AccountId = financing.DisbursementAccountId, Debit = financing.OriginalPrincipalAmount },
-                new TransactionLine { AccountId = financing.LiabilityAccountId, Credit = financing.OriginalPrincipalAmount });
+                new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = financing.DisbursementAccountId, Debit = financing.OriginalPrincipalAmount },
+                new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = financing.LiabilityAccountId, Credit = financing.OriginalPrincipalAmount });
             var saved = await _transactions.CreateAsync(document);
             financing.DisbursementTransactionId = saved.Id;
             await _context.SaveChangesAsync();
@@ -699,19 +701,22 @@ public sealed class BankFinancingService : IBankFinancingService
             // کاهش اصل بدهی ثبت می‌شود؛ نرم‌افزار نباید سود را حدس بزند.
             principal += payment.Amount - classified;
             if (principal > 0)
-                lines.Add(new TransactionLine { AccountId = financing.LiabilityAccountId, Debit = principal });
+                lines.Add(new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = financing.LiabilityAccountId, Debit = principal });
             if (interest > 0)
             {
                 var accountId = financing.InterestExpenseAccountId
                     ?? throw new InvalidOperationException("حساب هزینه سود تسهیلات تعیین نشده است.");
-                lines.Add(new TransactionLine { AccountId = accountId, Debit = interest });
+                lines.Add(new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = accountId, Debit = interest });
             }
             if (fee > 0)
             {
                 // در صورت تعریف‌نشدن حساب مستقل جریمه، جریمه نیز در حساب هزینه سود ثبت می‌شود.
                 var accountId = financing.LateFeeExpenseAccountId ?? financing.InterestExpenseAccountId
                     ?? throw new InvalidOperationException("برای ثبت هزینه سود یا جریمه تسهیلات، حداقل حساب هزینه سود را تعیین کنید.");
-                lines.Add(new TransactionLine { AccountId = accountId, Debit = fee });
+                lines.Add(new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = accountId, Debit = fee });
             }
         }
 
@@ -720,13 +725,15 @@ public sealed class BankFinancingService : IBankFinancingService
             var bankFeeExpenseAccountId = await GetFeeExpenseAccountIdAsync(payment.TenantId, payment.PaymentMethod);
             lines.Add(new TransactionLine
             {
+            AccountingScope = AccountingScope.Personal,
                 AccountId = bankFeeExpenseAccountId,
                 Debit = payment.BankFee,
                 Description = $"کارمزد بانکی پرداخت قسط تسهیلات"
             });
         }
 
-        lines.Add(new TransactionLine { AccountId = bankAccountId, Credit = payment.Amount + payment.BankFee });
+        lines.Add(new TransactionLine {
+            AccountingScope = AccountingScope.Personal, AccountId = bankAccountId, Credit = payment.Amount + payment.BankFee });
 
         var document = NewDocument(payment.TenantId, date,
             $"تسویه قسط تسهیلات {financing.Title}", PaymentReferenceType, payment.Id, lines.ToArray());
