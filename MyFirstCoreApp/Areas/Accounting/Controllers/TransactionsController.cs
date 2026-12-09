@@ -127,6 +127,7 @@ public class TransactionsController : Controller
 
         var accountOptions = await GetAccountOptionsAsync();
         var contactOptions = await GetContactOptionsAsync();
+        var auxiliaryValueOptions = await GetAuxiliaryValueOptionsAsync();
 
         var model = new TransactionFormViewModel
         {
@@ -135,11 +136,12 @@ public class TransactionsController : Controller
             Date = PersianDate.Format(_timeProvider.Today()),
             AccountOptions = accountOptions,
             ContactOptions = contactOptions,
+            AuxiliaryValueOptions = auxiliaryValueOptions,
             TransactionGroupOptions = await GetTransactionGroupOptionsAsync(),
             Lines = new List<TransactionLineViewModel>
             {
-                new() { AccountOptions = accountOptions, ContactOptions = contactOptions, Credit = 0, Debit = 0 },
-                new() { AccountOptions = accountOptions, ContactOptions = contactOptions, Credit = 0, Debit = 0 }
+                new() { AccountOptions = accountOptions, ContactOptions = contactOptions, AuxiliaryDimensionValueIds = new(), Credit = 0, Debit = 0 },
+                new() { AccountOptions = accountOptions, ContactOptions = contactOptions, AuxiliaryDimensionValueIds = new(), Credit = 0, Debit = 0 }
             }
         };
 
@@ -161,19 +163,19 @@ public class TransactionsController : Controller
         if (!ModelState.IsValid)
             return await ReturnFormAsync(model);
 
-        var transaction = new Transaction
-        {
-            TenantId = tenantId.Value,
-            Number = 0, // خودکار
-            Date = date,
-            Description = model.Description?.Trim(),
-            TransactionGroupId = model.TransactionGroupId,
-            Reference = model.Reference?.Trim(),
-            Lines = BuildLines(model, tenantId.Value)
-        };
-
         try
         {
+            var transaction = new Transaction
+            {
+                TenantId = tenantId.Value,
+                Number = 0, // خودکار
+                Date = date,
+                Description = model.Description?.Trim(),
+                TransactionGroupId = model.TransactionGroupId,
+                Reference = model.Reference?.Trim(),
+                Lines = await BuildLinesAsync(model, tenantId.Value)
+            };
+
             await _transactionService.CreateAsync(transaction);
             TempData["Success"] = $"سند شماره {transaction.Number} با موفقیت ثبت شد.";
             return RedirectToAction(nameof(Index));
@@ -213,6 +215,7 @@ public class TransactionsController : Controller
 
         var accountOptions = await GetAccountOptionsAsync();
         var contactOptions = await GetContactOptionsAsync();
+        var auxiliaryValueOptions = await GetAuxiliaryValueOptionsAsync();
 
         var model = new TransactionFormViewModel
         {
@@ -225,6 +228,7 @@ public class TransactionsController : Controller
             AttachmentPath = entity.AttachmentPath,
             AccountOptions = accountOptions,
             ContactOptions = contactOptions,
+            AuxiliaryValueOptions = auxiliaryValueOptions,
             TransactionGroupOptions = await GetTransactionGroupOptionsAsync(),
             Lines = entity.Lines
                 .OrderBy(l => l.LineNumber)
@@ -236,6 +240,7 @@ public class TransactionsController : Controller
                     Debit = l.Debit,
                     Credit = l.Credit,
                     Description = l.Description,
+                    AuxiliaryDimensionValueIds = l.AuxiliaryDetails.Select(a => a.AuxiliaryDimensionValueId).ToList(),
                     AccountOptions = accountOptions,
                     ContactOptions = contactOptions
                 })
@@ -262,20 +267,20 @@ public class TransactionsController : Controller
         if (!ModelState.IsValid)
             return await ReturnFormAsync(model);
 
-        var transaction = new Transaction
-        {
-            Id = id,
-            TenantId = tenantId.Value,
-            Date = date,
-            Description = model.Description?.Trim(),
-            TransactionGroupId = model.TransactionGroupId,
-            Reference = model.Reference?.Trim(),
-            AttachmentPath = model.AttachmentPath,
-            Lines = BuildLines(model, tenantId.Value)
-        };
-
         try
         {
+            var transaction = new Transaction
+            {
+                Id = id,
+                TenantId = tenantId.Value,
+                Date = date,
+                Description = model.Description?.Trim(),
+                TransactionGroupId = model.TransactionGroupId,
+                Reference = model.Reference?.Trim(),
+                AttachmentPath = model.AttachmentPath,
+                Lines = await BuildLinesAsync(model, tenantId.Value)
+            };
+
             await _transactionService.UpdateAsync(transaction);
             TempData["Success"] = $"سند شماره {model.Number} با موفقیت ویرایش شد.";
             return RedirectToAction(nameof(Index));
@@ -304,6 +309,12 @@ public class TransactionsController : Controller
                 .ThenInclude(l => l.Account)
             .Include(t => t.Lines)
                 .ThenInclude(l => l.Contact)
+            .Include(t => t.Lines)
+                .ThenInclude(l => l.AuxiliaryDetails)
+                    .ThenInclude(a => a.AuxiliaryDimension)
+            .Include(t => t.Lines)
+                .ThenInclude(l => l.AuxiliaryDetails)
+                    .ThenInclude(a => a.AuxiliaryDimensionValue)
             .FirstOrDefaultAsync(t => t.Id == id && t.TenantId == tenantId.Value);
 
         if (entity == null) return NotFound();
@@ -386,20 +397,70 @@ public class TransactionsController : Controller
     /// خطوط خالی (بدون حساب یا بدون مبلغ) که کاربر در فرم رها کرده نادیده گرفته می‌شوند.
     /// بقیه‌ی قواعد در TransactionService اعمال می‌شود.
     /// </summary>
-    private static List<TransactionLine> BuildLines(TransactionFormViewModel model, int tenantId)
+    private async Task<List<TransactionLine>> BuildLinesAsync(TransactionFormViewModel model, int tenantId)
     {
-        return model.Lines
+        var inputLines = model.Lines
             .Where(l => l.AccountId > 0 && ((l.Debit ?? 0) > 0 || (l.Credit ?? 0) > 0))
-            .Select(l => new TransactionLine
-            {
-                TenantId = tenantId,
-                AccountId = l.AccountId,
-                ContactId = l.ContactId,
-                Debit = l.Debit ?? 0,
-                Credit = l.Credit ?? 0,
-                Description = l.Description?.Trim()
-            })
             .ToList();
+
+        var selectedValueIds = inputLines
+            .SelectMany(l => l.AuxiliaryDimensionValueIds ?? new List<int>())
+            .ToList();
+
+        if (selectedValueIds.Distinct().Count() != selectedValueIds.Count)
+            throw new InvalidOperationException("یک مقدار تفصیلی نمی‌تواند بیش از یک بار انتخاب شود.");
+
+        var selectedValues = selectedValueIds.Count == 0
+            ? new List<(int Id, int DimensionId)>()
+            : await _context.AuxiliaryDimensionValues
+                .Where(x => x.TenantId == tenantId
+                    && selectedValueIds.Contains(x.Id)
+                    && x.IsActive
+                    && x.AuxiliaryDimension.IsActive)
+                .Select(x => new ValueTuple<int, int>(x.Id, x.AuxiliaryDimensionId))
+                .ToListAsync();
+
+        if (selectedValues.Count != selectedValueIds.Count)
+            throw new InvalidOperationException("یکی از مقادیر تفصیلی انتخاب‌شده معتبر یا فعال نیست.");
+
+        var valueDimensionMap = selectedValues.ToDictionary(x => x.Id, x => x.DimensionId);
+        var requiredDimensionIds = await _context.AuxiliaryDimensions
+            .Where(x => x.TenantId == tenantId && x.IsActive && x.IsRequired)
+            .Select(x => x.Id)
+            .ToListAsync();
+
+        foreach (var line in inputLines)
+        {
+            var ids = line.AuxiliaryDimensionValueIds ?? new List<int>();
+            var dimensions = ids.Where(valueDimensionMap.ContainsKey)
+                .Select(id => valueDimensionMap[id])
+                .ToList();
+
+            if (dimensions.Distinct().Count() != dimensions.Count)
+                throw new InvalidOperationException("برای هر بُعد تفصیلی در هر سطر سند فقط یک مقدار قابل انتخاب است.");
+
+            var missingRequired = requiredDimensionIds.Except(dimensions).ToList();
+            if (missingRequired.Count > 0)
+                throw new InvalidOperationException("تکمیل همه ابعاد تفصیلی اجباری برای هر سطر سند الزامی است.");
+        }
+
+        return inputLines.Select(line => new TransactionLine
+        {
+            TenantId = tenantId,
+            AccountId = line.AccountId,
+            ContactId = line.ContactId,
+            Debit = line.Debit ?? 0,
+            Credit = line.Credit ?? 0,
+            Description = line.Description?.Trim(),
+            AuxiliaryDetails = (line.AuxiliaryDimensionValueIds ?? new List<int>())
+                .Select(valueId => new TransactionLineAuxiliary
+                {
+                    TenantId = tenantId,
+                    AuxiliaryDimensionId = valueDimensionMap[valueId],
+                    AuxiliaryDimensionValueId = valueId
+                })
+                .ToList()
+        }).ToList();
     }
 
     /// <summary>فرم را با Optionها پر می‌کند و View همین Action (Create یا Edit) را برمی‌گرداند.</summary>
@@ -410,6 +471,7 @@ public class TransactionsController : Controller
 
         model.AccountOptions = accountOptions;
         model.ContactOptions = contactOptions;
+        model.AuxiliaryValueOptions = await GetAuxiliaryValueOptionsAsync();
         model.TransactionGroupOptions = await GetTransactionGroupOptionsAsync();
 
         foreach (var line in model.Lines)
@@ -449,6 +511,24 @@ public class TransactionsController : Controller
             {
                 Value = x.Id.ToString(),
                 Text = x.Name
+            })
+            .ToListAsync();
+    }
+
+    private async Task<List<SelectListItem>> GetAuxiliaryValueOptionsAsync()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return new();
+
+        return await _context.AuxiliaryDimensionValues
+            .Where(x => x.TenantId == tenantId.Value && x.IsActive && x.AuxiliaryDimension.IsActive)
+            .OrderBy(x => x.AuxiliaryDimension.SortOrder)
+            .ThenBy(x => x.AuxiliaryDimension.Name)
+            .ThenBy(x => x.Code)
+            .Select(x => new SelectListItem
+            {
+                Value = x.Id.ToString(),
+                Text = x.AuxiliaryDimension.Name + " / " + x.Name
             })
             .ToListAsync();
     }
