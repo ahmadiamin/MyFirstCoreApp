@@ -205,6 +205,114 @@ public class AccountChartTemplateController : Controller
             .ToListAsync();
         var accountsWithLinesSet = accountsWithLines.ToHashSet();
 
+        // وابستگی‌های عملیاتی مستقیم به حساب‌ها؛ صرفاً کنترل TransactionLines کافی نیست.
+        // این ارجاعات ممکن است در فرم‌ها و تنظیمات ماژول‌ها استفاده شوند، حتی اگر سندی نساخته باشند.
+        var candidateParentIds = nodes
+            .Where(x => nodes.Any(child => child.ParentCode == x.Code))
+            .SelectMany(x => accountsByCode.TryGetValue(x.Code, out var matches) && matches.Count == 1
+                ? matches
+                : Enumerable.Empty<MyFirstCoreApp.Domain.Entities.Accounting.Account>())
+            .Select(x => x.Id)
+            .ToHashSet();
+
+        var operationalReferences = new Dictionary<int, List<string>>();
+        void AddOperationalReference(int? accountId, string source)
+        {
+            if (!accountId.HasValue || !candidateParentIds.Contains(accountId.Value))
+                return;
+
+            if (!operationalReferences.TryGetValue(accountId.Value, out var sources))
+                operationalReferences[accountId.Value] = sources = new List<string>();
+
+            if (!sources.Contains(source))
+                sources.Add(source);
+        }
+
+        var financingReferences = await _context.BankFinancings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new
+            {
+                x.DisbursementAccountId,
+                x.LiabilityAccountId,
+                x.InterestExpenseAccountId,
+                x.LateFeeExpenseAccountId
+            }).ToListAsync();
+
+        foreach (var item in financingReferences)
+        {
+            AddOperationalReference(item.DisbursementAccountId, "حساب دریافت اصل تسهیلات");
+            AddOperationalReference(item.LiabilityAccountId, "حساب بدهی تسهیلات");
+            AddOperationalReference(item.InterestExpenseAccountId, "حساب هزینه سود تسهیلات");
+            AddOperationalReference(item.LateFeeExpenseAccountId, "حساب هزینه جرائم تسهیلات");
+        }
+
+        var paymentSettingsReferences = await _context.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new
+            {
+                x.CashFeeExpenseAccountId,
+                x.BankTransferFeeExpenseAccountId,
+                x.CardFeeExpenseAccountId,
+                x.PosFeeExpenseAccountId,
+                x.InternetFeeExpenseAccountId,
+                x.OtherFeeExpenseAccountId
+            }).ToListAsync();
+
+        foreach (var item in paymentSettingsReferences)
+        {
+            AddOperationalReference(item.CashFeeExpenseAccountId, "تنظیمات کارمزد پرداخت نقدی");
+            AddOperationalReference(item.BankTransferFeeExpenseAccountId, "تنظیمات کارمزد انتقال بانکی");
+            AddOperationalReference(item.CardFeeExpenseAccountId, "تنظیمات کارمزد کارت‌به‌کارت");
+            AddOperationalReference(item.PosFeeExpenseAccountId, "تنظیمات کارمزد کارت‌خوان");
+            AddOperationalReference(item.InternetFeeExpenseAccountId, "تنظیمات کارمزد پرداخت اینترنتی");
+            AddOperationalReference(item.OtherFeeExpenseAccountId, "تنظیمات سایر کارمزدها");
+        }
+
+        var projectExpenseAccountIds = await _context.ProjectExpenses
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => x.ExpenseAccountId)
+            .Distinct().ToListAsync();
+        foreach (var id in projectExpenseAccountIds)
+            AddOperationalReference(id, "حساب هزینه پروژه");
+
+        var projectPaymentAccountIds = await _context.ProjectExpensePayments
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => x.AccountId)
+            .Distinct().ToListAsync();
+        foreach (var id in projectPaymentAccountIds)
+            AddOperationalReference(id, "حساب پرداخت هزینه پروژه");
+
+        var transferReferences = await _context.BankAccountTransfers
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new { x.FromBankAccountId, x.ToBankAccountId })
+            .ToListAsync();
+        foreach (var item in transferReferences)
+        {
+            AddOperationalReference(item.FromBankAccountId, "حساب مبدأ انتقال بانکی");
+            AddOperationalReference(item.ToBankAccountId, "حساب مقصد انتقال بانکی");
+        }
+
+        var paymentBankAccountIds = await _context.Payments
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue)
+            .Select(x => x.BankAccountId)
+            .Distinct().ToListAsync();
+        foreach (var id in paymentBankAccountIds)
+            AddOperationalReference(id, "حساب بانکی پرداخت");
+
+        var chequeBankAccountIds = await _context.Cheques
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue)
+            .Select(x => x.BankAccountId)
+            .Distinct().ToListAsync();
+        foreach (var id in chequeBankAccountIds)
+            AddOperationalReference(id, "حساب بانکی چک");
+
+        var financingPaymentBankAccountIds = await _context.BankFinancingPayments
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue)
+            .Select(x => x.BankAccountId)
+            .Distinct().ToListAsync();
+        foreach (var id in financingPaymentBankAccountIds)
+            AddOperationalReference(id, "حساب بانکی پرداخت قسط تسهیلات");
+
         var categories = await _context.AccountCategories
             .Where(x => x.TenantId == tenantId && x.Code != null)
             .ToListAsync();
@@ -250,9 +358,12 @@ public class AccountChartTemplateController : Controller
                     var hasChildren = accounts.Any(x => x.ParentId == existing.Id);
                     var hasLines = accountsWithLinesSet.Contains(existing.Id);
                     var postingMismatch = existing.IsPostingAllowed != expectedPostingAllowed;
+                    var hasOperationalReferences = operationalReferences.TryGetValue(existing.Id, out var referenceSources);
                     var structuralConflict = expectedPostingAllowed && hasChildren;
                     var unsafePostingChange = postingMismatch &&
-                        ((expectedPostingAllowed && hasChildren) || (!expectedPostingAllowed && hasLines));
+                        ((expectedPostingAllowed && hasChildren)
+                         || (!expectedPostingAllowed && hasLines)
+                         || (!expectedPostingAllowed && hasOperationalReferences));
 
                     if (existing.Name != node.Name
                         || existing.LevelNumber != node.LevelNumber
@@ -264,7 +375,10 @@ public class AccountChartTemplateController : Controller
                     {
                         status = "تعارض مشخصات";
                         isConflict = true;
-                        model.Conflicts.Add($"حساب کد «{node.Code}» از نظر نام، سطح، والد، ماهیت یا ساختار ثبت با الگو مطابقت ندارد. اگر حساب گردش دارد یا زیرحساب خارج از الگو دارد، تغییر ساختاری آن خودکار انجام نمی‌شود.");
+                        var dependencyMessage = hasOperationalReferences && referenceSources != null
+                            ? $" وابستگی‌های مستقیم: {string.Join("، ", referenceSources)}."
+                            : string.Empty;
+                        model.Conflicts.Add($"حساب کد «{node.Code}» از نظر نام، سطح، والد، ماهیت یا ساختار ثبت با الگو مطابقت ندارد. اگر حساب گردش، وابستگی عملیاتی یا زیرحساب خارج از الگو دارد، تغییر ساختاری آن خودکار انجام نمی‌شود.{dependencyMessage}");
                     }
                     else if (postingMismatch)
                     {
