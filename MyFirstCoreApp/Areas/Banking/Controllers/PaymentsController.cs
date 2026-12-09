@@ -215,6 +215,7 @@ public class PaymentsController : Controller
             TenantId = tenantId.Value,
             Number = 0, // خودکار
             PaymentType = model.PaymentType,
+            AccountingScope = model.AccountingScope,
             Date = date,
             ContactId = model.ContactId,
             BankAccountId = model.BankAccountId,
@@ -268,6 +269,7 @@ public class PaymentsController : Controller
             Id = entity.Id,
             Number = entity.Number,
             PaymentType = entity.PaymentType,
+            AccountingScope = entity.AccountingScope,
             Date = PersianDate.Format(entity.Date),
             ContactId = entity.ContactId,
             BankAccountId = entity.BankAccountId,
