@@ -182,6 +182,7 @@ public class AccountsController : Controller
             AccountNumber = model.AccountNumber?.Trim(),
             CardNumber = model.CardNumber?.Trim(),
             ShebaNumber = model.ShebaNumber?.Replace("IR","").Trim(),
+            BankOwnershipScope = model.AccountType is AccountType.Bank or AccountType.Cash ? model.BankOwnershipScope : AccountingScope.Unclassified,
             IsDefault = model.IsDefault,
             IsActive = model.IsActive,
             LevelNumber = model.LevelNumber,
@@ -228,6 +229,7 @@ public class AccountsController : Controller
             AccountNumber = entity.AccountNumber,
             CardNumber = entity.CardNumber,
             ShebaNumber = entity.ShebaNumber?.Replace("IR", "").Trim(),
+            BankOwnershipScope = entity.BankOwnershipScope,
             IsDefault = entity.IsDefault,
             IsActive = entity.IsActive,
             LevelNumber = entity.LevelNumber,
@@ -288,6 +290,7 @@ public class AccountsController : Controller
         entity.AccountNumber = model.AccountNumber?.Trim();
         entity.CardNumber = model.CardNumber?.Trim();
         entity.ShebaNumber = model.ShebaNumber?.Replace(" ", "").Trim();
+        entity.BankOwnershipScope = model.AccountType is AccountType.Bank or AccountType.Cash ? model.BankOwnershipScope : AccountingScope.Unclassified;
         entity.IsDefault = model.IsDefault;
         entity.IsActive = model.IsActive;
         entity.LevelNumber = model.LevelNumber;
