@@ -454,6 +454,8 @@ public class LegacyAccountReconciliationController : Controller
                 TargetName = g.Key.Name,
                 LineCount = g.Count(),
                 PostedLineCount = g.Count(x => x.IsPosted),
+                PersonalScopeLineCount = g.Count(x => x.AccountingScopeName == "شخصی"),
+                BusinessScopeLineCount = g.Count(x => x.AccountingScopeName == "شرکتی"),
                 UnclassifiedScopeLineCount = g.Count(x => x.AccountingScopeName == "تعیین‌نشده"),
                 Debit = g.Sum(x => x.Debit),
                 Credit = g.Sum(x => x.Credit)
