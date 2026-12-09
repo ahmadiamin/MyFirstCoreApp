@@ -456,10 +456,6 @@ public class LoanService : ILoanService
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق را مشخص کنید.");
     }
 
-        if (!valid)
-            throw new InvalidOperationException("حساب انتخاب‌شده باید یک حساب بانکی یا صندوق (نقد) فعال باشد.");
-    }
-
     private Task<string?> GetContactNameAsync(int contactId, int tenantId)
         => _context.Contacts
             .Where(c => c.Id == contactId && c.TenantId == tenantId && c.IsActive)
