@@ -196,7 +196,7 @@ public class ExpensesController : Controller
         if (!ModelState.IsValid) { await LoadOptions(model.ExpenseAccountId); return View(model); }
         try
         {
-            var id = await _service.CreateAsync(new ProjectExpenseRequest { Date = date, ProjectId = model.ProjectId, ContactId = model.ContactId,
+            var id = await _service.CreateAsync(new ProjectExpenseRequest { Date = date, AccountingScope = model.AccountingScope, ProjectId = model.ProjectId, ContactId = model.ContactId,
                 ExpenseAccountId = model.ExpenseAccountId, Amount = amount, Description = model.Description, Reference = model.Reference }, RequireTenant());
             return RedirectToAction(nameof(Details), new { id });
         }
