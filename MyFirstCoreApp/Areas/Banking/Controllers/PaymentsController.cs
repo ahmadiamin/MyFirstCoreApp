@@ -155,7 +155,7 @@ public class PaymentsController : Controller
                 : PaymentMethod.BankTransfer,
             Date = PersianDate.Format(_timeProvider.Today()),
             ContactOptions = await GetContactOptionsAsync(paymentType),
-            BankAccountOptions = await GetBankAccountOptionsAsync()
+            BankAccountOptions = await GetBankAccountOptionsAsync(AccountingScope.Business)
         };
 
         // ورود مستقیم از فاکتور: فقط همان فاکتور و مانده واقعی آن برای تخصیص آماده شود.
@@ -281,7 +281,7 @@ public class PaymentsController : Controller
             Description = entity.Description,
             ImagePath = entity.ImagePath,
             ContactOptions = await GetContactOptionsAsync(entity.PaymentType),
-            BankAccountOptions = await GetBankAccountOptionsAsync(),
+            BankAccountOptions = await GetBankAccountOptionsAsync(entity.AccountingScope),
             Allocations = entity.Allocations.Select(a => new PaymentAllocationViewModel
             {
                 Id = a.Id,
@@ -529,7 +529,7 @@ public class PaymentsController : Controller
     private async Task<IActionResult> ReturnFormAsync(PaymentFormViewModel model, int tenantId)
     {
         model.ContactOptions = await GetContactOptionsAsync(model.PaymentType);
-        model.BankAccountOptions = await GetBankAccountOptionsAsync();
+        model.BankAccountOptions = await GetBankAccountOptionsAsync(model.AccountingScope);
         ViewBag.InitialInvoiceId = model.Allocations.FirstOrDefault(a => a.Amount > 0)?.InvoiceId ?? 0;
 
         if (model.ContactId.HasValue && model.ContactId.Value > 0)
@@ -600,14 +600,30 @@ public class PaymentsController : Controller
             .FirstOrDefaultAsync() ?? PaymentMethod.Pos;
     }
 
-    private async Task<List<SelectListItem>> GetBankAccountOptionsAsync()
+    [HttpGet]
+    [Authorize(Policy = "Payment.View")]
+    public async Task<IActionResult> GetBankAccounts(AccountingScope scope)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Json(new { success = false, data = Array.Empty<object>() });
+
+        var accounts = await GetBankAccountOptionsAsync(scope);
+        return Json(new { success = true, data = accounts.Select(x => new { value = x.Value, text = x.Text }) });
+    }
+
+    private async Task<List<SelectListItem>> GetBankAccountOptionsAsync(AccountingScope scope)
     {
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return new();
 
-        return await _context.Accounts
+        var query = _context.Accounts
             .Where(a => a.TenantId == tenantId.Value && a.IsActive &&
-                (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
+                (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash));
+
+        if (scope == AccountingScope.Personal || scope == AccountingScope.Business)
+            query = query.Where(a => a.BankOwnershipScope == scope);
+
+        return await query
             .OrderBy(a => a.Name)
             .Select(a => new SelectListItem
             {
