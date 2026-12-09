@@ -16,11 +16,13 @@ public sealed class BankFinancingService : IBankFinancingService
     private const string PaymentReferenceType = "BankFinancingPayment";
     private readonly ApplicationDbContext _context;
     private readonly ITransactionService _transactions;
+    private readonly ISystemAccountService _systemAccounts;
 
-    public BankFinancingService(ApplicationDbContext context, ITransactionService transactions)
+    public BankFinancingService(ApplicationDbContext context, ITransactionService transactions, ISystemAccountService systemAccounts)
     {
         _context = context;
         _transactions = transactions;
+        _systemAccounts = systemAccounts;
     }
 
     public Task<BankFinancing> CreateAsync(CreateBankFinancingRequest request, int tenantId)
@@ -64,12 +66,62 @@ public sealed class BankFinancingService : IBankFinancingService
             _context.BankFinancings.Add(financing);
             await _context.SaveChangesAsync();
 
+            var disbursementAccount = await _context.Accounts.FirstAsync(a =>
+                a.Id == financing.DisbursementAccountId && a.TenantId == tenantId);
+            var disbursementScope = disbursementAccount.BankOwnershipScope;
+            if (disbursementScope is not (AccountingScope.Personal or AccountingScope.Business))
+                throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب دریافت تسهیلات را مشخص کنید.");
+
+            var disbursementLines = new List<TransactionLine>();
+            if (disbursementScope == AccountingScope.Personal)
+            {
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Personal,
+                    AccountId = financing.DisbursementAccountId,
+                    Debit = financing.OriginalPrincipalAmount
+                });
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Personal,
+                    AccountId = financing.LiabilityAccountId,
+                    Credit = financing.OriginalPrincipalAmount
+                });
+            }
+            else
+            {
+                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Business,
+                    AccountId = financing.DisbursementAccountId,
+                    Debit = financing.OriginalPrincipalAmount
+                });
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Business,
+                    AccountId = ownerCurrent.Id,
+                    Credit = financing.OriginalPrincipalAmount,
+                    Description = "وجه تسهیلات شخصی واریزشده به حساب شرکت"
+                });
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Personal,
+                    AccountId = ownerCurrent.Id,
+                    Debit = financing.OriginalPrincipalAmount,
+                    Description = "طلب مالک بابت واریز تسهیلات شخصی به شرکت"
+                });
+                disbursementLines.Add(new TransactionLine
+                {
+                    AccountingScope = AccountingScope.Personal,
+                    AccountId = financing.LiabilityAccountId,
+                    Credit = financing.OriginalPrincipalAmount
+                });
+            }
+
             var document = NewDocument(tenantId, request.DisbursementDate,
                 $"دریافت تسهیلات بانکی: {financing.Title}", DisbursementReferenceType, financing.Id,
-                new TransactionLine {
-            AccountingScope = AccountingScope.Personal, AccountId = financing.DisbursementAccountId, Debit = financing.OriginalPrincipalAmount },
-                new TransactionLine {
-            AccountingScope = AccountingScope.Personal, AccountId = financing.LiabilityAccountId, Credit = financing.OriginalPrincipalAmount });
+                disbursementLines);
             var saved = await _transactions.CreateAsync(document);
             financing.DisbursementTransactionId = saved.Id;
             await _context.SaveChangesAsync();
@@ -653,6 +705,7 @@ public sealed class BankFinancingService : IBankFinancingService
                         Lines = registration.Lines.Select(line => new TransactionLine
                         {
                             AccountId = line.AccountId,
+                            AccountingScope = line.AccountingScope,
                             ContactId = line.ContactId,
                             Debit = line.Credit,
                             Credit = line.Debit,
