@@ -21,6 +21,9 @@ public class ChequeFormViewModel
     [Display(Name = "جهت چک")]
     public ChequeDirection Direction { get; set; } = ChequeDirection.Received;
 
+    [Display(Name = "نوع فعالیت")]
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
+
     [Required(ErrorMessage = "مبلغ الزامی است")]
     [Display(Name = "مبلغ")]
     [Range(1, long.MaxValue, ErrorMessage = "مبلغ باید بیشتر از صفر باشد")]
