@@ -53,6 +53,8 @@ public sealed class ProjectExpenseService : IProjectExpenseService
     public async Task<int> CreateAsync(ProjectExpenseRequest r, int tenantId)
     {
         ValidateMoney(r.Amount, r.Date, r.Description);
+        if (r.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("نوع فعالیت هزینه باید شخصی یا شرکتی باشد.");
         Account? selectedExpenseAccount = null;
         if (r.ExpenseAccountId > 0)
         {
@@ -71,7 +73,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         selectedExpenseAccount ??= await _systemAccounts.GetOrCreateAsync(tenantId, "هزینه‌های عمومی", AccountType.Expense);
         var number = (await _db.ProjectExpenses.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).MaxAsync(x => (int?)x.Number) ?? 0) + 1;
         var expense = new ProjectExpense { TenantId = tenantId, Number = number, Date = r.Date, ProjectId = r.ProjectId,
-            ContactId = r.ContactId, ExpenseAccountId = selectedExpenseAccount.Id, Amount = r.Amount,
+            ContactId = r.ContactId, AccountingScope = r.AccountingScope, ExpenseAccountId = selectedExpenseAccount.Id, Amount = r.Amount,
             Description = r.Description.Trim(), Reference = Clean(r.Reference) };
         _db.ProjectExpenses.Add(expense);
         await _db.SaveChangesAsync();
@@ -84,8 +86,8 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             ReferenceType = "ProjectExpense", ReferenceId = expense.Id,
             Lines = new List<TransactionLine>
             {
-                new() { AccountId = selectedExpenseAccount.Id, AccountingScope = AccountingScope.Business, Debit = r.Amount, Description = r.Description.Trim() },
-                new() { AccountId = payable.Id, AccountingScope = AccountingScope.Business, ContactId = r.ContactId, Credit = r.Amount, Description = r.Description.Trim() }
+                new() { AccountId = selectedExpenseAccount.Id, AccountingScope = r.AccountingScope, Debit = r.Amount, Description = r.Description.Trim() },
+                new() { AccountId = payable.Id, AccountingScope = r.AccountingScope, ContactId = r.ContactId, Credit = r.Amount, Description = r.Description.Trim() }
             }
         });
         expense.TransactionId = journal.Id; expense.IsPosted = true;
@@ -114,10 +116,20 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         var account = await _db.Accounts.FirstOrDefaultAsync(a => a.Id == r.AccountId && a.TenantId == tenantId && a.IsActive && (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash));
         if (account == null) throw new InvalidOperationException("حساب پرداخت باید حساب بانکی یا صندوق فعال در شرکت جاری باشد.");
 
+        var expenseScope = expense.AccountingScope;
+        var paymentAccountScope = expenseScope == AccountingScope.Unclassified
+            ? AccountingScope.Unclassified
+            : account.BankOwnershipScope;
+        if (expenseScope is AccountingScope.Personal or AccountingScope.Business &&
+            paymentAccountScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق پرداخت را مشخص کنید.");
+
         await using var tx = await _db.Database.BeginTransactionAsync();
         var payable = await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
-        var isPersonalPaymentAccount = account.BankOwnershipScope == AccountingScope.Personal;
-        var ownerCurrentAccount = isPersonalPaymentAccount
+        var crossesOwnership = expenseScope is AccountingScope.Personal or AccountingScope.Business &&
+            paymentAccountScope is AccountingScope.Personal or AccountingScope.Business &&
+            expenseScope != paymentAccountScope;
+        var ownerCurrentAccount = crossesOwnership
             ? await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable)
             : null;
         var journal = await _transactions.CreateAsync(new Transaction
@@ -128,7 +140,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             Lines = BuildExpensePaymentLines(
                 payable.Id, expense.ContactId, account.Id, r.Amount, r.BankFee,
                 feeExpenseAccountId, expense.Number, Clean(r.Description),
-                isPersonalPaymentAccount, isPersonalPaymentAccount ? AccountingScope.Personal : AccountingScope.Business, ownerCurrentAccount?.Id)
+                crossesOwnership, expenseScope, paymentAccountScope, ownerCurrentAccount?.Id)
         });
         var payment = new ProjectExpensePayment { TenantId = tenantId, ProjectExpenseId = expense.Id, Date = r.Date, Amount = r.Amount,
             BankFee = r.BankFee, AccountId = account.Id, PaymentMethod = r.PaymentMethod, Reference = Clean(r.Reference), Description = Clean(r.Description), TransactionId = journal.Id };
@@ -192,11 +204,11 @@ public sealed class ProjectExpenseService : IProjectExpenseService
     private List<TransactionLine> BuildExpensePaymentLines(
         int payableAccountId, int? contactId, int paymentAccountId, decimal amount,
         decimal bankFee, int? feeExpenseAccountId, int expenseNumber, string? description,
-        bool isPersonalPaymentAccount, AccountingScope paymentAccountScope, int? ownerCurrentAccountId)
+        bool crossesOwnership, AccountingScope expenseScope, AccountingScope paymentAccountScope, int? ownerCurrentAccountId)
     {
         var lines = new List<TransactionLine>
         {
-            new() { AccountId = payableAccountId, AccountingScope = AccountingScope.Business, ContactId = contactId, Debit = amount, Description = $"تسویه هزینه {expenseNumber}" }
+            new() { AccountId = payableAccountId, AccountingScope = expenseScope, ContactId = contactId, Debit = amount, Description = $"تسویه هزینه {expenseNumber}" }
         };
 
         if (bankFee > 0)
@@ -206,37 +218,37 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             lines.Add(new TransactionLine
             {
                 AccountId = feeAccountId,
-                AccountingScope = AccountingScope.Business,
+                AccountingScope = expenseScope,
                 Debit = bankFee,
                 Description = $"کارمزد پرداخت هزینه {expenseNumber}"
             });
         }
 
-        if (isPersonalPaymentAccount)
+        if (crossesOwnership)
         {
             if (!ownerCurrentAccountId.HasValue)
-                throw new InvalidOperationException("حساب جاری مالک برای پرداخت شخصی تعریف نشده است.");
+                throw new InvalidOperationException("حساب جاری مالک برای تسویه بین امور شخصی و شرکتی تعریف نشده است.");
 
             lines.Add(new TransactionLine
             {
                 AccountId = ownerCurrentAccountId.Value,
-                AccountingScope = AccountingScope.Business,
+                AccountingScope = expenseScope,
                 Credit = amount + bankFee,
-                Description = $"بدهی شرکت به مالک بابت پرداخت هزینه {expenseNumber}"
+                Description = $"تسویه هزینه {expenseNumber} از مسیر جاری مالک"
             });
             lines.Add(new TransactionLine
             {
                 AccountId = ownerCurrentAccountId.Value,
-                AccountingScope = AccountingScope.Personal,
+                AccountingScope = paymentAccountScope,
                 Debit = amount + bankFee,
-                Description = $"طلب مالک از شرکت بابت پرداخت هزینه {expenseNumber}"
+                Description = $"طرف مقابل تسویه هزینه {expenseNumber} در جاری مالک"
             });
             lines.Add(new TransactionLine
             {
                 AccountId = paymentAccountId,
-                AccountingScope = AccountingScope.Personal,
+                AccountingScope = paymentAccountScope,
                 Credit = amount + bankFee,
-                Description = description ?? $"پرداخت شخصی هزینه شرکت {expenseNumber}"
+                Description = description ?? $"پرداخت هزینه {expenseNumber}"
             });
         }
         else
@@ -244,7 +256,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             lines.Add(new TransactionLine
             {
                 AccountId = paymentAccountId,
-                AccountingScope = paymentAccountScope,
+                AccountingScope = expenseScope,
                 Credit = amount + bankFee,
                 Description = description ?? $"پرداخت هزینه {expenseNumber}"
             });
