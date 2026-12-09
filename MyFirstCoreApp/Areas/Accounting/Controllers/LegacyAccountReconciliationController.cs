@@ -151,11 +151,15 @@ public class LegacyAccountReconciliationController : Controller
             .ThenBy(x => x.LineNumber)
             .Select(x => new LegacyAccountDocumentLineViewModel
             {
+                TransactionLineId = x.Id,
                 TransactionId = x.TransactionId,
                 TransactionNumber = x.Transaction.Number,
                 TransactionDate = x.Transaction.Date,
                 TransactionDescription = x.Transaction.Description,
                 ReferenceType = x.Transaction.ReferenceType,
+                ReferenceId = x.Transaction.ReferenceId,
+                TransactionType = x.Transaction.TransactionType,
+                AccountingScopeName = x.AccountingScope == MyFirstCoreApp.Domain.Enums.AccountingScope.Personal ? "شخصی" : x.AccountingScope == MyFirstCoreApp.Domain.Enums.AccountingScope.Business ? "شرکتی" : "تعیین‌نشده",
                 IsPosted = x.Transaction.IsPosted,
                 LineNumber = x.LineNumber,
                 Debit = x.Debit,
