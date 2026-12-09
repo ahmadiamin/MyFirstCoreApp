@@ -58,7 +58,7 @@ public sealed class AccountCodingService : IAccountCodingService
         }
 
         var siblingCodes = await _context.Accounts
-            .Where(x => x.TenantId == tenantId && x.ParentId == parentId && x.Code != null)
+            .Where(x => x.TenantId == tenantId && x.ParentId == parentId && x.LevelNumber == levelNumber && x.Code != null)
             .Select(x => x.Code!)
             .ToListAsync(cancellationToken);
 
