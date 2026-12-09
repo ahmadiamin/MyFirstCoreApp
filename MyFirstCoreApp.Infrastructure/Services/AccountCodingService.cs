@@ -33,6 +33,9 @@ public sealed class AccountCodingService : IAccountCodingService
         var level = setting.Levels.SingleOrDefault(x => x.LevelNumber == levelNumber)
             ?? throw new InvalidOperationException("سطح انتخاب‌شده در تنظیمات کدینگ تعریف نشده است.");
 
+        if (level.CodeLength is < 1 or > 18)
+            throw new InvalidOperationException("طول کد هر سطح باید بین ۱ تا ۱۸ رقم باشد.");
+
         var prefix = string.Empty;
 
         if (parentId.HasValue)
@@ -61,11 +64,12 @@ public sealed class AccountCodingService : IAccountCodingService
 
         var maxSuffix = siblingCodes
             .Where(code => code.StartsWith(prefix, StringComparison.Ordinal) && code.Length == prefix.Length + level.CodeLength)
-            .Select(code => int.TryParse(code[prefix.Length..], out var value) ? value : 0)
-            .DefaultIfEmpty(0)
+            .Select(code => long.TryParse(code[prefix.Length..], out var value) ? value : 0L)
+            .DefaultIfEmpty(0L)
             .Max();
 
-        if (maxSuffix >= Math.Pow(10, level.CodeLength) - 1)
+        var maximumSuffix = long.Parse(new string('9', level.CodeLength));
+        if (maxSuffix >= maximumSuffix)
             throw new InvalidOperationException("ظرفیت شماره‌گذاری این سطح تکمیل شده است.");
 
         return prefix + (maxSuffix + 1).ToString($"D{level.CodeLength}");
@@ -89,6 +93,9 @@ public sealed class AccountCodingService : IAccountCodingService
         var level = setting.Levels.SingleOrDefault(x => x.LevelNumber == account.LevelNumber);
         if (level == null)
             return "سطح حساب در تنظیمات کدینگ تعریف نشده است.";
+
+        if (level.CodeLength is < 1 or > 18)
+            return "طول کد سطح باید بین ۱ تا ۱۸ رقم باشد.";
 
         if (string.IsNullOrWhiteSpace(account.Code) || account.Code.Any(c => !char.IsDigit(c)))
             return "کد حساب باید فقط شامل رقم باشد.";
