@@ -64,7 +64,9 @@
                                         <th>حساب مقصد پیشنهادی</th>
                                         <th>تعداد سطر</th>
                                         <th>سطر قطعی</th>
-                                        <th>ماهیت تعیین‌نشده</th>
+                                        <th>شخصی</th>
+                                        <th>شرکتی</th>
+                                        <th>تعیین‌نشده</th>
                                         <th class="text-left">جمع بدهکار</th>
                                         <th class="text-left">جمع بستانکار</th>
                                     </tr>
@@ -76,6 +78,8 @@
                                             <td><strong>@mapping.TargetCode</strong> - @mapping.TargetName</td>
                                             <td>@mapping.LineCount.ToString("N0")</td>
                                             <td>@mapping.PostedLineCount.ToString("N0")</td>
+                                            <td>@mapping.PersonalScopeLineCount.ToString("N0")</td>
+                                            <td>@mapping.BusinessScopeLineCount.ToString("N0")</td>
                                             <td>@mapping.UnclassifiedScopeLineCount.ToString("N0")</td>
                                             <td class="legacy-number">@mapping.Debit.ToString("N0")</td>
                                             <td class="legacy-number">@mapping.Credit.ToString("N0")</td>
