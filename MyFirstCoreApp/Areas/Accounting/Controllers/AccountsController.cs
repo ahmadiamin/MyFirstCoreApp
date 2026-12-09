@@ -382,15 +382,18 @@ public class AccountsController : Controller
 
         if (setting.AutoGenerateCodes)
         {
-            var hierarchyChanged = account.Id == 0
-                || originalLevelNumber != model.LevelNumber
-                || originalParentId != model.ParentId;
+            var isNewAccount = account.Id == 0;
+            var hierarchyChanged = !isNewAccount
+                && (originalLevelNumber != model.LevelNumber || originalParentId != model.ParentId);
+            var codeUnchanged = !isNewAccount
+                && string.Equals(model.Code?.Trim(), originalCode, StringComparison.Ordinal);
 
-            if (!setting.AllowManualCodeEdit && !hierarchyChanged)
+            if (!setting.AllowManualCodeEdit && !hierarchyChanged && !isNewAccount)
                 model.Code = originalCode;
 
             var shouldGenerate = string.IsNullOrWhiteSpace(model.Code)
-                || (!setting.AllowManualCodeEdit && hierarchyChanged);
+                || (!setting.AllowManualCodeEdit && (isNewAccount || hierarchyChanged))
+                || (hierarchyChanged && codeUnchanged);
 
             if (shouldGenerate)
             {
