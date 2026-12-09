@@ -95,6 +95,12 @@ public static class AccountChartTemplate
         new("80202", "هزینه تعمیر و نگهداری", 3, "802", AccountNature.Debit),
         new("80203", "برگشت از خرید", 3, "802", AccountNature.Credit),
         new("80204", "تخفیفات خرید", 3, "802", AccountNature.Credit),
+        new("80205", "هزینه سوخت و انرژی", 3, "802", AccountNature.Debit),
+        new("80206", "هزینه حمل و نقل", 3, "802", AccountNature.Debit),
+        new("80207", "هزینه مواد غذایی و خواربار", 3, "802", AccountNature.Debit),
+        new("80208", "هزینه پذیرایی و رستوران", 3, "802", AccountNature.Debit),
+        new("80209", "هزینه آب، برق، گاز و ارتباطات", 3, "802", AccountNature.Debit),
+        new("80301", "هزینه هدایا و امور رفاهی", 3, "803", AccountNature.Debit),
 
         new("20101", "زمین", 3, "201", AccountNature.Debit),
         new("20102", "ساختمان", 3, "201", AccountNature.Debit),
