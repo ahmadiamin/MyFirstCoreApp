@@ -191,7 +191,7 @@ public class PaymentService : IPaymentService
             //  ExecuteInTransactionAsync آن را به پیام فارسی تبدیل می‌کند و همه‌چیز برمی‌گردد.)
             var invoiceIds = payment.Allocations.Select(a => a.InvoiceId).ToList();
             var invoices = await _context.Invoices
-                .Where(i => invoiceIds.Contains(i.Id))
+                .Where(i => i.TenantId == payment.TenantId && invoiceIds.Contains(i.Id))
                 .ToDictionaryAsync(i => i.Id);
 
             foreach (var allocation in payment.Allocations)
@@ -231,7 +231,7 @@ public class PaymentService : IPaymentService
             // ۱. برگشت تخصیص‌ها
             var invoiceIds = payment.Allocations.Select(a => a.InvoiceId).ToList();
             var invoices = await _context.Invoices
-                .Where(i => invoiceIds.Contains(i.Id))
+                .Where(i => i.TenantId == tenantId && invoiceIds.Contains(i.Id))
                 .ToDictionaryAsync(i => i.Id);
 
             foreach (var allocation in payment.Allocations)
@@ -411,7 +411,7 @@ public class PaymentService : IPaymentService
 
         var cheque = await _context.Cheques
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == chequeId)
+            .FirstOrDefaultAsync(c => c.Id == chequeId && c.TenantId == payment.TenantId)
             ?? throw new InvalidOperationException("چک انتخاب‌شده معتبر نیست.");
 
         if (cheque.InvoicePaymentApplied)
