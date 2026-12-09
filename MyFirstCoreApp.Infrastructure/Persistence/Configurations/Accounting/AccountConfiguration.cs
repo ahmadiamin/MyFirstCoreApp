@@ -40,6 +40,11 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.HasQueryFilter(x => !x.IsDeleted);
 
         builder.HasIndex(x => new { x.TenantId, x.Name });
+
+        // کد حساب‌های کدینگ‌دار در هر شرکت یکتا است؛ حساب‌های عملیاتی قدیمی مستثنا هستند.
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[LevelNumber] > 0 AND [IsDeleted] = 0 AND [Code] IS NOT NULL");
         builder.HasIndex(x => x.AccountCategoryId);
         builder.HasIndex(x => x.IsActive);
     }
