@@ -61,6 +61,7 @@ public class LegacyAccountReconciliationController : Controller
                 })
                 .Select(g => new LegacyAccountMovementViewModel
                 {
+                    AccountId = g.Key.AccountId,
                     ReferenceType = g.Key.ReferenceType,
                     IsPosted = g.Key.IsPosted,
                     LineCount = g.Count(),
