@@ -106,7 +106,7 @@ public sealed class BankFinancingServiceTests : IDisposable
         await using (var context = _db.NewContext())
         {
             var transactions = new TransactionService(context);
-            var financingService = new BankFinancingService(context, transactions);
+            var financingService = new BankFinancingService(context, transactions, new SystemAccountService(context));
             var chequeService = new ChequeService(
                 context, transactions, new SystemAccountService(context), _db.User, _time, financingService);
             await chequeService.MarkAsClearedAsync(chequeId, TenantId, PaymentDate, null);
@@ -132,7 +132,7 @@ public sealed class BankFinancingServiceTests : IDisposable
         await using (var context = _db.NewContext())
         {
             var transactions = new TransactionService(context);
-            var financingService = new BankFinancingService(context, transactions);
+            var financingService = new BankFinancingService(context, transactions, new SystemAccountService(context));
             var chequeService = new ChequeService(
                 context, transactions, new SystemAccountService(context), _db.User, _time, financingService);
             await chequeService.UnclearAsync(chequeId, TenantId, "تست برگشت از پاس");
