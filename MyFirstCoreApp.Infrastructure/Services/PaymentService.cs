@@ -321,12 +321,12 @@ public class PaymentService : IPaymentService
                 .Where(a => a.Id == payment.BankAccountId.Value &&
                             a.TenantId == payment.TenantId &&
                             a.IsActive &&
-                            a.AccountType == AccountType.Bank)
+                            (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
                 .Select(a => new { a.BankOwnershipScope })
                 .FirstOrDefaultAsync();
 
             if (bankAccount == null)
-                throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر و فعال در شرکت جاری نیست.");
+                throw new InvalidOperationException("حساب بانکی یا صندوق انتخاب‌شده معتبر و فعال در شرکت جاری نیست.");
 
             if (bankAccount.BankOwnershipScope is not (AccountingScope.Personal or AccountingScope.Business))
                 throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی انتخاب‌شده را در اطلاعات حساب مشخص کنید.");
@@ -486,8 +486,9 @@ public class PaymentService : IPaymentService
 
         var bankAccount = payment.BankAccountId.HasValue
             ? await _context.Accounts.FirstOrDefaultAsync(a =>
-                a.Id == payment.BankAccountId.Value && a.TenantId == tenantId)
-                ?? throw new InvalidOperationException("حساب بانکی انتخاب‌شده پیدا نشد.")
+                a.Id == payment.BankAccountId.Value && a.TenantId == tenantId && a.IsActive &&
+                    (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
+                ?? throw new InvalidOperationException("حساب بانکی یا صندوق انتخاب‌شده پیدا نشد.")
             : await _systemAccounts.GetOrCreateAsync(tenantId, "بانک", AccountType.Bank);
 
         var bankAccountId = bankAccount.Id;
