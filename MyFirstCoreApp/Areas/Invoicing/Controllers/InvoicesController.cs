@@ -257,6 +257,86 @@ public class InvoicesController : Controller
         }
     }
 
+    // GET: /Invoicing/Invoices/Duplicate/5
+    // کپی فقط فرم یک فاکتور جدید را آماده می‌کند؛ هیچ سند مالی یا پیوستی کپی نمی‌شود.
+    [Authorize(Policy = "Invoice.Create")]
+    public async Task<IActionResult> Duplicate(int id, InvoiceType? targetType = null)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        var source = await _context.Invoices
+            .AsNoTracking()
+            .Include(i => i.Items)
+                .ThenInclude(i => i.Product)
+            .Include(i => i.Contact)
+            .FirstOrDefaultAsync(i => i.Id == id && i.TenantId == tenantId.Value);
+
+        if (source == null) return NotFound();
+
+        // فاکتور برگشتی مرجع برگشت را با خود حمل نمی‌کند؛ کپی آن به نوع عادی متناظر تبدیل می‌شود.
+        var defaultType = source.InvoiceType switch
+        {
+            InvoiceType.SalesReturn => InvoiceType.Sale,
+            InvoiceType.PurchaseReturn => InvoiceType.Purchase,
+            _ => source.InvoiceType
+        };
+        var newType = targetType ?? defaultType;
+        if (newType != InvoiceType.PreInvoice &&
+            newType != InvoiceType.Sale &&
+            newType != InvoiceType.Purchase)
+            return BadRequest("نوع فاکتور مقصد برای کپی معتبر نیست.");
+
+        var productOptions = await GetProductOptionsAsync();
+        var warehouseOptions = await GetWarehouseOptionsAsync(tenantId.Value);
+
+        var model = new InvoiceFormViewModel
+        {
+            Id = 0,
+            Number = await _invoiceService.GetNextNumberAsync(tenantId.Value, newType),
+            Date = PersianDate.Format(_timeProvider.Today()),
+            DueDate = null,
+            InvoiceType = newType,
+            ContactId = source.ContactId,
+            ContactName = source.Contact?.Name,
+            ProjectId = source.ProjectId,
+            // شماره فاکتور فروشنده و تصویر فاکتور خرید تکرار نمی‌شوند.
+            SupplierInvoiceNumber = null,
+            Description = source.Description,
+            ContactOptions = await GetContactOptionsAsync(),
+            ProjectOptions = await GetProjectOptionsAsync(tenantId.Value),
+            InvoiceTypeOptions = GetInvoiceTypeOptions()
+                .Where(x => x.Value == "1" || x.Value == "2" || x.Value == "3")
+                .ToList(),
+            WarehouseOptions = warehouseOptions,
+            Items = source.Items.Select(item => new InvoiceItemViewModel
+            {
+                Id = 0,
+                OriginalInvoiceItemId = 0,
+                ProductId = item.ProductId,
+                ProductName = item.Product?.Name,
+                TrackInventory = item.Product?.TrackInventory,
+                IsDecimalQuantity = item.Product?.IsDecimalQuantity ?? false,
+                WarehouseId = item.WarehouseId,
+                ProjectId = item.ProjectId,
+                Description = item.Description,
+                Quantity = item.Quantity,
+                UnitPrice = item.UnitPrice,
+                DiscountPercent = item.DiscountPercent,
+                TaxRate = item.TaxRate,
+                ProductOptions = productOptions
+            }).ToList()
+        };
+
+        if (model.Items.Count == 0)
+            model.Items.Add(new InvoiceItemViewModel { ProductOptions = productOptions, Quantity = 1 });
+
+        model.DefaultWarehouseId = GetDefaultWarehouseId(warehouseOptions);
+        ViewBag.IsCopyMode = true;
+        ViewBag.CopySourceNumber = source.Number;
+        return View("Create", model);
+    }
+
     // ============================================
     // Edit
     // ============================================
