@@ -21,6 +21,44 @@
 
     <div class="col-md-6">
         <div class="form-group">
+            <label asp-for="LevelNumber"></label>
+            <select asp-for="LevelNumber" asp-items="Model.LevelOptions" class="form-control select2 account-select2" id="LevelNumber"></select>
+            <span asp-validation-for="LevelNumber" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="ParentId"></label>
+            <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control select2 account-select2" id="ParentId">
+                <option value="">-- بدون حساب والد --</option>
+            </select>
+            <span asp-validation-for="ParentId" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="Nature"></label>
+            <select asp-for="Nature" asp-items="Model.NatureOptions" class="form-control select2 account-select2"></select>
+            <span asp-validation-for="Nature" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label>نوع ثبت</label>
+            <div class="custom-control custom-checkbox mt-2">
+                <input asp-for="IsPostingAllowed" class="custom-control-input" id="IsPostingAllowed" />
+                <label asp-for="IsPostingAllowed" class="custom-control-label" for="IsPostingAllowed">
+                    ثبت سند مستقیم روی این حساب مجاز باشد
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
             <label asp-for="AccountCategoryId"></label>
             <select asp-for="AccountCategoryId" class="form-control select2 account-select2"
                     asp-items="Model.CategoryOptions">
