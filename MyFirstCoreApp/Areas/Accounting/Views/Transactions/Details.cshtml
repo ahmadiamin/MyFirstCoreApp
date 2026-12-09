@@ -155,6 +155,7 @@
                         <th style="width: 40px;" class="text-center">#</th>
                         <th>حساب</th>
                         <th>طرف حساب</th>
+                        <th>تفصیلی شناور</th>
                         <th class="text-center">بدهکار</th>
                         <th class="text-center">بستانکار</th>
                         <th>شرح</th>
@@ -170,6 +171,12 @@
                             <td class="text-center persian-number">@i</td>
                             <td>@line.Account?.Name</td>
                             <td>@line.Contact?.Name</td>
+                            <td>
+                                @foreach (var detail in line.AuxiliaryDetails)
+                                {
+                                    <span class="badge badge-light">@detail.AuxiliaryDimension?.Name: @detail.AuxiliaryDimensionValue?.Name</span>
+                                }
+                            </td>
                             <td class="money persian-number-comma">@line.Debit.ToString("N0")</td>
                             <td class="money persian-number-comma">@line.Credit.ToString("N0")</td>
                             <td class="desc">@line.Description</td>
@@ -205,6 +212,16 @@
                     @if (line.Contact != null)
                     {
                         <div class="row-line">طرف حساب: @line.Contact.Name</div>
+                    }
+                    @if (line.AuxiliaryDetails.Any())
+                    {
+                        <div class="row-line">
+                            تفصیلی:
+                            @foreach (var detail in line.AuxiliaryDetails)
+                            {
+                                <span class="badge badge-light">@detail.AuxiliaryDimension?.Name: @detail.AuxiliaryDimensionValue?.Name</span>
+                            }
+                        </div>
                     }
                     <div class="row-line">
                         بدهکار: <span class="amount persian-number-comma" dir="ltr">@line.Debit.ToString("N0")</span>
