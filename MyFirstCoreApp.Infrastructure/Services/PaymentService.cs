@@ -275,6 +275,9 @@ public class PaymentService : IPaymentService
         if (payment.Date == default)
             throw new InvalidOperationException("تاریخ پرداخت الزامی است.");
 
+        if (payment.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("نوع فعالیت پرداخت یا دریافت باید شخصی یا شرکتی باشد.");
+
         if (!Enum.IsDefined(payment.PaymentMethod))
             throw new InvalidOperationException("روش پرداخت معتبر نیست.");
 
@@ -472,7 +475,9 @@ public class PaymentService : IPaymentService
             : await _systemAccounts.GetOrCreateAsync(tenantId, "بانک", AccountType.Bank);
 
         var bankAccountId = bankAccount.Id;
-        var bankScope = bankAccount.BankOwnershipScope;
+        var bankScope = payment.BankAccountId.HasValue ? bankAccount.BankOwnershipScope : payment.AccountingScope;
+        if (payment.BankAccountId.HasValue && bankScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی انتخاب‌شده را در اطلاعات حساب مشخص کنید.");
         var crossesOwnership = bankScope is AccountingScope.Personal or AccountingScope.Business
             && bankScope != payment.AccountingScope;
         var lines = new List<TransactionLine>();
