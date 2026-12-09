@@ -26,7 +26,7 @@ public sealed class ProjectExpenseServiceTests : IDisposable
             var cashCategory = new AccountCategory { TenantId = TenantId, Name = "Cash", DefaultAccountType = AccountType.Cash, IsActive = true };
             db.AccountCategories.Add(cashCategory);
             await db.SaveChangesAsync();
-            var cash = new Account { TenantId = TenantId, Name = "صندوق", AccountType = AccountType.Cash, AccountCategoryId = cashCategory.Id, IsActive = true };
+            var cash = new Account { TenantId = TenantId, Name = "صندوق", AccountType = AccountType.Cash, BankOwnershipScope = AccountingScope.Business, AccountCategoryId = cashCategory.Id, IsActive = true };
             db.Accounts.Add(cash);
             var project = new Project { TenantId = TenantId, Title = "پروژه آزمون" };
             db.Projects.Add(project);
