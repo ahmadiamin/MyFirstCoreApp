@@ -79,6 +79,11 @@ public class AccountsController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
+        var maxLevel = await _context.AccountCodingLevels
+            .Where(x => x.TenantId == tenantId.Value)
+            .Select(x => (int?)x.LevelNumber)
+            .MaxAsync() ?? 0;
+
         var accounts = await _context.Accounts
             .AsNoTracking()
             .Where(x => x.TenantId == tenantId.Value)
@@ -103,12 +108,16 @@ public class AccountsController : Controller
         var parentIds = accounts.Where(x => x.parentId.HasValue)
             .Select(x => x.parentId!.Value).ToHashSet();
 
-        return Json(accounts.Select(x => new
+        return Json(new
         {
-            x.id, x.parentId, x.code, x.name, x.levelNumber, x.nature,
-            x.natureName, x.isPostingAllowed, x.isActive, x.accountTypeName,
-            x.hasTransactions, hasChildren = parentIds.Contains(x.id)
-        }));
+            maxLevel,
+            accounts = accounts.Select(x => new
+            {
+                x.id, x.parentId, x.code, x.name, x.levelNumber, x.nature,
+                x.natureName, x.isPostingAllowed, x.isActive, x.accountTypeName,
+                x.hasTransactions, hasChildren = parentIds.Contains(x.id)
+            })
+        });
     }
 
     // GET: /Accounting/Accounts/Create
