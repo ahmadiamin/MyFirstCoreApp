@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Domain.Entities.Accounting;
+using MyFirstCoreApp.Infrastructure.Persistence;
 
 namespace MyFirstCoreApp.Infrastructure.Services;
 
