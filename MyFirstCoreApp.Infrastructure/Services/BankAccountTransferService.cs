@@ -13,11 +13,13 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
 {
     private readonly ApplicationDbContext _context;
     private readonly ITransactionService _transactions;
+    private readonly ISystemAccountService _systemAccounts;
 
-    public BankAccountTransferService(ApplicationDbContext context, ITransactionService transactions)
+    public BankAccountTransferService(ApplicationDbContext context, ITransactionService transactions, ISystemAccountService systemAccounts)
     {
         _context = context;
         _transactions = transactions;
+        _systemAccounts = systemAccounts;
     }
 
     public async Task<int> GetNextNumberAsync(int tenantId)
