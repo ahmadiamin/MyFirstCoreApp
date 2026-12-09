@@ -786,8 +786,11 @@ public sealed class BankFinancingService : IBankFinancingService
         }
 
         var bankAccount = await _context.Accounts.FirstOrDefaultAsync(a =>
-            a.Id == bankAccountId && a.TenantId == payment.TenantId)
-            ?? throw new InvalidOperationException("حساب بانکی پرداخت قسط پیدا نشد.");
+            a.Id == bankAccountId &&
+            a.TenantId == payment.TenantId &&
+            a.IsActive &&
+            (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
+            ?? throw new InvalidOperationException("حساب پرداخت قسط باید یک حساب بانکی یا صندوق فعال در شرکت جاری باشد.");
         var bankScope = bankAccount.BankOwnershipScope;
         if (bankScope is not (AccountingScope.Personal or AccountingScope.Business))
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب پرداخت قسط را مشخص کنید.");
