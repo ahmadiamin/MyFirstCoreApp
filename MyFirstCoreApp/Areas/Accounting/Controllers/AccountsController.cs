@@ -67,11 +67,72 @@ public class AccountsController : Controller
         return View(items);
     }
 
+    // GET: /Accounting/Accounts/Tree
+    [Authorize(Policy = "Account.View")]
+    public IActionResult Tree() => View();
+
+    // GET: /Accounting/Accounts/GetTreeData
+    [HttpGet]
+    [Authorize(Policy = "Account.View")]
+    public async Task<IActionResult> GetTreeData()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        var accounts = await _context.Accounts
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value)
+            .OrderBy(x => x.Code)
+            .Select(x => new
+            {
+                id = x.Id,
+                parentId = x.ParentId,
+                code = x.Code,
+                name = x.Name,
+                levelNumber = x.LevelNumber,
+                nature = (int)x.Nature,
+                natureName = GetAccountNatureName(x.Nature),
+                isPostingAllowed = x.IsPostingAllowed,
+                isActive = x.IsActive,
+                accountTypeName = GetAccountTypeName(x.AccountType),
+                hasTransactions = _context.TransactionLines.Any(l =>
+                    l.TenantId == tenantId.Value && l.AccountId == x.Id && !l.IsDeleted)
+            })
+            .ToListAsync();
+
+        var parentIds = accounts.Where(x => x.parentId.HasValue)
+            .Select(x => x.parentId!.Value).ToHashSet();
+
+        return Json(accounts.Select(x => new
+        {
+            x.id, x.parentId, x.code, x.name, x.levelNumber, x.nature,
+            x.natureName, x.isPostingAllowed, x.isActive, x.accountTypeName,
+            x.hasTransactions, hasChildren = parentIds.Contains(x.id)
+        }));
+    }
+
     // GET: /Accounting/Accounts/Create
     [Authorize(Policy = "Account.Create")]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? parentId = null)
     {
         var model = new AccountFormViewModel();
+        if (parentId.HasValue)
+        {
+            var tenantId = _currentTenant.TenantId;
+            if (!tenantId.HasValue) return Forbid();
+
+            var parent = await _context.Accounts.FirstOrDefaultAsync(x =>
+                x.Id == parentId.Value && x.TenantId == tenantId.Value);
+            if (parent == null) return NotFound();
+
+            model.ParentId = parent.Id;
+            model.LevelNumber = parent.LevelNumber + 1;
+            model.AccountCategoryId = parent.AccountCategoryId;
+            model.AccountType = parent.AccountType;
+            model.Nature = parent.Nature;
+            model.IsPostingAllowed = true;
+        }
+
         await PopulateFormOptionsAsync(model);
         return View(model);
     }
