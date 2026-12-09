@@ -120,14 +120,14 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         var paymentAccountScope = expenseScope == AccountingScope.Unclassified
             ? AccountingScope.Unclassified
             : account.BankOwnershipScope;
-        if (expenseScope is AccountingScope.Personal or AccountingScope.Business &&
+        if ((expenseScope is AccountingScope.Personal or AccountingScope.Business) &&
             paymentAccountScope is not (AccountingScope.Personal or AccountingScope.Business))
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق پرداخت را مشخص کنید.");
 
         await using var tx = await _db.Database.BeginTransactionAsync();
         var payable = await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
-        var crossesOwnership = expenseScope is AccountingScope.Personal or AccountingScope.Business &&
-            paymentAccountScope is AccountingScope.Personal or AccountingScope.Business &&
+        var crossesOwnership = (expenseScope is AccountingScope.Personal or AccountingScope.Business) &&
+            (paymentAccountScope is AccountingScope.Personal or AccountingScope.Business) &&
             expenseScope != paymentAccountScope;
         var ownerCurrentAccount = crossesOwnership
             ? await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable)
