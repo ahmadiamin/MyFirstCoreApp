@@ -16,6 +16,10 @@ public class LegacyAccountReconciliationRowViewModel
     public string? Code { get; set; }
     public string Name { get; set; } = string.Empty;
     public string AccountTypeName { get; set; } = string.Empty;
+    public string? SuggestedCode { get; set; }
+    public string? SuggestedName { get; set; }
+    public string SuggestionStatus { get; set; } = "نیازمند بررسی";
+    public string SuggestionReason { get; set; } = string.Empty;
     public int TotalLineCount { get; set; }
     public int PostedLineCount { get; set; }
     public int DraftLineCount { get; set; }
