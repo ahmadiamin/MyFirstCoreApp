@@ -298,24 +298,121 @@ public class LoanService : ILoanService
         if (!string.IsNullOrWhiteSpace(userDescription))
             description += " - " + userDescription.Trim();
 
-        var lines = new List<TransactionLine>
+        var bankAccount = await _context.Accounts.FirstOrDefaultAsync(a =>
+            a.Id == accountId && a.TenantId == tenantId)
+            ?? throw new InvalidOperationException("حساب بانکی یا صندوق قرض پیدا نشد.");
+        var bankScope = bankAccount.BankOwnershipScope;
+        if (bankScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق را مشخص کنید.");
+
+        var party = direction == LoanDirection.Given
+            ? await _systemAccounts.GetOrCreateAsync(tenantId, "دریافتنی", AccountType.Receivable)
+            : await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
+
+        var title = (direction, repayment) switch
         {
-            new()
+            (LoanDirection.Given, false) => $"قرض داده‌شده به {contactName}",
+            (LoanDirection.Taken, false) => $"قرض گرفته‌شده از {contactName}",
+            (LoanDirection.Given, true) => $"بازپرداخت قرض (دریافت از {contactName})",
+            _ => $"بازپرداخت قرض (پرداخت به {contactName})"
+        };
+
+        var description = "سند خودکار " + title;
+        if (!string.IsNullOrWhiteSpace(userDescription))
+            description += " - " + userDescription.Trim();
+
+        var lines = new List<TransactionLine>();
+        var partyIsDebit = !cashIn;
+        if (bankScope == AccountingScope.Personal)
+        {
+            lines.Add(new TransactionLine
             {
                 AccountId = accountId,
+                AccountingScope = AccountingScope.Personal,
                 Debit = cashIn ? amount : 0,
                 Credit = cashIn ? 0 : amount,
                 Description = title
-            },
-            new()
+            });
+            lines.Add(new TransactionLine
             {
                 AccountId = party.Id,
+                AccountingScope = AccountingScope.Personal,
                 ContactId = contactId,
-                Debit = cashIn ? 0 : amount,
-                Credit = cashIn ? amount : 0,
+                Debit = partyIsDebit ? amount : 0,
+                Credit = partyIsDebit ? 0 : amount,
                 Description = title
+            });
+        }
+        else
+        {
+            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+            if (cashIn)
+            {
+                // وجه قرض شخصی به حساب شرکت وارد شده است.
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accountId,
+                    AccountingScope = AccountingScope.Business,
+                    Debit = amount,
+                    Description = title
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = AccountingScope.Business,
+                    Credit = amount,
+                    Description = "بدهی شرکت به مالک بابت وجه قرض شخصی"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = AccountingScope.Personal,
+                    Debit = amount,
+                    Description = "طلب مالک بابت وجه قرض واریزشده به شرکت"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = party.Id,
+                    AccountingScope = AccountingScope.Personal,
+                    ContactId = contactId,
+                    Credit = amount,
+                    Description = title
+                });
             }
-        };
+            else
+            {
+                // پرداخت یا بازپرداخت قرض شخصی از حساب شرکت انجام شده است.
+                lines.Add(new TransactionLine
+                {
+                    AccountId = party.Id,
+                    AccountingScope = AccountingScope.Personal,
+                    ContactId = contactId,
+                    Debit = amount,
+                    Description = title
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = AccountingScope.Personal,
+                    Credit = amount,
+                    Description = "بدهی مالک بابت پرداخت شخصی از حساب شرکت"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = AccountingScope.Business,
+                    Debit = amount,
+                    Description = "طلب شرکت بابت پرداخت قرض شخصی مالک"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = accountId,
+                    AccountingScope = AccountingScope.Business,
+                    Credit = amount,
+                    Description = title
+                });
+            }
+        }
 
         return new Transaction
         {
