@@ -1,0 +1,219 @@
+@{
+    ViewData["Title"] = "درخت حساب‌ها";
+}
+
+<style>
+    .account-tree-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .account-tree-toolbar .search-box { flex:1 1 260px; }
+    .account-tree { width:100%; }
+    .account-tree-row { display:flex; align-items:center; gap:8px; min-height:42px; padding:6px 8px; border-bottom:1px solid var(--border-color, #e5e7eb); }
+    .account-tree-row:hover { background:rgba(127,127,127,.07); }
+    .tree-indent { flex:0 0 auto; display:inline-block; }
+    .tree-toggle { width:26px; height:26px; padding:0; border:0; background:transparent; color:inherit; }
+    .tree-toggle-placeholder { display:inline-block; width:26px; }
+    .tree-account-code { direction:ltr; min-width:78px; text-align:right; font-family:monospace; }
+    .tree-account-name { flex:1 1 auto; min-width:120px; }
+    .tree-meta { font-size:12px; color:var(--text-muted, #6c757d); }
+    .tree-actions { display:flex; gap:4px; flex:0 0 auto; }
+    .tree-actions .btn { padding:3px 7px; }
+    .tree-badge { font-size:11px; padding:2px 6px; border-radius:10px; white-space:nowrap; }
+    .tree-postable { background:rgba(40,167,69,.12); color:#218838; }
+    .tree-nonpostable { background:rgba(108,117,125,.12); color:inherit; }
+    .tree-empty { padding:30px 12px; text-align:center; color:#888; }
+    @@media(max-width:767.98px) {
+        .account-tree-row { flex-wrap:wrap; }
+        .tree-account-name { flex-basis:calc(100% - 130px); }
+        .tree-actions { margin-right:auto; }
+    }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@Html.AntiForgeryToken()
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+        <h3 class="card-title mb-1"><i class="fa fa-sitemap ml-1"></i> درخت حساب‌ها</h3>
+        <div class="card-tools">
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-list ml-1"></i> نمایش فهرستی
+            </a>
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="fa fa-plus ml-1"></i> حساب جدید
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="account-tree-toolbar mb-3">
+            <input id="treeSearch" class="form-control search-box" placeholder="جستجو بر اساس کد یا عنوان حساب..." />
+            <select id="levelFilter" class="form-control" style="max-width:180px">
+                <option value="">همه سطوح</option>
+            </select>
+            <select id="natureFilter" class="form-control" style="max-width:160px">
+                <option value="">همه ماهیت‌ها</option>
+                <option value="بدهکار">بدهکار</option>
+                <option value="بستانکار">بستانکار</option>
+                <option value="خنثی">خنثی</option>
+            </select>
+            <select id="postingFilter" class="form-control" style="max-width:170px">
+                <option value="">همه حساب‌ها</option>
+                <option value="true">قابل ثبت مستقیم</option>
+                <option value="false">غیرقابل ثبت مستقیم</option>
+            </select>
+            <button type="button" id="expandAll" class="btn btn-outline-secondary btn-sm">باز کردن همه</button>
+            <button type="button" id="collapseAll" class="btn btn-outline-secondary btn-sm">بستن همه</button>
+        </div>
+        <div class="small text-muted mb-2" id="treeCount"></div>
+        <div id="accountTree" class="account-tree">
+            <div class="tree-empty"><i class="fa fa-spinner fa-spin"></i> در حال بارگذاری حساب‌ها...</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(function () {
+    let accounts = [];
+    let byId = new Map();
+    let children = new Map();
+    let collapsed = new Set();
+    let maxLevel = 0;
+
+    const $tree = $('#accountTree');
+    const token = $('input[name="__RequestVerificationToken"]').val();
+
+    function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+            return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+        });
+    }
+
+    function toFa(value) {
+        return String(value).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function loadTree() {
+        $.get('/Accounting/Accounts/GetTreeData')
+            .done(function (result) {
+                accounts = result.accounts || [];
+                maxLevel = result.maxLevel || 0;
+                byId = new Map(accounts.map(x => [x.id, x]));
+                children = new Map();
+                accounts.forEach(x => {
+                    const key = x.parentId || 0;
+                    if (!children.has(key)) children.set(key, []);
+                    children.get(key).push(x);
+                });
+                children.forEach(list => list.sort((a,b) => String(a.code || '').localeCompare(String(b.code || ''), 'en')));
+                const $level = $('#levelFilter');
+                for (let i=1; i<=maxLevel; i++)
+                    $level.append('<option value="' + i + '">سطح ' + toFa(i) + '</option>');
+                render();
+            })
+            .fail(function () {
+                $tree.html('<div class="tree-empty text-danger">خطا در دریافت ساختار حساب‌ها.</div>');
+            });
+    }
+
+    function matchesFilters(x) {
+        const q = ($('#treeSearch').val() || '').trim().toLowerCase();
+        const level = $('#levelFilter').val();
+        const nature = $('#natureFilter').val();
+        const posting = $('#postingFilter').val();
+        return (!q || String(x.code || '').toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
+            && (!level || String(x.levelNumber) === level)
+            && (!nature || x.natureName === nature)
+            && (!posting || String(x.isPostingAllowed) === posting);
+    }
+
+    function visibleIds() {
+        const visible = new Set();
+        accounts.forEach(x => {
+            if (!matchesFilters(x)) return;
+            let current = x;
+            while (current) {
+                visible.add(current.id);
+                current = current.parentId ? byId.get(current.parentId) : null;
+            }
+        });
+        return visible;
+    }
+
+    function renderNode(x, depth, visible) {
+        if (!visible.has(x.id)) return '';
+        const kids = children.get(x.id) || [];
+        const hasKids = kids.length > 0;
+        const isCollapsed = collapsed.has(x.id) && !$('#treeSearch').val();
+        const indent = '<span class="tree-indent" style="width:' + (depth * 20) + 'px"></span>';
+        const toggle = hasKids
+            ? '<button type="button" class="tree-toggle" data-toggle-id="' + x.id + '" title="' + (isCollapsed ? 'باز کردن' : 'بستن') + '"><i class="fa ' + (isCollapsed ? 'fa-chevron-left' : 'fa-chevron-down') + '"></i></button>'
+            : '<span class="tree-toggle-placeholder"></span>';
+
+        let actions = '<a class="btn btn-xs btn-outline-primary" href="/Accounting/Accounts/Edit/' + x.id + '" title="ویرایش"><i class="fa fa-pen"></i></a>';
+        if (!x.isPostingAllowed && x.levelNumber < maxLevel) {
+            actions += '<a class="btn btn-xs btn-outline-success" href="/Accounting/Accounts/Create?parentId=' + x.id + '" title="افزودن زیرحساب"><i class="fa fa-plus"></i></a>';
+        }
+        if (!hasKids && !x.hasTransactions) {
+            actions += '<button type="button" class="btn btn-xs btn-outline-danger delete-tree-account" data-id="' + x.id + '" data-name="' + esc(x.name) + '" title="حذف"><i class="fa fa-trash"></i></button>';
+        }
+
+        let html = '<div class="account-tree-row">' + indent + toggle
+            + '<span class="tree-account-code">' + esc(x.code || '—') + '</span>'
+            + '<span class="tree-account-name">' + esc(x.name) + '</span>'
+            + '<span class="tree-meta d-none d-sm-inline">سطح ' + toFa(x.levelNumber || 'قدیمی') + '</span>'
+            + '<span class="tree-badge ' + (x.isPostingAllowed ? 'tree-postable' : 'tree-nonpostable') + '">' + (x.isPostingAllowed ? 'قابل ثبت' : 'گروه') + '</span>'
+            + '<span class="tree-meta d-none d-md-inline">' + esc(x.natureName || '') + '</span>'
+            + '<span class="tree-actions">' + actions + '</span></div>';
+
+        if (hasKids && !isCollapsed)
+            kids.forEach(child => { html += renderNode(child, depth + 1, visible); });
+        return html;
+    }
+
+    function render() {
+        const visible = visibleIds();
+        const roots = children.get(0) || [];
+        let html = '';
+        roots.forEach(x => { html += renderNode(x, 0, visible); });
+        $tree.html(html || '<div class="tree-empty">حسابی با این فیلترها پیدا نشد.</div>');
+        $('#treeCount').text('تعداد حساب‌ها: ' + toFa(visible.size) + ' از ' + toFa(accounts.length));
+    }
+
+    $('#treeSearch, #levelFilter, #natureFilter, #postingFilter').on('input change', render);
+    $('#accountTree').on('click', '[data-toggle-id]', function () {
+        const id = Number($(this).attr('data-toggle-id'));
+        if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+        render();
+    });
+    $('#expandAll').on('click', function () { collapsed.clear(); render(); });
+    $('#collapseAll').on('click', function () {
+        accounts.forEach(x => { if ((children.get(x.id) || []).length) collapsed.add(x.id); });
+        render();
+    });
+
+    $('#accountTree').on('click', '.delete-tree-account', function () {
+        const id = Number($(this).data('id'));
+        const name = $(this).data('name');
+        if (!confirm('حساب «' + name + '» حذف شود؟')) return;
+        $.ajax({
+            url: '/Accounting/Accounts/Delete',
+            type: 'POST',
+            data: { id: id, __RequestVerificationToken: token },
+            success: function (response) {
+                if (response && response.success) loadTree();
+                else alert((response && response.message) || 'حذف حساب انجام نشد.');
+            },
+            error: function () { alert('در حذف حساب خطایی رخ داد.'); }
+        });
+    });
+
+    loadTree();
+});
+</script>
+}
