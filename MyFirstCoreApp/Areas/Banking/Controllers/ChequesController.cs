@@ -287,6 +287,7 @@ public class ChequesController : Controller
             Id = entity.Id,
             ChequeNumber = entity.ChequeNumber,
             Direction = entity.Direction,
+            AccountingScope = entity.AccountingScope,
             Amount = entity.Amount,
             IssueDate = PersianDate.Format(entity.IssueDate),
             DueDate = PersianDate.Format(entity.DueDate),
@@ -532,6 +533,7 @@ public class ChequesController : Controller
         {
             ChequeNumber = PersianDate.NormalizeDigits(model.ChequeNumber).Trim(),
             Direction = model.Direction,
+            AccountingScope = model.AccountingScope,
             Amount = model.Amount,
             IssueDate = issueDate,
             DueDate = dueDate,
