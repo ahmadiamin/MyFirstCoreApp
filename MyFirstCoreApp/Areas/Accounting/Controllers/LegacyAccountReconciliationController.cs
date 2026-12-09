@@ -301,6 +301,16 @@ public class LegacyAccountReconciliationController : Controller
                         : string.Join("، ", payment.Allocations.Select(a =>
                             $"فاکتور {GetInvoiceTypeName(a.InvoiceType)} شماره {a.InvoiceNumber}: {a.Amount:N0}"));
                     line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
+
+                    if (account.Name == "پرداختنی"
+                        && payment.Allocations.Count > 0
+                        && payment.Allocations.All(a => a.InvoiceType is "Purchase" or "PurchaseReturn"))
+                    {
+                        line.SuggestedTargetCode = "3010301";
+                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.MappingStatus = "تطبیق‌شده با تخصیص فاکتور خرید";
+                        line.MappingReason = "تخصیص‌های ثبت‌شده این پرداخت فقط به فاکتور خرید یا برگشت از خرید هستند. ارتباط مبلغ و مانده هر فاکتور پیش از انتقال نهایی کنترل شود.";
+                    }
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
@@ -350,9 +360,6 @@ public class LegacyAccountReconciliationController : Controller
             "هدیه و کادو" => ("80301", "هزینه هدایا و امور رفاهی"),
             _ => ((string?)null, (string?)null)
         };
-
-        if (name.Trim() == "پرداختنی")
-            return (null, null, "ترکیبی؛ عدم نگاشت خودکار", "این حساب گردش فاکتور، چک، تسهیلات و هزینه را با هم دارد؛ باید بر اساس نوع سند و ماهیت شخصی/شرکتی تفکیک شود.");
 
         if (name.Trim() == "دریافتنی")
             return (null, null, "ترکیبی؛ تفکیک مطالبات لازم است", "بخش عمده گردش به فاکتورها و دریافت‌وپرداخت مربوط است، اما وام پرداختی و اسناد دستی هم وجود دارد. فقط سطرهای مطالبات تجاری به 10302 و وام‌های پرداختی به سایر حساب‌های دریافتنی منتقل شوند.");
