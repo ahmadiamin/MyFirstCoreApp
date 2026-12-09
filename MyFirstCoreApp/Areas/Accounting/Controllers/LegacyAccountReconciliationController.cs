@@ -206,6 +206,81 @@ public class LegacyAccountReconciliationController : Controller
             .GroupBy(x => x.TransactionId)
             .ToDictionary(x => x.Key, x => x.ToList());
 
+        // اطلاعات مرجع واقعی برای تطبیق پرداخت‌ها و هزینه‌ها؛ فقط خواندنی و محدود به شرکت فعال.
+        var paymentIds = lines
+            .Where(x => x.ReferenceType == "Payment" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var paymentSources = paymentIds.Length == 0
+            ? new List<PaymentSourceInfo>()
+            : await _context.Payments
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && paymentIds.Contains(x.Id))
+                .Select(x => new PaymentSourceInfo
+                {
+                    Id = x.Id,
+                    Number = x.Number,
+                    Amount = x.Amount,
+                    AllocatedAmount = x.AllocatedAmount,
+                    ContactName = x.Contact != null ? x.Contact.Name : null,
+                    Allocations = x.Allocations.Select(a => new PaymentAllocationSourceInfo
+                    {
+                        InvoiceNumber = a.Invoice.Number,
+                        InvoiceType = a.Invoice.InvoiceType.ToString(),
+                        Amount = a.Amount
+                    }).ToList()
+                })
+                .ToListAsync();
+        var paymentSourceById = paymentSources.ToDictionary(x => x.Id);
+
+        var expenseIds = lines
+            .Where(x => x.ReferenceType == "ProjectExpense" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var expenseSources = expenseIds.Length == 0
+            ? new List<ProjectExpenseSourceInfo>()
+            : await _context.ProjectExpenses
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && expenseIds.Contains(x.Id))
+                .Select(x => new ProjectExpenseSourceInfo
+                {
+                    Id = x.Id,
+                    Number = x.Number,
+                    Amount = x.Amount,
+                    Description = x.Description,
+                    ExpenseAccountName = x.ExpenseAccount.Name,
+                    AccountingScope = x.AccountingScope.ToString()
+                })
+                .ToListAsync();
+        var expenseSourceById = expenseSources.ToDictionary(x => x.Id);
+
+        var expensePaymentIds = lines
+            .Where(x => x.ReferenceType == "ProjectExpensePayment" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var expensePaymentSources = expensePaymentIds.Length == 0
+            ? new List<ProjectExpensePaymentSourceInfo>()
+            : await _context.ProjectExpensePayments
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && expensePaymentIds.Contains(x.Id))
+                .Select(x => new ProjectExpensePaymentSourceInfo
+                {
+                    Id = x.Id,
+                    ExpenseNumber = x.ProjectExpense.Number,
+                    Amount = x.Amount,
+                    ExpenseDescription = x.ProjectExpense.Description,
+                    BankAccountName = x.Account.Name,
+                    AccountingScope = x.ProjectExpense.AccountingScope.ToString()
+                })
+                .ToListAsync();
+        var expensePaymentSourceById = expensePaymentSources.ToDictionary(x => x.Id);
+
         foreach (var line in lines)
         {
             if (counterpartGroups.TryGetValue(line.TransactionId, out var related))
@@ -216,6 +291,26 @@ public class LegacyAccountReconciliationController : Controller
             line.SuggestedTargetName = recommendation.Name;
             line.MappingStatus = recommendation.Status;
             line.MappingReason = recommendation.Reason;
+
+            if (line.ReferenceId.HasValue)
+            {
+                if (line.ReferenceType == "Payment" && paymentSourceById.TryGetValue(line.ReferenceId.Value, out var payment))
+                {
+                    var allocations = payment.Allocations.Count == 0
+                        ? "تخصیص ثبت‌شده به فاکتور ندارد"
+                        : string.Join("، ", payment.Allocations.Select(a =>
+                            $"فاکتور {GetInvoiceTypeName(a.InvoiceType)} شماره {a.InvoiceNumber}: {a.Amount:N0}"));
+                    line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
+                }
+                else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
+                {
+                    line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت: {GetScopeName(expense.AccountingScope)} | شرح: {expense.Description}";
+                }
+                else if (line.ReferenceType == "ProjectExpensePayment" && expensePaymentSourceById.TryGetValue(line.ReferenceId.Value, out var expensePayment))
+                {
+                    line.SourceDetail = $"پرداخت هزینه مرتبط با هزینه شماره {expensePayment.ExpenseNumber:N0} | مبلغ پرداخت: {expensePayment.Amount:N0} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} | ماهیت هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح هزینه: {expensePayment.ExpenseDescription}";
+                }
+            }
         }
 
         var model = new LegacyAccountReconciliationDetailsViewModel
@@ -283,6 +378,23 @@ public class LegacyAccountReconciliationController : Controller
         return (null, null, "نیازمند بررسی", "برای تعیین کد استاندارد، شرح گردش‌ها، حساب‌های مقابل و کاربرد حساب باید بررسی شود.");
     }
 
+    private static string GetScopeName(string scope) => scope switch
+    {
+        "Personal" => "شخصی",
+        "Business" => "شرکتی",
+        _ => "تعیین‌نشده"
+    };
+
+    private static string GetInvoiceTypeName(string invoiceType) => invoiceType switch
+    {
+        "Purchase" => "خرید",
+        "PurchaseReturn" => "برگشت از خرید",
+        "Sale" => "فروش",
+        "SalesReturn" => "برگشت از فروش",
+        "PreInvoice" => "پیش‌فاکتور",
+        _ => invoiceType
+    };
+
     private static (string? Code, string? Name, string Status, string Reason) GetLineMappingSuggestion(
         string accountName, string? referenceType)
     {
@@ -306,6 +418,43 @@ public class LegacyAccountReconciliationController : Controller
             _ => (null, null, "نیازمند بررسی",
                 "نوع مرجع برای تعیین حساب مقصد کافی نیست؛ شرح سند و حساب‌های مقابل باید بررسی شوند.")
         };
+    }
+
+    private sealed class PaymentSourceInfo
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public decimal Amount { get; set; }
+        public decimal AllocatedAmount { get; set; }
+        public string? ContactName { get; set; }
+        public List<PaymentAllocationSourceInfo> Allocations { get; set; } = new();
+    }
+
+    private sealed class PaymentAllocationSourceInfo
+    {
+        public int InvoiceNumber { get; set; }
+        public string InvoiceType { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+    }
+
+    private sealed class ProjectExpenseSourceInfo
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public decimal Amount { get; set; }
+        public string Description { get; set; } = string.Empty;
+        public string ExpenseAccountName { get; set; } = string.Empty;
+        public string AccountingScope { get; set; } = string.Empty;
+    }
+
+    private sealed class ProjectExpensePaymentSourceInfo
+    {
+        public int Id { get; set; }
+        public int ExpenseNumber { get; set; }
+        public decimal Amount { get; set; }
+        public string ExpenseDescription { get; set; } = string.Empty;
+        public string BankAccountName { get; set; } = string.Empty;
+        public string AccountingScope { get; set; } = string.Empty;
     }
 
     private static string GetReferenceTypeName(string? referenceType) => referenceType switch
