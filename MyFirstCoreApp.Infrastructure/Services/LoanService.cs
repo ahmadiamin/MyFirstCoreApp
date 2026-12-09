@@ -282,22 +282,6 @@ public class LoanService : ILoanService
         var cashIn = (direction == LoanDirection.Taken && !repayment)
                      || (direction == LoanDirection.Given && repayment);
 
-        var party = direction == LoanDirection.Given
-            ? await _systemAccounts.GetOrCreateAsync(tenantId, "دریافتنی", AccountType.Receivable)
-            : await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
-
-        var title = (direction, repayment) switch
-        {
-            (LoanDirection.Given, false) => $"قرض داده‌شده به {contactName}",
-            (LoanDirection.Taken, false) => $"قرض گرفته‌شده از {contactName}",
-            (LoanDirection.Given, true) => $"بازپرداخت قرض (دریافت از {contactName})",
-            _ => $"بازپرداخت قرض (پرداخت به {contactName})"
-        };
-
-        var description = "سند خودکار " + title;
-        if (!string.IsNullOrWhiteSpace(userDescription))
-            description += " - " + userDescription.Trim();
-
         var bankAccount = await _context.Accounts.FirstOrDefaultAsync(a =>
             a.Id == accountId && a.TenantId == tenantId)
             ?? throw new InvalidOperationException("حساب بانکی یا صندوق قرض پیدا نشد.");
