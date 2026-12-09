@@ -111,6 +111,11 @@ $(function () {
                     children.get(key).push(x);
                 });
                 children.forEach(list => list.sort((a,b) => String(a.code || '').localeCompare(String(b.code || ''), 'en')));
+                // در بارگذاری اولیه فقط گروه‌های ریشه باز باشند؛ همه زیرشاخه‌ها بسته بمانند.
+                collapsed.clear();
+                accounts.forEach(x => {
+                    if ((children.get(x.id) || []).length) collapsed.add(x.id);
+                });
                 const $level = $('#levelFilter');
                 for (let i=1; i<=maxLevel; i++)
                     $level.append('<option value="' + i + '">سطح ' + toFa(i) + '</option>');
@@ -149,7 +154,9 @@ $(function () {
         if (!visible.has(x.id)) return '';
         const kids = children.get(x.id) || [];
         const hasKids = kids.length > 0;
-        const isCollapsed = collapsed.has(x.id) && !$('#treeSearch').val();
+        const hasActiveFilter = ($('#treeSearch').val() || '').trim()
+            || $('#levelFilter').val() || $('#natureFilter').val() || $('#postingFilter').val();
+        const isCollapsed = collapsed.has(x.id) && !hasActiveFilter;
         const indent = '<span class="tree-indent" style="width:' + (depth * 20) + 'px"></span>';
         const toggle = hasKids
             ? '<button type="button" class="tree-toggle" data-toggle-id="' + x.id + '" title="' + (isCollapsed ? 'باز کردن' : 'بستن') + '"><i class="fa ' + (isCollapsed ? 'fa-chevron-left' : 'fa-chevron-down') + '"></i></button>'
