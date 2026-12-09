@@ -18,6 +18,9 @@ public class Cheque : TenantEntity
     /// <summary>جهت چک (دریافتنی/پرداختنی)</summary>
     public ChequeDirection Direction { get; set; }
 
+    /// <summary>ماهیت شخصی یا شرکتی چک.</summary>
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Unclassified;
+
     /// <summary>وضعیت چک</summary>
     public ChequeStatus Status { get; set; } = ChequeStatus.InProgress;
 
