@@ -49,8 +49,13 @@
                 </div>
                 <div class="card-body">
                     <div class="legacy-detail-summary">
-                        <div class="legacy-detail-box">سطر دارای پیشنهاد<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">سطر نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">پیشنهاد مشروط<strong class="d-block mt-1">@Model.ConditionalLineCount.ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">تأییدشده برای انتقال<strong class="d-block mt-1">@Model.ConfirmedLineCount.ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">بدون مقصد؛ نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
+                        <div class="alert alert-warning mt-2 mb-0">
+                            داشتن کد مقصد به معنی تأیید انتقال نیست. پیشنهادهای مشروط تا زمان تأیید ماهیت، تطبیق سند مرجع و کنترل حساب مقابل قابل اجرا نیستند.
+                        </div>
                     </div>
                     @if (Model.SuggestedMappings.Count == 0)
                     {
