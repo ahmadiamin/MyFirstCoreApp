@@ -1,0 +1,71 @@
+@model List<MyFirstCoreApp.Areas.Accounting.ViewModels.Account.AuxiliaryDimensionListItemViewModel>
+
+@{
+    ViewData["Title"] = "تفصیلی‌های شناور";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        @TempData["Success"]
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-tags"></i> ابعاد تفصیلی شناور</h3>
+        <div class="card-tools">
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i> بُعد جدید</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>کد</th>
+                        <th>عنوان بُعد</th>
+                        <th>تعداد مقادیر فعال</th>
+                        <th>الزامی</th>
+                        <th>وضعیت</th>
+                        <th style="width:90px">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted">هنوز بُعد تفصیلی تعریف نشده است.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><bdi dir="ltr">@item.Code</bdi></td>
+                            <td>@item.Name</td>
+                            <td>@item.ValuesCount</td>
+                            <td>@(item.IsRequired ? "بله" : "خیر")</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge badge-success">فعال</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-secondary">غیرفعال</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm" title="ویرایش">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
