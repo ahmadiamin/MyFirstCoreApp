@@ -526,6 +526,7 @@ public class ReportsController : Controller
         AccountType.Income => "درآمد",
         AccountType.Expense => "هزینه",
         AccountType.Contra => "واسط",
+        AccountType.General => "عمومی",
         _ => "-"
     };
 
