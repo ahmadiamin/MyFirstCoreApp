@@ -41,6 +41,53 @@
         }
         else
         {
+            <div class="card border mb-3">
+                <div class="card-header">
+                    <strong>پیش‌نمایش پیشنهاد کدینگ</strong>
+                    <span class="legacy-muted mr-2">این جدول فقط جمع‌بندی پیشنهادهاست و هیچ سطر یا حسابی را تغییر نمی‌دهد.</span>
+                </div>
+                <div class="card-body">
+                    <div class="legacy-detail-summary">
+                        <div class="legacy-detail-box">سطر دارای پیشنهاد<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">سطر نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
+                    </div>
+                    @if (Model.SuggestedMappings.Count == 0)
+                    {
+                        <div class="text-muted">برای سطرهای این حساب هنوز مقصد استاندارد مشخصی پیشنهاد نشده است.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>حساب مقصد پیشنهادی</th>
+                                        <th>تعداد سطر</th>
+                                        <th>سطر قطعی</th>
+                                        <th>ماهیت تعیین‌نشده</th>
+                                        <th class="text-left">جمع بدهکار</th>
+                                        <th class="text-left">جمع بستانکار</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var mapping in Model.SuggestedMappings)
+                                    {
+                                        <tr>
+                                            <td><strong>@mapping.TargetCode</strong> - @mapping.TargetName</td>
+                                            <td>@mapping.LineCount.ToString("N0")</td>
+                                            <td>@mapping.PostedLineCount.ToString("N0")</td>
+                                            <td>@mapping.UnclassifiedScopeLineCount.ToString("N0")</td>
+                                            <td class="legacy-number">@mapping.Debit.ToString("N0")</td>
+                                            <td class="legacy-number">@mapping.Credit.ToString("N0")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+
             @foreach (var line in Model.Lines)
             {
                 <section class="legacy-document">
