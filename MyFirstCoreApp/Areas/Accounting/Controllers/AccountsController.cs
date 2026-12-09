@@ -388,6 +388,13 @@ public class AccountsController : Controller
             var codeUnchanged = !isNewAccount
                 && string.Equals(model.Code?.Trim(), originalCode, StringComparison.Ordinal);
 
+            if (hierarchyChanged && await _context.Accounts.AnyAsync(x => x.ParentId == account.Id && x.Id != account.Id))
+            {
+                ModelState.AddModelError(nameof(model.ParentId),
+                    "حسابی که زیرحساب دارد، قابل انتقال به سطح یا حساب والد دیگری نیست.");
+                return;
+            }
+
             if (!setting.AllowManualCodeEdit && !hierarchyChanged && !isNewAccount)
                 model.Code = originalCode;
 
