@@ -59,6 +59,18 @@
                     {
                         <div class="legacy-muted mt-2">شرح سند: @line.TransactionDescription</div>
                     }
+                    <div class="alert alert-light border mt-2 mb-2">
+                        <strong>پیشنهاد بررسی این سطر:</strong>
+                        @if (!string.IsNullOrWhiteSpace(line.SuggestedTargetCode))
+                        {
+                            <span class="font-weight-bold">@line.SuggestedTargetCode - @line.SuggestedTargetName</span>
+                        }
+                        else
+                        {
+                            <span>@line.MappingStatus</span>
+                        }
+                        <div class="legacy-muted mt-1">@line.MappingReason</div>
+                    </div>
                     <div class="table-responsive">
                         <table>
                             <thead>
