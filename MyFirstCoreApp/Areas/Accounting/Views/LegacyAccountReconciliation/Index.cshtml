@@ -55,6 +55,13 @@
                         <span class="muted"> | سطر سند: @row.TotalLineCount.ToString("N0")</span>
                         <span class="muted"> | مانده قطعی: @row.NetBalance.ToString("N0")</span>
                     </summary>
+                    <div class="mt-2">
+                        <a asp-area="Accounting" asp-controller="LegacyAccountReconciliation"
+                           asp-action="Details" asp-route-id="@row.Id"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="fa fa-list"></i> مشاهده سطر اسناد و حساب‌های مقابل
+                        </a>
+                    </div>
                     <div class="row mt-2">
                         <div class="col-md-3"><span class="muted">نوع حساب:</span> @row.AccountTypeName</div>
                         <div class="col-md-3"><span class="muted">سطر قطعی:</span> @row.PostedLineCount.ToString("N0")</div>
