@@ -466,6 +466,9 @@ public class InvoiceService : IInvoiceService
         if (invoice.Status != InvoiceStatus.Posted)
             throw new InvalidOperationException("تغییر سررسید فقط برای فاکتور قطعی امکان‌پذیر است.");
 
+        if (invoice.TotalAmount > 0 && invoice.PaidAmount >= invoice.TotalAmount)
+            throw new InvalidOperationException("برای فاکتور تسویه‌شده امکان تغییر سررسید وجود ندارد.");
+
         if (newDueDate.HasValue && newDueDate.Value == default)
             throw new InvalidOperationException("تاریخ سررسید معتبر نیست.");
 
