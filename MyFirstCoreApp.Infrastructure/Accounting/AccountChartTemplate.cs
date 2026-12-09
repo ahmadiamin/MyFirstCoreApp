@@ -122,7 +122,7 @@ public static class AccountChartTemplate
         // بدهی‌های غیرتجاری و هزینه‌های ثبت‌شده اما پرداخت‌نشده
         new("30201", "قرض‌ها و وام‌های دریافتی غیر بانکی", 3, "302", AccountNature.Credit),
         new("30202", "هزینه‌های پرداختنی و تسویه‌نشده", 3, "302", AccountNature.Credit),
-        new("30203", "تسهیلات بانکی شخصی مالک", 3, "302", AccountNature.Credit),
+        new("30203", "تسهیلات بانکی شخصی مالک - کوتاه‌مدت", 3, "302", AccountNature.Credit),
 
         // تفکیک تسهیلات بانکی بر اساس سررسید
         new("30701", "تسهیلات بانکی کوتاه‌مدت", 3, "307", AccountNature.Credit),
