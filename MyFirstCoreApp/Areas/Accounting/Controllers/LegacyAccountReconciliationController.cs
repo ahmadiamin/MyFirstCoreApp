@@ -272,6 +272,8 @@ public class LegacyAccountReconciliationController : Controller
                     Amount = x.Amount,
                     AllocatedAmount = x.AllocatedAmount,
                     ContactName = x.Contact != null ? x.Contact.Name : null,
+                    BankAccountName = x.BankAccount != null ? x.BankAccount.Name : null,
+                    BankOwnershipScope = x.BankAccount != null ? x.BankAccount.BankOwnershipScope.ToString() : "Unclassified",
                     Allocations = x.Allocations.Select(a => new PaymentAllocationSourceInfo
                     {
                         InvoiceNumber = a.Invoice.Number,
@@ -323,6 +325,7 @@ public class LegacyAccountReconciliationController : Controller
                     Amount = x.Amount,
                     ExpenseDescription = x.ProjectExpense.Description,
                     BankAccountName = x.Account.Name,
+                    BankOwnershipScope = x.Account.BankOwnershipScope.ToString(),
                     AccountingScope = x.ProjectExpense.AccountingScope.ToString()
                 })
                 .ToListAsync();
@@ -386,7 +389,7 @@ public class LegacyAccountReconciliationController : Controller
                         ? "تخصیص ثبت‌شده به فاکتور ندارد"
                         : string.Join("، ", payment.Allocations.Select(a =>
                             $"فاکتور {GetInvoiceTypeName(a.InvoiceType)} شماره {a.InvoiceNumber}: {a.Amount:N0}"));
-                    line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
+                    line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | حساب بانکی: {payment.BankAccountName ?? "مشخص‌نشده"} ({GetScopeName(payment.BankOwnershipScope)}) | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
 
                     if (account.Name == "پرداختنی"
                         && payment.Allocations.Count > 0
@@ -404,7 +407,7 @@ public class LegacyAccountReconciliationController : Controller
                 }
                 else if (line.ReferenceType == "ProjectExpensePayment" && expensePaymentSourceById.TryGetValue(line.ReferenceId.Value, out var expensePayment))
                 {
-                    line.SourceDetail = $"پرداخت هزینه مرتبط با هزینه شماره {expensePayment.ExpenseNumber:N0} | مبلغ پرداخت: {expensePayment.Amount:N0} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} | ماهیت هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح هزینه: {expensePayment.ExpenseDescription}";
+                    line.SourceDetail = $"پرداخت هزینه مرتبط با هزینه شماره {expensePayment.ExpenseNumber:N0} | مبلغ پرداخت: {expensePayment.Amount:N0} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح هزینه: {expensePayment.ExpenseDescription}";
                 }
             }
         }
@@ -541,6 +544,8 @@ public class LegacyAccountReconciliationController : Controller
         public decimal Amount { get; set; }
         public decimal AllocatedAmount { get; set; }
         public string? ContactName { get; set; }
+        public string? BankAccountName { get; set; }
+        public string BankOwnershipScope { get; set; } = "Unclassified";
         public List<PaymentAllocationSourceInfo> Allocations { get; set; } = new();
     }
 
@@ -568,6 +573,7 @@ public class LegacyAccountReconciliationController : Controller
         public decimal Amount { get; set; }
         public string ExpenseDescription { get; set; } = string.Empty;
         public string BankAccountName { get; set; } = string.Empty;
+        public string BankOwnershipScope { get; set; } = "Unclassified";
         public string AccountingScope { get; set; } = string.Empty;
     }
 
