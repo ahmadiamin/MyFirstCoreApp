@@ -27,6 +27,10 @@ public class LegacyAccountDocumentLineViewModel
     public decimal Credit { get; set; }
     public string? Description { get; set; }
     public string? ContactName { get; set; }
+    public string? SuggestedTargetCode { get; set; }
+    public string? SuggestedTargetName { get; set; }
+    public string MappingStatus { get; set; } = "نیازمند بررسی";
+    public string MappingReason { get; set; } = string.Empty;
     public List<LegacyAccountCounterpartLineViewModel> Counterparts { get; set; } = new();
 }
 
