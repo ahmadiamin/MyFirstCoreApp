@@ -100,7 +100,7 @@ public class LoanService : ILoanService
             if (request.Date < loan.Date)
                 throw new InvalidOperationException("تاریخ بازپرداخت نباید قبل از تاریخ قرض باشد.");
 
-            await EnsureCashOrBankAsync(request.AccountId);
+            await EnsureCashOrBankAsync(request.AccountId, tenantId);
 
             var repaid = await SumRepaymentsAsync(loanId, tenantId);
             var remaining = loan.TotalAmount - repaid;
