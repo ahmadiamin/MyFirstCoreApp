@@ -236,6 +236,7 @@ public sealed class BankFinancingServiceTests : IDisposable
         {
             Name = name,
             AccountType = type,
+            BankOwnershipScope = type is AccountType.Bank or AccountType.Cash ? AccountingScope.Personal : AccountingScope.Unclassified,
             AccountCategoryId = category.Id,
             IsActive = true
         };
@@ -322,7 +323,7 @@ public sealed class BankFinancingServiceTests : IDisposable
         };
 
     private BankFinancingService NewService(ApplicationDbContext context)
-        => new(context, new TransactionService(context));
+        => new(context, new TransactionService(context), new SystemAccountService(context));
 
     private async Task<decimal> AccountBalanceAsync(int accountId)
     {
