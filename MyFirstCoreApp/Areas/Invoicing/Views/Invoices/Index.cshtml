@@ -292,6 +292,11 @@
                         'class="btn btn-sm btn-outline-info action-icon-btn" title="مشاهده">' +
                         '<i class="fa-solid fa-eye"></i></a>';
 
+                // کپی به‌صورت پیش‌نویس جدید
+                html += '<a href="/Invoicing/Invoices/Duplicate/' + d.id + '" ' +
+                        'class="btn btn-sm btn-outline-secondary action-icon-btn" title="ایجاد کپی">' +
+                        '<i class="fa-regular fa-copy"></i></a>';
+
                 // خرید: دانلود تصویر فاکتور بارگذاری‌شده؛ سایر انواع: خروجی PDF
                 var isPurchase = d.invoiceType === 3;
                 html += '<a href="/Invoicing/Invoices/PrintPdf/' + d.id + '" ' +
