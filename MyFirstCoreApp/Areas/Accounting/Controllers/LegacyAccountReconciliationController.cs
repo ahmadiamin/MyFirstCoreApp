@@ -368,19 +368,22 @@ public class LegacyAccountReconciliationController : Controller
                 {
                     line.SourceDetail = $"چک شماره {cheque.ChequeNumber} | جهت: {(cheque.Direction == "Issued" ? "پرداختنی" : "دریافتنی")} | مبلغ: {cheque.Amount:N0} | طرف حساب: {cheque.ContactName ?? "بدون طرف حساب"} | فاکتور مرتبط: {(cheque.InvoiceNumber.HasValue ? cheque.InvoiceNumber.Value.ToString("N0") : "ندارد")} | ماهیت: {GetScopeName(cheque.AccountingScope)}";
 
-                    if (account.Name == "پرداختنی" && cheque.Direction == "Issued")
+                    if (account.Name == "پرداختنی"
+                        && cheque.Direction == "Issued"
+                        && line.Debit > 0
+                        && line.Credit == 0)
                     {
-                        line.SuggestedTargetCode = "30101";
-                        line.SuggestedTargetName = "اسناد پرداختنی تجاری";
-                        line.MappingStatus = "پیشنهاد مشخص؛ چک صادرشده";
-                        line.MappingReason = "رکورد مرجع، چک صادرشده است؛ ماهیت شخصی/شرکتی چک همچنان باید جداگانه تعیین شود.";
+                        line.SuggestedTargetCode = "3010301";
+                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.MappingStatus = "پیشنهاد مشخص؛ کاهش بدهی با صدور چک";
+                        line.MappingReason = "این سطر بدهکارِ حساب پرداختنی است و با صدور چک، بدهی فروشنده را کاهش می‌دهد؛ بنابراین در حساب پرداختنی تجاری باقی می‌ماند. سطر بستانکارِ حساب قدیمی «چک‌های پرداختنی» جداگانه به 30101 نگاشت می‌شود.";
                     }
                     else if (account.Name == "پرداختنی")
                     {
                         line.SuggestedTargetCode = null;
                         line.SuggestedTargetName = null;
-                        line.MappingStatus = "جهت چک با حساب پرداختنی سازگار نیست";
-                        line.MappingReason = "رکورد مرجع چک دریافتنی است؛ پیش از هر انتقال باید علت ثبت آن در حساب پرداختنی بررسی شود.";
+                        line.MappingStatus = "نیازمند بررسی جهت و مبلغ سطر";
+                        line.MappingReason = "فقط سطر بدهکارِ حساب پرداختنی در سند صدور چک به 3010301 نگاشت می‌شود؛ جهت دیگر یا چک دریافتنی باید جداگانه بررسی شود.";
                     }
                 }
                 else if (line.ReferenceType == "Payment" && paymentSourceById.TryGetValue(line.ReferenceId.Value, out var payment))
@@ -404,10 +407,40 @@ public class LegacyAccountReconciliationController : Controller
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
                     line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت: {GetScopeName(expense.AccountingScope)} | شرح: {expense.Description}";
+
+                    if (account.Name == "پرداختنی" && line.Credit > 0 && line.Debit == 0)
+                    {
+                        line.SuggestedTargetCode = "30202";
+                        line.SuggestedTargetName = "هزینه‌های پرداختنی و تسویه‌نشده";
+                        line.MappingStatus = "پیشنهاد مشخص؛ بدهی موقت هزینه";
+                        line.MappingReason = "این سطر بستانکار، بدهی موقت ایجادشده هنگام ثبت هزینه را نشان می‌دهد؛ مقصد آن حساب هزینه‌های پرداختنی و تسویه‌نشده است، نه حساب پرداختنی تجاری. ماهیت شخصی/شرکتی هزینه مستقل از این کد حساب تعیین می‌شود.";
+                    }
+                    else if (account.Name == "پرداختنی")
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی جهت سطر هزینه";
+                        line.MappingReason = "برای ثبت اولیه هزینه، انتظار می‌رود سطر حساب واسط پرداختنی بستانکار باشد؛ جهت متفاوت باید بررسی شود.";
+                    }
                 }
                 else if (line.ReferenceType == "ProjectExpensePayment" && expensePaymentSourceById.TryGetValue(line.ReferenceId.Value, out var expensePayment))
                 {
                     line.SourceDetail = $"پرداخت هزینه مرتبط با هزینه شماره {expensePayment.ExpenseNumber:N0} | مبلغ پرداخت: {expensePayment.Amount:N0} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح هزینه: {expensePayment.ExpenseDescription}";
+
+                    if (account.Name == "پرداختنی" && line.Debit > 0 && line.Credit == 0)
+                    {
+                        line.SuggestedTargetCode = "30202";
+                        line.SuggestedTargetName = "هزینه‌های پرداختنی و تسویه‌نشده";
+                        line.MappingStatus = "پیشنهاد مشخص؛ تسویه بدهی هزینه";
+                        line.MappingReason = "این سطر بدهکار، بدهی موقت ثبت‌شده برای هزینه را تسویه می‌کند؛ باید با سطر بستانکار همان هزینه در حساب 30202 تطبیق داده شود. حساب بانکی پرداخت‌کننده و ماهیت شخصی/شرکتی هزینه جداگانه حفظ می‌شوند.";
+                    }
+                    else if (account.Name == "پرداختنی")
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی جهت سطر پرداخت";
+                        line.MappingReason = "برای تسویه هزینه، انتظار می‌رود سطر حساب واسط پرداختنی بدهکار باشد؛ جهت متفاوت باید بررسی شود.";
+                    }
                 }
             }
         }
@@ -454,7 +487,7 @@ public class LegacyAccountReconciliationController : Controller
             return (null, null, "ترکیبی؛ تفکیک مطالبات لازم است", "بخش عمده گردش به فاکتورها و دریافت‌وپرداخت مربوط است، اما وام پرداختی و اسناد دستی هم وجود دارد. فقط سطرهای مطالبات تجاری به 10302 و وام‌های پرداختی به سایر حساب‌های دریافتنی منتقل شوند.");
 
         if (name.Trim() == "پرداختنی")
-            return (null, null, "حساب ترکیبی؛ تفکیک سطرها لازم است", "فاکتورهای خرید به 3010301، چک‌های پرداختنی به 30101، تسهیلات بانکی شخصی به حساب مستقل بدهی شخصی با توجه به سررسید و قرض‌های غیربانکی به 30201 مربوط‌اند. پرداخت فروشندگان باید با تخصیص فاکتور تطبیق داده شود و هزینه‌ها تا تعیین ماهیت شخصی/شرکتی جابه‌جا نشوند.");
+            return (null, null, "حساب ترکیبی؛ تفکیک سطرها لازم است", "فاکتورهای خرید و سطر بدهکار حساب پرداختنی هنگام صدور چک به 3010301 مربوط‌اند؛ سطر بستانکار حساب قدیمی «چک‌های پرداختنی» به 30101 منتقل می‌شود. بدهی موقت هزینه‌های ثبت‌شده و تسویه‌شده به 30202، تسهیلات بانکی شخصی به حساب بدهی شخصی متناسب با سررسید و قرض‌های غیربانکی به 30201 مربوط‌اند. پرداخت فروشندگان فقط با تخصیص واقعی فاکتور تطبیق داده می‌شود.");
 
         if (name.Trim() == "سود بانکی")
             return (null, null, "ترکیبی؛ تفکیک هزینه مالی لازم است", "اقساط تسهیلات به تفکیک اصل و سود بررسی و بخش سود به 80401 منتقل شود؛ کارمزد انتقال و خدمات بانکی به 80402 و جرائم تأییدشده به 80403 برود. این حساب، حساب بانکی نیست.");
@@ -501,16 +534,16 @@ public class LegacyAccountReconciliationController : Controller
         {
             "Invoice" => (null, null, "نیازمند بررسی نوع فاکتور",
                 "رکورد اصلی فاکتور باید بررسی شود؛ فقط خرید و برگشت از خرید به حساب پرداختنی تجاری نگاشت می‌شوند."),
-            "Cheque" => (null, null, "نیازمند بررسی جهت چک",
-                "رکورد اصلی چک باید بررسی شود؛ فقط چک صادرشده می‌تواند به اسناد پرداختنی تجاری نگاشت شود."),
+            "Cheque" => (null, null, "نیازمند بررسی جهت سطر چک",
+                "در حساب قدیمی «پرداختنی»، سطر بدهکارِ ثبت صدور چک به 3010301 تعلق دارد؛ سطر بستانکار حساب جداگانه «چک‌های پرداختنی» به 30101 تعلق دارد. جهت خود سطر باید کنترل شود."),
             "BankFinancing" or "BankFinancingPayment" => ("30203", "تسهیلات بانکی شخصی مالک - کوتاه‌مدت", "پیشنهاد اولیه؛ کنترل سررسید",
                 "طبق تصمیم کاربر تسهیلات شخصی هستند. کد 30203 در گروه بدهی جاری قرار دارد و فقط برای بخش کوتاه‌مدت مناسب است؛ برای بخش بلندمدت باید کد متناظر زیر گروه 402 تعیین شود. پیش از بررسی سررسید قرارداد انتقال انجام نشود. در پرداخت قسط نیز فقط اصل بدهی در این حساب است و سود و کارمزد جدا هستند."),
             "LoanTaken" or "LoanTakenRepayment" => ("30201", "قرض‌ها و وام‌های دریافتی غیربانکی", "پیشنهاد مشروط",
                 "این مرجع مربوط به قرض دریافتی از شخص است؛ هویت وام‌گیرنده و اینکه قرض برای خود کاربر بوده یا شخص دیگری باید کنترل شود."),
             "Payment" => (null, null, "نیازمند تطبیق با تخصیص فاکتور",
                 "پرداخت فروشنده را نباید فقط بر اساس نام طرف حساب یا مبلغ به فاکتور نسبت داد. تخصیص‌های واقعی پرداخت به فاکتورها باید بررسی شوند."),
-            "ProjectExpense" or "ProjectExpensePayment" => (null, null, "نیازمند تعیین ماهیت شخصی/شرکتی",
-                "هزینه و پرداخت آن باید به هم مرتبط شوند و ماهیت هزینه و مالکیت حساب بانکی پرداخت‌کننده مشخص شود. سطرهای قدیمی با ماهیت تعیین‌نشده خودکار منتقل نمی‌شوند."),
+            "ProjectExpense" or "ProjectExpensePayment" => ("30202", "هزینه‌های پرداختنی و تسویه‌نشده", "پیشنهاد حساب واسط؛ کنترل جهت سطر",
+                "سطر بستانکار هنگام ثبت هزینه و سطر بدهکار هنگام پرداخت آن، حساب واسط هزینه پرداختنی را تشکیل می‌دهند. مقصد این دو سطر 30202 است؛ اما ماهیت شخصی/شرکتی و حساب هزینه و بانک باید جداگانه تعیین شوند و سطرها فقط پس از تطبیق سند هزینه و پرداخت قابل انتقال‌اند."),
             _ => (null, null, "نیازمند بررسی",
                 "نوع مرجع برای تعیین حساب مقصد کافی نیست؛ شرح سند و حساب‌های مقابل باید بررسی شوند.")
         };
