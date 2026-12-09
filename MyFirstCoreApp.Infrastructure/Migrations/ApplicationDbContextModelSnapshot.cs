@@ -254,6 +254,11 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "Name");
 
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Accounts_TenantId_Code_Chart")
+                        .HasFilter("[LevelNumber] > 0 AND [IsDeleted] = 0 AND [Code] IS NOT NULL");
+
                     b.ToTable("Accounts", (string)null);
                 });
 
