@@ -49,7 +49,7 @@ public interface IInvoiceService
     /// تمدید (یا تعیین) سررسید فاکتورِ قطعیِ دارای باقی‌مانده. فاکتور قطعی قابل ویرایش نیست،
     /// پس تغییر سررسید فقط از همین مسیر و با ثبت در تاریخچه انجام می‌شود.
     /// </summary>
-    Task ExtendDueDateAsync(int invoiceId, int tenantId, DateOnly newDueDate, string? reason);
+    Task ExtendDueDateAsync(int invoiceId, int tenantId, DateOnly? newDueDate, string? reason);
 
     // ============================================
     // گردش کار پیش‌فاکتور
