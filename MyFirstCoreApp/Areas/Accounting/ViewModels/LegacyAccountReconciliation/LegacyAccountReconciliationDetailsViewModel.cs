@@ -17,10 +17,11 @@ public class LegacyAccountSuggestedMappingSummaryViewModel
     public string TargetName { get; set; } = string.Empty;
     public int LineCount { get; set; }
     public int PostedLineCount { get; set; }
+    public int PersonalScopeLineCount { get; set; }
+    public int BusinessScopeLineCount { get; set; }
     public int UnclassifiedScopeLineCount { get; set; }
     public decimal Debit { get; set; }
     public decimal Credit { get; set; }
-}
 }
 
 public class LegacyAccountDocumentLineViewModel
