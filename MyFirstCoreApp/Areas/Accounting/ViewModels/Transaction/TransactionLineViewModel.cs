@@ -26,4 +26,5 @@ public class TransactionLineViewModel
 
     public List<SelectListItem> AccountOptions { get; set; } = new();
     public List<SelectListItem> ContactOptions { get; set; } = new();
+    public List<int> AuxiliaryDimensionValueIds { get; set; } = new();
 }
