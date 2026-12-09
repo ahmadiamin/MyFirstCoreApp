@@ -246,6 +246,7 @@ public class AccountCategoriesController : Controller
             Domain.Enums.AccountType.Income => "درآمد",
             Domain.Enums.AccountType.Expense => "هزینه",
             Domain.Enums.AccountType.Contra => "واسط",
+            Domain.Enums.AccountType.General => "عمومی",
             _ => "-"
         };
     }
