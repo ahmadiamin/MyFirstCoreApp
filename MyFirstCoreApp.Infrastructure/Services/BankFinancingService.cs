@@ -785,8 +785,47 @@ public sealed class BankFinancingService : IBankFinancingService
             });
         }
 
-        lines.Add(new TransactionLine {
-            AccountingScope = AccountingScope.Personal, AccountId = bankAccountId, Credit = payment.Amount + payment.BankFee });
+        var bankAccount = await _context.Accounts.FirstOrDefaultAsync(a =>
+            a.Id == bankAccountId && a.TenantId == payment.TenantId)
+            ?? throw new InvalidOperationException("حساب بانکی پرداخت قسط پیدا نشد.");
+        var bankScope = bankAccount.BankOwnershipScope;
+        if (bankScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب پرداخت قسط را مشخص کنید.");
+
+        if (bankScope == AccountingScope.Personal)
+        {
+            lines.Add(new TransactionLine
+            {
+                AccountingScope = AccountingScope.Personal,
+                AccountId = bankAccountId,
+                Credit = payment.Amount + payment.BankFee
+            });
+        }
+        else
+        {
+            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(
+                payment.TenantId, "جاری مالک", AccountType.Payable);
+            lines.Add(new TransactionLine
+            {
+                AccountingScope = AccountingScope.Personal,
+                AccountId = ownerCurrent.Id,
+                Credit = payment.Amount + payment.BankFee,
+                Description = "بدهی مالک بابت پرداخت قسط تسهیلات شخصی از حساب شرکت"
+            });
+            lines.Add(new TransactionLine
+            {
+                AccountingScope = AccountingScope.Business,
+                AccountId = ownerCurrent.Id,
+                Debit = payment.Amount + payment.BankFee,
+                Description = "طلب شرکت بابت پرداخت قسط تسهیلات شخصی مالک"
+            });
+            lines.Add(new TransactionLine
+            {
+                AccountingScope = AccountingScope.Business,
+                AccountId = bankAccountId,
+                Credit = payment.Amount + payment.BankFee
+            });
+        }
 
         var document = NewDocument(payment.TenantId, date,
             $"تسویه قسط تسهیلات {financing.Title}", PaymentReferenceType, payment.Id, lines.ToArray());
