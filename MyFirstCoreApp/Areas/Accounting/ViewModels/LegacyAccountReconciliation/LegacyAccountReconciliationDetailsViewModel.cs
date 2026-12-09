@@ -11,11 +11,15 @@ public class LegacyAccountReconciliationDetailsViewModel
 
 public class LegacyAccountDocumentLineViewModel
 {
+    public int TransactionLineId { get; set; }
     public int TransactionId { get; set; }
     public int TransactionNumber { get; set; }
     public DateOnly TransactionDate { get; set; }
     public string? TransactionDescription { get; set; }
     public string? ReferenceType { get; set; }
+    public int? ReferenceId { get; set; }
+    public int TransactionType { get; set; }
+    public string AccountingScopeName { get; set; } = string.Empty;
     public bool IsPosted { get; set; }
     public int LineNumber { get; set; }
     public decimal Debit { get; set; }
