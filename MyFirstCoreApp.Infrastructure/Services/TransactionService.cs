@@ -110,7 +110,12 @@ public class TransactionService : ITransactionService
                 ContactId = l.ContactId,
                 Debit = l.Debit,
                 Credit = l.Credit,
-                Description = l.Description
+                Description = l.Description,
+                AuxiliaryDetails = l.AuxiliaryDetails.Select(a => new TransactionLineAuxiliary
+                {
+                    AuxiliaryDimensionId = a.AuxiliaryDimensionId,
+                    AuxiliaryDimensionValueId = a.AuxiliaryDimensionValueId
+                }).ToList()
             })
             .ToList();
 
@@ -187,6 +192,7 @@ public class TransactionService : ITransactionService
     {
         return await _context.Transactions
             .Include(t => t.Lines)
+                .ThenInclude(l => l.AuxiliaryDetails)
             .FirstOrDefaultAsync(t => t.Id == id && t.TenantId == tenantId);
     }
 
@@ -287,6 +293,37 @@ public class TransactionService : ITransactionService
             if (existingContacts != contactIds.Count)
                 throw new InvalidOperationException("طرف‌حساب انتخاب‌شده معتبر نیست.");
         }
+
+        var auxiliaryLinks = lineList.SelectMany(l => l.AuxiliaryDetails).ToList();
+        if (auxiliaryLinks.Count > 0)
+        {
+            var valueIds = auxiliaryLinks.Select(x => x.AuxiliaryDimensionValueId).Distinct().ToList();
+            var validValues = await _context.AuxiliaryDimensionValues
+                .Where(x => valueIds.Contains(x.Id) && x.IsActive && x.AuxiliaryDimension.IsActive)
+                .Select(x => new { x.Id, x.AuxiliaryDimensionId })
+                .ToListAsync();
+
+            if (validValues.Count != valueIds.Count)
+                throw new InvalidOperationException("یکی از مقادیر تفصیلی انتخاب‌شده معتبر نیست.");
+
+            var valueDimensions = validValues.ToDictionary(x => x.Id, x => x.AuxiliaryDimensionId);
+
+            foreach (var line in lineList)
+            {
+                var links = line.AuxiliaryDetails.ToList();
+                var dimensionIds = links.Select(x => x.AuxiliaryDimensionId).ToList();
+
+                if (dimensionIds.Distinct().Count() != dimensionIds.Count)
+                    throw new InvalidOperationException("برای هر بُعد تفصیلی در هر سطر سند فقط یک مقدار مجاز است.");
+
+                foreach (var link in links)
+                {
+                    if (!valueDimensions.TryGetValue(link.AuxiliaryDimensionValueId, out var actualDimensionId)
+                        || actualDimensionId != link.AuxiliaryDimensionId)
+                        throw new InvalidOperationException("مقدار انتخاب‌شده متعلق به بُعد تفصیلی مشخص‌شده نیست.");
+                }
+            }
+        }
     }
 
     private static void NormalizeLines(IEnumerable<TransactionLine> lines, int tenantId)
@@ -296,6 +333,9 @@ public class TransactionService : ITransactionService
         {
             line.LineNumber = lineNumber++;
             line.TenantId = tenantId;
+
+            foreach (var auxiliary in line.AuxiliaryDetails)
+                auxiliary.TenantId = tenantId;
         }
     }
 
