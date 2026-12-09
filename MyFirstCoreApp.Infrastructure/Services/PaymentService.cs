@@ -482,7 +482,7 @@ public class PaymentService : IPaymentService
         var bankScope = payment.BankAccountId.HasValue ? bankAccount.BankOwnershipScope : payment.AccountingScope;
         if (payment.BankAccountId.HasValue && bankScope is not (AccountingScope.Personal or AccountingScope.Business))
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی انتخاب‌شده را در اطلاعات حساب مشخص کنید.");
-        var crossesOwnership = bankScope is AccountingScope.Personal or AccountingScope.Business
+        var crossesOwnership = (bankScope is AccountingScope.Personal or AccountingScope.Business)
             && bankScope != payment.AccountingScope;
         var lines = new List<TransactionLine>();
 
