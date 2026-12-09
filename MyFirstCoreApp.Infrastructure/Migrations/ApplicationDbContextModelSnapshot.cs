@@ -347,7 +347,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
                     b.HasKey("Id");
                     b.HasIndex("AuxiliaryDimensionId");
-                    b.HasIndex("TenantId");
                     b.HasIndex("TenantId", "AuxiliaryDimensionId", "Code").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.ToTable("AuxiliaryDimensionValues", (string)null);
                 });
@@ -370,7 +369,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.HasKey("Id");
                     b.HasIndex("AuxiliaryDimensionId");
                     b.HasIndex("AuxiliaryDimensionValueId");
-                    b.HasIndex("TenantId");
                     b.HasIndex("TransactionLineId");
                     b.HasIndex("TenantId", "TransactionLineId", "AuxiliaryDimensionId").IsUnique();
                     b.ToTable("TransactionLineAuxiliaries", (string)null);
