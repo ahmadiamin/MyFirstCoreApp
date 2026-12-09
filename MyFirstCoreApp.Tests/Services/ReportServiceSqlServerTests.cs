@@ -137,6 +137,53 @@ public class ReportServiceSqlServerTests : IDisposable
         }));
     }
 
+    [SqlServerFact]
+    public async Task AccountingScope_FiltersLedgerDetailedAndContactReports_AndNullRemainsConsolidated()
+    {
+        var bank = await _db.AddAccountAsync(Tenant, "بانک", AccountType.Bank);
+        var sales = await _db.AddAccountAsync(Tenant, "فروش", AccountType.Income);
+        var contact = await AddContactAsync("مشتری");
+
+        await AddDocumentAsync(new DateOnly(2026, 4, 1), bank, sales, 100,
+            debitContactId: contact, scope: AccountingScope.Personal);
+        await AddDocumentAsync(new DateOnly(2026, 4, 2), bank, sales, 200,
+            debitContactId: contact, scope: AccountingScope.Business);
+        await AddDocumentAsync(new DateOnly(2026, 4, 3), bank, sales, 300,
+            debitContactId: contact, scope: AccountingScope.Unclassified);
+
+        var from = new DateOnly(2026, 4, 1);
+        var to = new DateOnly(2026, 4, 30);
+
+        var personalLedger = await NewService().GetLedgerAsync(new LedgerReportQuery
+        {
+            AccountId = bank, From = from, To = to, Scope = AccountingScope.Personal
+        });
+        Assert.Equal(100, personalLedger.TotalDebit);
+        Assert.Single(personalLedger.Lines);
+
+        var businessDetailed = await NewService().GetDetailedAsync(new DetailedReportQuery
+        {
+            AccountId = bank, From = from, To = to, Scope = AccountingScope.Business
+        });
+        Assert.Equal(200, businessDetailed.TotalDebit);
+        Assert.Single(businessDetailed.Lines);
+
+        var personalContact = await NewService().GetContactAsync(new ContactReportQuery
+        {
+            ContactId = contact, From = from, To = to, Scope = AccountingScope.Personal
+        });
+        Assert.Equal(100, personalContact.TotalDebit);
+        Assert.Single(personalContact.Lines);
+
+        // دامنه‌ی null یعنی تجمیعی و باید سوابق نامشخص را هم نگه دارد.
+        var consolidated = await NewService().GetLedgerAsync(new LedgerReportQuery
+        {
+            AccountId = bank, From = from, To = to
+        });
+        Assert.Equal(600, consolidated.TotalDebit);
+        Assert.Equal(3, consolidated.Lines.Count);
+    }
+
     // ---------------------------------------------------------------
     // تفصیلی
     // ---------------------------------------------------------------
@@ -333,7 +380,8 @@ public class ReportServiceSqlServerTests : IDisposable
 
     private async Task<int> AddDocumentAsync(
         DateOnly date, int debitAccount, int creditAccount, decimal amount,
-        int? debitContactId = null, int? creditContactId = null, bool post = true, int tenant = Tenant)
+        int? debitContactId = null, int? creditContactId = null, bool post = true, int tenant = Tenant,
+        AccountingScope scope = AccountingScope.Unclassified)
     {
         await using var context = _db.NewContext();
         var service = new TransactionService(context);
@@ -344,8 +392,8 @@ public class ReportServiceSqlServerTests : IDisposable
             Date = date,
             Lines =
             {
-                new TransactionLine { AccountId = debitAccount, ContactId = debitContactId, Debit = amount },
-                new TransactionLine { AccountId = creditAccount, ContactId = creditContactId, Credit = amount }
+                new TransactionLine { AccountId = debitAccount, ContactId = debitContactId, AccountingScope = scope, Debit = amount },
+                new TransactionLine { AccountId = creditAccount, ContactId = creditContactId, AccountingScope = scope, Credit = amount }
             }
         });
 
