@@ -453,7 +453,7 @@ public class InvoiceService : IInvoiceService
     // سررسید
     // ============================================
 
-    public async Task ExtendDueDateAsync(int invoiceId, int tenantId, DateOnly newDueDate, string? reason)
+    public async Task ExtendDueDateAsync(int invoiceId, int tenantId, DateOnly? newDueDate, string? reason)
     {
         var invoice = await GetInvoiceAsync(invoiceId, tenantId);
 
@@ -461,27 +461,29 @@ public class InvoiceService : IInvoiceService
             throw new InvalidOperationException("پیش‌فاکتور سررسید ندارد.");
 
         if (invoice.InvoiceType is InvoiceType.SalesReturn or InvoiceType.PurchaseReturn)
-            throw new InvalidOperationException("برای فاکتورهای برگشت امکان تمدید سررسید وجود ندارد.");
+            throw new InvalidOperationException("برای فاکتورهای برگشت امکان تغییر سررسید وجود ندارد.");
 
         if (invoice.Status != InvoiceStatus.Posted)
-            throw new InvalidOperationException("سررسید فقط برای فاکتور قطعی تمدید می‌شود. فاکتور پیش‌نویس را از صفحه‌ی ویرایش تغییر دهید.");
+            throw new InvalidOperationException("تغییر سررسید فقط برای فاکتور قطعی امکان‌پذیر است.");
 
-        if (InvoiceBalance.Remaining(invoice) <= 0)
-            throw new InvalidOperationException("این فاکتور تسویه شده و سررسید ندارد.");
+        if (newDueDate.HasValue && newDueDate.Value == default)
+            throw new InvalidOperationException("تاریخ سررسید معتبر نیست.");
 
-        if (newDueDate == default)
-            throw new InvalidOperationException("تاریخ سررسید جدید الزامی است.");
-
-        if (newDueDate < invoice.Date)
+        if (newDueDate.HasValue && newDueDate.Value < invoice.Date)
             throw new InvalidOperationException("سررسید نباید قبل از تاریخ فاکتور باشد.");
 
         if (invoice.DueDate == newDueDate)
-            throw new InvalidOperationException("این تاریخ همین حالا سررسید فاکتور است.");
+            throw new InvalidOperationException("تاریخ سررسید تغییری نکرده است.");
 
-        var old = invoice.DueDate.HasValue ? PersianDate.Format(invoice.DueDate.Value) : "بدون سررسید";
+        var old = invoice.DueDate.HasValue
+            ? PersianDate.Format(invoice.DueDate.Value)
+            : "بدون سررسید";
+        var next = newDueDate.HasValue
+            ? PersianDate.Format(newDueDate.Value)
+            : "بدون سررسید";
+
         invoice.DueDate = newDueDate;
-
-        var description = $"تغییر سررسید از {old} به {PersianDate.Format(newDueDate)}";
+        var description = $"تغییر سررسید از {old} به {next}";
         if (!string.IsNullOrWhiteSpace(reason))
             description += $" - {reason.Trim()}";
 
