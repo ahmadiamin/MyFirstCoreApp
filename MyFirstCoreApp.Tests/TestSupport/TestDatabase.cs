@@ -80,6 +80,7 @@ public sealed class TestDatabase : IDisposable
             {
                 Name = name,
                 AccountType = AccountType.Bank,
+                BankOwnershipScope = AccountingScope.Business,
                 AccountCategoryId = category.Id,
                 IsActive = true
             };
