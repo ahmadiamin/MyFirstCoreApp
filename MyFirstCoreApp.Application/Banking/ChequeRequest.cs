@@ -10,6 +10,7 @@ public sealed class ChequeRequest
 {
     public string ChequeNumber { get; set; } = string.Empty;
     public ChequeDirection Direction { get; set; }
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
     public decimal Amount { get; set; }
 
     public DateOnly IssueDate { get; set; }
