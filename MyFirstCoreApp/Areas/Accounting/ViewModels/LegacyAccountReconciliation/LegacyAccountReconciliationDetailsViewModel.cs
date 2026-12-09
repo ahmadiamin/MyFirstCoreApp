@@ -31,6 +31,7 @@ public class LegacyAccountDocumentLineViewModel
     public string? SuggestedTargetName { get; set; }
     public string MappingStatus { get; set; } = "نیازمند بررسی";
     public string MappingReason { get; set; } = string.Empty;
+    public string? SourceDetail { get; set; }
     public List<LegacyAccountCounterpartLineViewModel> Counterparts { get; set; } = new();
 }
 
