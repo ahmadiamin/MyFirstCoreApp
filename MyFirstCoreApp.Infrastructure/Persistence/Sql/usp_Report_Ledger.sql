@@ -16,6 +16,7 @@
 CREATE OR ALTER PROCEDURE dbo.usp_Report_Ledger
     @TenantId        INT,
     @AccountId       INT,
+    @AccountingScope INT = NULL,
     @FromDate        DATE,
     @ToDate          DATE,
     @OpeningFromDate DATE = NULL
@@ -31,6 +32,7 @@ BEGIN
     WHERE l.TenantId = @TenantId
       AND t.TenantId = @TenantId
       AND l.AccountId = @AccountId
+      AND (@AccountingScope IS NULL OR l.AccountingScope = @AccountingScope)
       AND l.IsDeleted = 0
       AND t.IsDeleted = 0
       AND t.IsPosted = 1
@@ -56,6 +58,7 @@ BEGIN
     WHERE l.TenantId = @TenantId
       AND t.TenantId = @TenantId
       AND l.AccountId = @AccountId
+      AND (@AccountingScope IS NULL OR l.AccountingScope = @AccountingScope)
       AND l.IsDeleted = 0
       AND t.IsDeleted = 0
       AND t.IsPosted = 1
