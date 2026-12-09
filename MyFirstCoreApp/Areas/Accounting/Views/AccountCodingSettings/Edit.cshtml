@@ -1,0 +1,148 @@
+@model MyFirstCoreApp.Areas.Accounting.ViewModels.Account.AccountCodingSettingsViewModel
+
+@{
+    ViewData["Title"] = "تنظیمات کدینگ حسابداری";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        @TempData["Success"]
+    </div>
+}
+
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-sitemap"></i> تنظیمات کدینگ حسابداری</h3>
+    </div>
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="custom-control custom-checkbox mb-3">
+                        <input asp-for="AutoGenerateCodes" class="custom-control-input" />
+                        <label asp-for="AutoGenerateCodes" class="custom-control-label"></label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="custom-control custom-checkbox mb-3">
+                        <input asp-for="AllowManualCodeEdit" class="custom-control-input" />
+                        <label asp-for="AllowManualCodeEdit" class="custom-control-label"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h5 class="mb-0">سطوح کدینگ</h5>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="addLevel">
+                    <i class="fa fa-plus"></i> افزودن سطح
+                </button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped" id="levelsTable">
+                    <thead>
+                        <tr>
+                            <th style="width:70px">ترتیب</th>
+                            <th>عنوان سطح</th>
+                            <th style="width:150px">تعداد رقم</th>
+                            <th style="width:190px">ثبت سند مجاز باشد</th>
+                            <th style="width:70px">حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="levelsBody">
+                    @for (var i = 0; i < Model.Levels.Count; i++)
+                    {
+                        <tr>
+                            <td class="level-number">@(i + 1)</td>
+                            <td>
+                                <input type="hidden" name="Levels[@i].LevelNumber" value="@(i + 1)" />
+                                <input name="Levels[@i].Title" value="@Model.Levels[i].Title" class="form-control" maxlength="100" required />
+                            </td>
+                            <td>
+                                <input name="Levels[@i].CodeLength" value="@Model.Levels[i].CodeLength" type="number" min="1" max="18" class="form-control" required />
+                            </td>
+                            <td class="text-center">
+                                <input name="Levels[@i].IsPostingAllowedByDefault" type="checkbox" value="true" @(Model.Levels[i].IsPostingAllowedByDefault ? "checked" : "") />
+                                <input name="Levels[@i].IsPostingAllowedByDefault" type="hidden" value="false" />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-level" title="حذف سطح">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="alert alert-info mb-0">
+                کد هر سطح به کد حساب والد متصل می‌شود. برای نمونه با طول‌های ۱، ۲، ۲ و ۲، کدها به شکل
+                <bdi dir="ltr">1 → 101 → 10101 → 1010101</bdi>
+                ساخته می‌شوند. تغییر طول کد سطحی که حساب دارد مجاز نیست تا کدهای قبلی مخدوش نشوند.
+            </div>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa fa-save"></i> ذخیره تنظیمات
+            </button>
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-secondary">بازگشت</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const body = document.getElementById('levelsBody');
+            const addButton = document.getElementById('addLevel');
+
+            function reindex() {
+                Array.from(body.querySelectorAll('tr')).forEach(function (row, index) {
+                    row.querySelector('.level-number').textContent = index + 1;
+                    row.querySelectorAll('[name]').forEach(function (input) {
+                        input.name = input.name.replace(/Levels\[\d+\]/, 'Levels[' + index + ']');
+                    });
+                    const levelNumber = row.querySelector('input[type="hidden"][name$=".LevelNumber"]');
+                    if (levelNumber) levelNumber.value = index + 1;
+                });
+            }
+
+            addButton.addEventListener('click', function () {
+                const index = body.querySelectorAll('tr').length;
+                if (index >= 10) {
+                    alert('حداکثر ۱۰ سطح قابل تعریف است.');
+                    return;
+                }
+
+                const row = document.createElement('tr');
+                row.innerHTML =
+                    '<td class="level-number">' + (index + 1) + '</td>' +
+                    '<td><input type="hidden" name="Levels[' + index + '].LevelNumber" value="' + (index + 1) + '">' +
+                    '<input name="Levels[' + index + '].Title" class="form-control" maxlength="100" required></td>' +
+                    '<td><input name="Levels[' + index + '].CodeLength" type="number" min="1" max="18" value="2" class="form-control" required></td>' +
+                    '<td class="text-center"><input name="Levels[' + index + '].IsPostingAllowedByDefault" type="checkbox" value="true">' +
+                    '<input name="Levels[' + index + '].IsPostingAllowedByDefault" type="hidden" value="false"></td>' +
+                    '<td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm remove-level"><i class="fa fa-trash"></i></button></td>';
+                body.appendChild(row);
+            });
+
+            body.addEventListener('click', function (event) {
+                const button = event.target.closest('.remove-level');
+                if (!button) return;
+                if (body.querySelectorAll('tr').length <= 2) {
+                    alert('حداقل دو سطح باید باقی بماند.');
+                    return;
+                }
+                button.closest('tr').remove();
+                reindex();
+            });
+        })();
+    </script>
+}
