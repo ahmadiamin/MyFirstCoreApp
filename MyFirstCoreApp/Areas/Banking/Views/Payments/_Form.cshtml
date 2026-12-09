@@ -349,5 +349,46 @@
             paymentType.addEventListener('change', syncBankFeeVisibility);
             syncBankFeeVisibility();
         })();
+
+        // فهرست حساب‌های بانکی و صندوق متناسب با دامنه شخصی/شرکتی
+        (function () {
+            var scopeSelect = document.getElementById('AccountingScope');
+            var accountSelect = document.getElementById('BankAccountId');
+            if (!scopeSelect || !accountSelect) return;
+
+            scopeSelect.addEventListener('change', function () {
+                var selectedScope = scopeSelect.value;
+                accountSelect.disabled = true;
+
+                $.get('/Banking/Payments/GetBankAccounts', { scope: selectedScope })
+                    .done(function (response) {
+                        if (!response || !response.success) return;
+
+                        accountSelect.innerHTML = '<option value="">-- انتخاب حساب --</option>';
+                        response.data.forEach(function (account) {
+                            var option = document.createElement('option');
+                            option.value = account.value;
+                            option.textContent = account.text;
+                            accountSelect.appendChild(option);
+                        });
+
+                        // تغییر دامنه، حساب قبلی را عمداً پاک می‌کند تا حساب شخصی
+                        // به‌اشتباه در سند شرکتی (یا برعکس) باقی نماند.
+                        accountSelect.value = '';
+                        if (window.jQuery) {
+                            $(accountSelect).trigger('change.select2');
+                        }
+                    })
+                    .fail(function () {
+                        if (window.toastr) {
+                            toastr.error('بارگذاری حساب‌های بانکی ناموفق بود.');
+                        }
+                    })
+                    .always(function () {
+                        accountSelect.disabled = false;
+                    });
+            });
+        })();
+        })();
     </script>
 </div>
