@@ -17,6 +17,18 @@ public class AccountFormViewModel
     [MaxLength(50)]
     public string? Code { get; set; }
 
+    [Display(Name = "سطح حساب")]
+    public int LevelNumber { get; set; }
+
+    [Display(Name = "حساب والد")]
+    public int? ParentId { get; set; }
+
+    [Display(Name = "ماهیت حساب")]
+    public AccountNature Nature { get; set; } = AccountNature.Neutral;
+
+    [Display(Name = "ثبت سند مستقیم مجاز باشد")]
+    public bool IsPostingAllowed { get; set; } = true;
+
     [Required(ErrorMessage = "دسته‌بندی حساب الزامی است")]
     [Display(Name = "دسته‌بندی حساب")]
     public int AccountCategoryId { get; set; }
@@ -61,4 +73,7 @@ public class AccountFormViewModel
 
     public List<SelectListItem> CategoryOptions { get; set; } = new();
     public List<SelectListItem> AccountTypeOptions { get; set; } = new();
+    public List<SelectListItem> LevelOptions { get; set; } = new();
+    public List<SelectListItem> ParentOptions { get; set; } = new();
+    public List<SelectListItem> NatureOptions { get; set; } = new();
 }
