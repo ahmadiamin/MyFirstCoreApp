@@ -128,7 +128,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             Lines = BuildExpensePaymentLines(
                 payable.Id, expense.ContactId, account.Id, r.Amount, r.BankFee,
                 feeExpenseAccountId, expense.Number, Clean(r.Description),
-                isPersonalPaymentAccount, account.BankOwnershipScope, ownerCurrentAccount?.Id)
+                isPersonalPaymentAccount, isPersonalPaymentAccount ? AccountingScope.Personal : AccountingScope.Business, ownerCurrentAccount?.Id)
         });
         var payment = new ProjectExpensePayment { TenantId = tenantId, ProjectExpenseId = expense.Id, Date = r.Date, Amount = r.Amount,
             BankFee = r.BankFee, AccountId = account.Id, PaymentMethod = r.PaymentMethod, Reference = Clean(r.Reference), Description = Clean(r.Description), TransactionId = journal.Id };
