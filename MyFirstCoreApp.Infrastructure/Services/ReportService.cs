@@ -158,6 +158,7 @@ public class ReportService : IReportService
         var parameters = new DynamicParameters();
         parameters.Add("TenantId", tenantId, DbType.Int32);
         parameters.Add("ContactId", query.ContactId, DbType.Int32);
+        parameters.Add("AccountingScope", query.Scope.HasValue ? (int?)query.Scope.Value : null, DbType.Int32);
         AddDate(parameters, "FromDate", query.From);
         AddDate(parameters, "ToDate", query.To);
         parameters.Add("OnlyPosted", query.OnlyPosted, DbType.Boolean);
