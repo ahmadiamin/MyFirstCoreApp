@@ -32,5 +32,6 @@ public class TransactionFormViewModel
 
     public List<SelectListItem> AccountOptions { get; set; } = new();
     public List<SelectListItem> ContactOptions { get; set; } = new();
+    public List<SelectListItem> AuxiliaryValueOptions { get; set; } = new();
     public List<SelectListItem> TransactionGroupOptions { get; set; } = new();
 }
