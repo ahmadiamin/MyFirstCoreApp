@@ -641,6 +641,9 @@
          دکمه‌های عملیات
          ========================================== -->
     <div class="card-footer">
+        <a asp-action="Duplicate" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+            <i class="fa-regular fa-copy"></i> ایجاد کپی
+        </a>
         <a asp-action="Index"
            asp-route-invoiceType="@((int)Model.InvoiceType)"
            class="btn btn-secondary">
