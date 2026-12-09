@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MyFirstCoreApp.Application.Attachments;
+using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Application.Banking;
 using MyFirstCoreApp.Application.Interfaces;
 using MyFirstCoreApp.Application.Inventory;
@@ -48,6 +49,7 @@ public static class DependencyInjection
 
         // حساب‌های سیستمی (بانک، دریافتنی، پرداختنی، ...)
         services.AddScoped<ISystemAccountService, SystemAccountService>();
+        services.AddScoped<IAccountCodingService, AccountCodingService>();
 
         // سال‌های مالی
         services.AddScoped<IFiscalYearService, FiscalYearService>();
