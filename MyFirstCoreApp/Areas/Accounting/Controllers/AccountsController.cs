@@ -18,13 +18,16 @@ public class AccountsController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly ICurrentTenant _currentTenant;
+    private readonly IAccountCodingService _accountCodingService;
 
     public AccountsController(
         ApplicationDbContext context,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        IAccountCodingService accountCodingService)
     {
         _context = context;
         _currentTenant = currentTenant;
+        _accountCodingService = accountCodingService;
     }
 
     // GET: /Accounting/Accounts
@@ -64,11 +67,8 @@ public class AccountsController : Controller
     [Authorize(Policy = "Account.Create")]
     public async Task<IActionResult> Create()
     {
-        var model = new AccountFormViewModel
-        {
-            CategoryOptions = await GetCategoryOptionsAsync(),
-            AccountTypeOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountType>()
-        };
+        var model = new AccountFormViewModel();
+        await PopulateFormOptionsAsync(model);
         return View(model);
     }
 
@@ -83,8 +83,7 @@ public class AccountsController : Controller
 
         if (!ModelState.IsValid)
         {
-            model.CategoryOptions = await GetCategoryOptionsAsync();
-            model.AccountTypeOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountType>();
+            await PopulateFormOptionsAsync(model);
             return View(model);
         }
 
@@ -110,8 +109,19 @@ public class AccountsController : Controller
             CardNumber = model.CardNumber?.Trim(),
             ShebaNumber = model.ShebaNumber?.Replace("IR","").Trim(),
             IsDefault = model.IsDefault,
-            IsActive = model.IsActive
+            IsActive = model.IsActive,
+            LevelNumber = model.LevelNumber,
+            ParentId = model.ParentId,
+            Nature = model.Nature,
+            IsPostingAllowed = model.IsPostingAllowed
         };
+
+        await PrepareCodingAsync(entity, model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateFormOptionsAsync(model);
+            return View(model);
+        }
 
         _context.Accounts.Add(entity);
         await _context.SaveChangesAsync();
@@ -146,10 +156,13 @@ public class AccountsController : Controller
             ShebaNumber = entity.ShebaNumber?.Replace("IR", "").Trim(),
             IsDefault = entity.IsDefault,
             IsActive = entity.IsActive,
-            CategoryOptions = await GetCategoryOptionsAsync(),
-            AccountTypeOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountType>()
+            LevelNumber = entity.LevelNumber,
+            ParentId = entity.ParentId,
+            Nature = entity.Nature,
+            IsPostingAllowed = entity.IsPostingAllowed
         };
 
+        await PopulateFormOptionsAsync(model, entity.Id);
         return View(model);
     }
 
@@ -166,8 +179,7 @@ public class AccountsController : Controller
 
         if (!ModelState.IsValid)
         {
-            model.CategoryOptions = await GetCategoryOptionsAsync();
-            model.AccountTypeOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountType>();
+            await PopulateFormOptionsAsync(model, id);
             return View(model);
         }
 
@@ -199,7 +211,26 @@ public class AccountsController : Controller
         entity.ShebaNumber = model.ShebaNumber?.Replace(" ", "").Trim();
         entity.IsDefault = model.IsDefault;
         entity.IsActive = model.IsActive;
+        entity.LevelNumber = model.LevelNumber;
+        entity.ParentId = model.ParentId;
+        entity.Nature = model.Nature;
+        entity.IsPostingAllowed = model.IsPostingAllowed;
         entity.UpdatedAt = DateTime.UtcNow;
+
+        if (entity.LevelNumber == 0 && model.LevelNumber == 0)
+        {
+            var hasChildren = await _context.Accounts.AnyAsync(x => x.ParentId == id && x.Id != id);
+            var hasLines = await _context.TransactionLines.AnyAsync(x => x.AccountId == id);
+            if (hasChildren || hasLines)
+                ModelState.AddModelError(nameof(model.LevelNumber), "حسابی که زیرحساب یا گردش سند دارد، نمی‌تواند از ساختار کدینگ خارج شود.");
+        }
+
+        await PrepareCodingAsync(entity, model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateFormOptionsAsync(model, id);
+            return View(model);
+        }
 
         await _context.SaveChangesAsync();
 
@@ -254,6 +285,106 @@ public class AccountsController : Controller
         }
     }
     // ---- Helper ----
+
+    private async Task PopulateFormOptionsAsync(AccountFormViewModel model, int? excludeAccountId = null)
+    {
+        model.CategoryOptions = await GetCategoryOptionsAsync();
+        model.AccountTypeOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountType>();
+        model.NatureOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountNature>();
+
+        var tenantId = _currentTenant.TenantId;
+        model.LevelOptions = new List<SelectListItem>
+        {
+            new() { Value = "0", Text = "حساب عملیاتی قدیمی (بدون کدینگ)" }
+        };
+
+        if (tenantId.HasValue)
+        {
+            var levels = await _context.AccountCodingLevels
+                .Where(x => x.TenantId == tenantId.Value)
+                .OrderBy(x => x.LevelNumber)
+                .ToListAsync();
+
+            model.LevelOptions.AddRange(levels.Select(x => new SelectListItem
+            {
+                Value = x.LevelNumber.ToString(),
+                Text = $"{x.LevelNumber} - {x.Title}"
+            }));
+
+            model.ParentOptions = await _context.Accounts
+                .Where(x => x.TenantId == tenantId.Value
+                    && x.LevelNumber > 0
+                    && !x.IsPostingAllowed
+                    && (!excludeAccountId.HasValue || x.Id != excludeAccountId.Value))
+                .OrderBy(x => x.Code)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.Id.ToString(),
+                    Text = (x.Code ?? "") + " - " + x.Name
+                })
+                .ToListAsync();
+        }
+        else
+        {
+            model.ParentOptions = new List<SelectListItem>();
+        }
+    }
+
+    private async Task PrepareCodingAsync(Account account, AccountFormViewModel model)
+    {
+        if (model.LevelNumber <= 0)
+        {
+            account.LevelNumber = 0;
+            account.ParentId = null;
+            account.Code = model.Code?.Trim();
+            return;
+        }
+
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "شرکت فعال مشخص نشده است.");
+            return;
+        }
+
+        var setting = await _context.AccountCodingSettings
+            .SingleOrDefaultAsync(x => x.TenantId == tenantId.Value);
+
+        if (setting == null)
+        {
+            ModelState.AddModelError(nameof(model.LevelNumber), "ابتدا تنظیمات کدینگ حسابداری را ثبت کنید.");
+            return;
+        }
+
+        if (!setting.AutoGenerateCodes && !setting.AllowManualCodeEdit)
+        {
+            ModelState.AddModelError(nameof(model.Code), "در تنظیمات کدینگ، نه تولید خودکار و نه ورود دستی کد فعال نیست.");
+            return;
+        }
+
+        if (setting.AutoGenerateCodes && (!setting.AllowManualCodeEdit || string.IsNullOrWhiteSpace(model.Code)))
+        {
+            try
+            {
+                model.Code = await _accountCodingService.GenerateNextCodeAsync(model.LevelNumber, model.ParentId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(model.Code), ex.Message);
+                return;
+            }
+        }
+
+        account.Code = model.Code?.Trim();
+        account.LevelNumber = model.LevelNumber;
+        account.ParentId = model.ParentId;
+        account.Nature = model.Nature;
+        account.IsPostingAllowed = model.IsPostingAllowed;
+
+        var validationError = await _accountCodingService.ValidateAccountAsync(account);
+        if (!string.IsNullOrWhiteSpace(validationError))
+            ModelState.AddModelError(nameof(model.Code), validationError);
+    }
 
     private async Task<List<SelectListItem>> GetCategoryOptionsAsync()
     {
