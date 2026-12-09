@@ -1,3 +1,4 @@
+using MyFirstCoreApp.Domain.Enums;
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report
@@ -7,6 +8,7 @@ namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report
     public class DetailedReportViewModel
     {
         public int? AccountId { get; set; }
+        public AccountingScope? Scope { get; set; }
         public int? ContactId { get; set; }
         public string? FromDate { get; set; }
         public string? ToDate { get; set; }
