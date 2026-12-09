@@ -185,14 +185,14 @@ public class MenuTreeServiceTests : IDisposable
         await using var verify = _db.NewContext();
         var menus = await verify.Menus.OrderBy(m => m.SortOrder).ToListAsync();
 
-        Assert.Equal(4, menus.Count);                          // 1 گروه + 3 آیتم
+        Assert.Equal(5, menus.Count);                          // 1 گروه + 4 آیتم
 
         var parent = menus.Single(m => m.ParentId == null);
         Assert.Equal("مدیریت شرکت", parent.Title);
 
         var children = menus.Where(m => m.ParentId == parent.Id).OrderBy(m => m.SortOrder).ToList();
-        Assert.Equal(new[] { "/Company/Staff", "/Company/Positions", "/Company/Staff/Directory" }, children.Select(c => c.Url).ToArray());
-        Assert.Equal(new string?[] { "User.View", "Role.View", null }, children.Select(c => c.Permission).ToArray());
+        Assert.Equal(new[] { "/Company/Staff", "/Company/Positions", "/Company/Staff/Directory", "/Banking/PaymentSettings" }, children.Select(c => c.Url).ToArray());
+        Assert.Equal(new string?[] { "User.View", "Role.View", null, "Payment.Edit" }, children.Select(c => c.Permission).ToArray());
         Assert.All(children, c => Assert.True(c.IsActive));
     }
 
@@ -216,8 +216,8 @@ public class MenuTreeServiceTests : IDisposable
         var owner = await TreeAsync(Subject("owner"));
         var secretary = await TreeAsync(Subject("secretary"));
 
-        // مالک: هر سه آیتم
-        Assert.Equal(3, owner.Single(n => n.Title == "مدیریت شرکت").Children.Count);
+        // مالک: هر چهار آیتم
+        Assert.Equal(4, owner.Single(n => n.Title == "مدیریت شرکت").Children.Count);
 
         // منشی: فقط دفترچه‌ی تلفن
         var group = secretary.Single(n => n.Title == "مدیریت شرکت");
