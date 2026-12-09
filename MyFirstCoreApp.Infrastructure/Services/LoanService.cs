@@ -51,10 +51,10 @@ public class LoanService : ILoanService
 
         return await _context.ExecuteInTransactionAsync(async () =>
         {
-            var contactName = await GetContactNameAsync(request.ContactId)
+            var contactName = await GetContactNameAsync(request.ContactId, tenantId)
                 ?? throw new InvalidOperationException("طرف حساب پیدا نشد.");
 
-            await EnsureCashOrBankAsync(request.AccountId);
+            await EnsureCashOrBankAsync(request.AccountId, tenantId);
 
             var document = await BuildDocumentAsync(
                 request.Direction, repayment: false, loanId: null, loanNumber: null,
@@ -95,7 +95,7 @@ public class LoanService : ILoanService
             var contactId = loan.Lines.Select(l => l.ContactId).FirstOrDefault(id => id.HasValue)
                 ?? throw new InvalidOperationException("طرف حساب این قرض مشخص نیست.");
 
-            var contactName = await GetContactNameAsync(contactId) ?? string.Empty;
+            var contactName = await GetContactNameAsync(contactId, tenantId) ?? string.Empty;
 
             if (request.Date < loan.Date)
                 throw new InvalidOperationException("تاریخ بازپرداخت نباید قبل از تاریخ قرض باشد.");
@@ -206,7 +206,7 @@ public class LoanService : ILoanService
         var contactIds = rows.Where(r => r.ContactId.HasValue).Select(r => r.ContactId!.Value).Distinct().ToList();
         var names = await _context.Contacts
             .AsNoTracking()
-            .Where(c => contactIds.Contains(c.Id))
+            .Where(c => c.TenantId == tenantId && contactIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
         return rows
@@ -440,19 +440,29 @@ public class LoanService : ILoanService
             throw new InvalidOperationException("تاریخ سررسید نباید قبل از تاریخ قرض باشد.");
     }
 
-    private async Task EnsureCashOrBankAsync(int accountId)
+    private async Task EnsureCashOrBankAsync(int accountId, int tenantId)
     {
-        var valid = await _context.Accounts.AnyAsync(a =>
-            a.Id == accountId && a.IsActive
-            && (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash));
+        var account = await _context.Accounts
+            .AsNoTracking()
+            .Where(a => a.Id == accountId && a.TenantId == tenantId && a.IsActive
+                && (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
+            .Select(a => new { a.BankOwnershipScope })
+            .FirstOrDefaultAsync();
+
+        if (account == null)
+            throw new InvalidOperationException("حساب انتخاب‌شده باید یک حساب بانکی یا صندوق فعال در شرکت جاری باشد.");
+
+        if (account.BankOwnershipScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق را مشخص کنید.");
+    }
 
         if (!valid)
             throw new InvalidOperationException("حساب انتخاب‌شده باید یک حساب بانکی یا صندوق (نقد) فعال باشد.");
     }
 
-    private Task<string?> GetContactNameAsync(int contactId)
+    private Task<string?> GetContactNameAsync(int contactId, int tenantId)
         => _context.Contacts
-            .Where(c => c.Id == contactId)
+            .Where(c => c.Id == contactId && c.TenantId == tenantId && c.IsActive)
             .Select(c => (string?)c.Name)
             .FirstOrDefaultAsync();
 
