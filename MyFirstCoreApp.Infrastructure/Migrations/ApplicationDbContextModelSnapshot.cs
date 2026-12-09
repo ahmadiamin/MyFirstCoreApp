@@ -1372,6 +1372,9 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<int>("Direction")
                         .HasColumnType("int");
 
+                    b.Property<int>("AccountingScope")
+                        .HasColumnType("int");
+
                     b.Property<string>("DrawerName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
