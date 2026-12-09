@@ -353,7 +353,12 @@ public class TransactionService : ITransactionService
     private void DetachNew(Transaction transaction)
     {
         foreach (var line in transaction.Lines)
+        {
+            foreach (var auxiliary in line.AuxiliaryDetails)
+                _context.Entry(auxiliary).State = EntityState.Detached;
+
             _context.Entry(line).State = EntityState.Detached;
+        }
 
         _context.Entry(transaction).State = EntityState.Detached;
     }
