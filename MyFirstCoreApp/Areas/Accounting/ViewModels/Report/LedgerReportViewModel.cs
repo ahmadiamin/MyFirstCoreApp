@@ -1,5 +1,5 @@
 using MyFirstCoreApp.Domain.Enums;
-﻿namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report;
+namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report;
 
 public class LedgerReportViewModel
 {
