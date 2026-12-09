@@ -306,18 +306,30 @@ public class PaymentService : IPaymentService
         if (!payment.ContactId.HasValue)
             throw new InvalidOperationException("طرف حساب الزامی است.");
 
-        if (!await _context.Contacts.AnyAsync(c => c.Id == payment.ContactId.Value))
-            throw new InvalidOperationException("طرف حساب معتبر نیست.");
+        if (!await _context.Contacts.AnyAsync(c =>
+                c.Id == payment.ContactId.Value &&
+                c.TenantId == payment.TenantId &&
+                c.IsActive))
+            throw new InvalidOperationException("طرف حساب معتبر یا فعال در شرکت جاری نیست.");
 
         await ValidateChequeAsync(payment);
 
         if (payment.BankAccountId.HasValue)
         {
-            var isBankAccount = await _context.Accounts
-                .AnyAsync(a => a.Id == payment.BankAccountId.Value && a.AccountType == AccountType.Bank);
+            var bankAccount = await _context.Accounts
+                .AsNoTracking()
+                .Where(a => a.Id == payment.BankAccountId.Value &&
+                            a.TenantId == payment.TenantId &&
+                            a.IsActive &&
+                            a.AccountType == AccountType.Bank)
+                .Select(a => new { a.BankOwnershipScope })
+                .FirstOrDefaultAsync();
 
-            if (!isBankAccount)
-                throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر نیست.");
+            if (bankAccount == null)
+                throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر و فعال در شرکت جاری نیست.");
+
+            if (bankAccount.BankOwnershipScope is not (AccountingScope.Personal or AccountingScope.Business))
+                throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی انتخاب‌شده را در اطلاعات حساب مشخص کنید.");
         }
 
         var allocations = payment.Allocations.ToList();
