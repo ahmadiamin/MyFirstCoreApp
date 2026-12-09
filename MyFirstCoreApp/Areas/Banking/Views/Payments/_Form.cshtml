@@ -127,6 +127,16 @@
     </div>
 
     <div class="row">
+        <div class="col-md-3 col-6">
+            <div class="form-group">
+                <label asp-for="AccountingScope"></label>
+                <select asp-for="AccountingScope" class="form-control">
+                    <option value="2">شرکتی</option>
+                    <option value="1">شخصی</option>
+                </select>
+                <small class="form-text text-muted">مشخص کنید این دریافت یا پرداخت مربوط به امور شخصی است یا شرکت.</small>
+            </div>
+        </div>
         <div class="col-md-3 col-6" id="bankAccountGroup">
             <div class="form-group">
                 <label asp-for="BankAccountId"></label>
