@@ -53,7 +53,7 @@
                                 @(line.IsPosted ? "قطعی" : "پیش‌نویس")
                             </span>
                         </div>
-                        <div class="legacy-muted">مرجع: @(string.IsNullOrWhiteSpace(line.ReferenceType) ? "سند دستی / بدون مرجع" : line.ReferenceType)@(line.ReferenceId.HasValue ? $" | شناسه مرجع: {line.ReferenceId}" : "") | نوع سند: @line.TransactionType | ماهیت: @line.AccountingScopeName</div>
+                        <div class="legacy-muted">مرجع: @(string.IsNullOrWhiteSpace(line.ReferenceType) ? "سند دستی / بدون مرجع" : line.ReferenceType)@(line.ReferenceId.HasValue ? $" | شناسه مرجع: {line.ReferenceId}" : "") | نوع سند: @line.TransactionTypeName | ماهیت: @line.AccountingScopeName</div>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(line.TransactionDescription))
                     {
