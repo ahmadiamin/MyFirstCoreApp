@@ -13,6 +13,13 @@
                     <span asp-validation-for="DateText" class="text-danger"></span>
                 </div>
                 <div class="form-group col-md-3">
+                    <label asp-for="AccountingScope"></label>
+                    <select asp-for="AccountingScope" class="form-control">
+                        <option value="2">شرکتی</option>
+                        <option value="1">شخصی</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-3">
                     <label asp-for="ProjectId">پروژه (اختیاری)</label>
                     <select asp-for="ProjectId" asp-items="ViewBag.Projects" class="form-control select2"><option value="">بدون پروژه</option></select>
                 </div>
