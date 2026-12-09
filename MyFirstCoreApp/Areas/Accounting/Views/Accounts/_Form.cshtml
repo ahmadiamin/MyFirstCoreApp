@@ -98,6 +98,18 @@
         </div>
     </div>
 
+    <div class="col-md-6" id="bankOwnershipScopeContainer">
+        <div class="form-group">
+            <label asp-for="BankOwnershipScope"></label>
+            <select asp-for="BankOwnershipScope" class="form-control">
+                <option value="0">مشخص‌نشده</option>
+                <option value="1">شخصی</option>
+                <option value="2">شرکتی</option>
+            </select>
+            <small class="form-text text-muted">این گزینه فقط برای حساب‌های بانکی و صندوق کاربرد دارد.</small>
+        </div>
+    </div>
+
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="AccountNumber"></label>
@@ -178,6 +190,16 @@
         const levelSelect = document.getElementById('LevelNumber');
         const parentSelect = document.getElementById('ParentId');
         const postingCheckbox = document.getElementById('IsPostingAllowed');
+        const accountTypeSelect = document.querySelector('[name="AccountType"]');
+        const bankOwnershipContainer = document.getElementById('bankOwnershipScopeContainer');
+
+        function toggleBankOwnership() {
+            if (!accountTypeSelect || !bankOwnershipContainer) return;
+            const type = Number(accountTypeSelect.value);
+            bankOwnershipContainer.style.display = (type === 1 || type === 2) ? '' : 'none';
+        }
+        if (accountTypeSelect) accountTypeSelect.addEventListener('change', toggleBankOwnership);
+        toggleBankOwnership();
 
         if (!levelSelect || !parentSelect || !postingCheckbox) return;
 
