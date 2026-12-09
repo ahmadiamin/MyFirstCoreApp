@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Transaction;
 
@@ -10,6 +11,9 @@ public class TransactionLineViewModel
     [Required(ErrorMessage = "حساب الزامی است")]
     [Display(Name = "حساب")]
     public int AccountId { get; set; }
+
+    [Display(Name = "نوع فعالیت")]
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Business;
 
     [Display(Name = "طرف حساب")]
     public int? ContactId { get; set; }
