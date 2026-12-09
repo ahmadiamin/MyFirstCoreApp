@@ -117,6 +117,7 @@ public class PaymentService : IPaymentService
         existing.ChequeId = payment.ChequeId;
         existing.Date = payment.Date;
         existing.PaymentType = payment.PaymentType;
+        existing.AccountingScope = payment.AccountingScope;
         existing.PaymentMethod = payment.PaymentMethod;
         existing.ContactId = payment.ContactId;
         existing.BankAccountId = payment.BankAccountId;
