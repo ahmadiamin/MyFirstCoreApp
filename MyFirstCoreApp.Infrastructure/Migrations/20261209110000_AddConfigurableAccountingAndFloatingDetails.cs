@@ -147,11 +147,11 @@ public partial class AddConfigurableAccountingAndFloatingDetails : Migration
 
         migrationBuilder.CreateIndex("IX_AccountCodingSettings_TenantId", "AccountCodingSettings", "TenantId", unique: true);
         migrationBuilder.CreateIndex("IX_AccountCodingLevels_AccountCodingSettingId", "AccountCodingLevels", "AccountCodingSettingId");
-        migrationBuilder.CreateIndex("IX_AccountCodingLevels_TenantId_LevelNumber", "AccountCodingLevels", new[] { "TenantId", "LevelNumber" }, unique: true);
-        migrationBuilder.CreateIndex("IX_AuxiliaryDimensions_TenantId_Code", "AuxiliaryDimensions", new[] { "TenantId", "Code" }, unique: true);
+        migrationBuilder.CreateIndex("IX_AccountCodingLevels_TenantId_LevelNumber", "AccountCodingLevels", new[] { "TenantId", "LevelNumber" }, unique: true, filter: "[IsDeleted] = 0");
+        migrationBuilder.CreateIndex("IX_AuxiliaryDimensions_TenantId_Code", "AuxiliaryDimensions", new[] { "TenantId", "Code" }, unique: true, filter: "[IsDeleted] = 0");
         migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_AuxiliaryDimensionId", "AuxiliaryDimensionValues", "AuxiliaryDimensionId");
         migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_TenantId", "AuxiliaryDimensionValues", "TenantId");
-        migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_TenantId_AuxiliaryDimensionId_Code", "AuxiliaryDimensionValues", new[] { "TenantId", "AuxiliaryDimensionId", "Code" }, unique: true);
+        migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_TenantId_AuxiliaryDimensionId_Code", "AuxiliaryDimensionValues", new[] { "TenantId", "AuxiliaryDimensionId", "Code" }, unique: true, filter: "[IsDeleted] = 0");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_TransactionLineId", "TransactionLineAuxiliaries", "TransactionLineId");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_AuxiliaryDimensionId", "TransactionLineAuxiliaries", "AuxiliaryDimensionId");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_AuxiliaryDimensionValueId", "TransactionLineAuxiliaries", "AuxiliaryDimensionValueId");
