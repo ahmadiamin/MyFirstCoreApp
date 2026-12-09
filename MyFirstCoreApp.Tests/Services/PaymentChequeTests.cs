@@ -283,6 +283,7 @@ public class PaymentChequeTests : IDisposable
         {
             TenantId = TenantA,
             PaymentType = PaymentType.Received,
+            AccountingScope = AccountingScope.Business,
             PaymentMethod = PaymentMethod.Cheque,
             Date = new DateOnly(2026, 3, 22),
             ContactId = f.Contact,
