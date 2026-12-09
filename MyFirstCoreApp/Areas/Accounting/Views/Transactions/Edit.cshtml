@@ -89,6 +89,12 @@
                             </select>
                         </td>
                         <td>
+                            <select name="Lines[${lineIndex}].AccountingScope" class="form-control">
+                                <option value="2" selected>شرکتی</option>
+                                <option value="1">شخصی</option>
+                            </select>
+                        </td>
+                        <td>
                             <select name="Lines[${lineIndex}].ContactId" class="form-control select2">
                                 <option value="">-- بدون --</option>
                                 ${contactOptions}
