@@ -1098,6 +1098,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = receivable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Debit = invoice.TotalAmount,
                 Description = lineDescription
@@ -1106,6 +1107,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = sales.Id,
+                AccountingScope = AccountingScope.Business,
                 Credit = invoice.TotalAmount,
                 Description = lineDescription
             });
@@ -1121,6 +1123,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = purchases.Id,
+                AccountingScope = AccountingScope.Business,
                 Debit = invoice.TotalAmount,
                 Description = lineDescription
             });
@@ -1128,6 +1131,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = payable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Credit = invoice.TotalAmount,
                 Description = lineDescription
@@ -1144,6 +1148,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = salesReturn.Id,
+                AccountingScope = AccountingScope.Business,
                 Debit = invoice.TotalAmount,
                 Description = lineDescription
             });
@@ -1151,6 +1156,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = receivable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Credit = invoice.TotalAmount,
                 Description = lineDescription
@@ -1167,6 +1173,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = payable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Debit = invoice.TotalAmount,
                 Description = lineDescription
@@ -1175,6 +1182,7 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = purchaseReturn.Id,
+                AccountingScope = AccountingScope.Business,
                 Credit = invoice.TotalAmount,
                 Description = lineDescription
             });
@@ -1211,10 +1219,12 @@ public class InvoiceService : IInvoiceService
             var discount = await _systemAccounts.GetOrCreateAsync(tenantId, "تخفیف فروش", AccountType.Expense);
             var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, "دریافتنی", AccountType.Receivable);
 
-            lines.Add(new TransactionLine { AccountId = discount.Id, Debit = discountAmount, Description = description });
+            lines.Add(new TransactionLine { AccountId = discount.Id,
+                AccountingScope = AccountingScope.Business, Debit = discountAmount, Description = description });
             lines.Add(new TransactionLine
             {
                 AccountId = receivable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Credit = discountAmount,
                 Description = description
@@ -1229,11 +1239,13 @@ public class InvoiceService : IInvoiceService
             lines.Add(new TransactionLine
             {
                 AccountId = payable.Id,
+                AccountingScope = AccountingScope.Business,
                 ContactId = invoice.ContactId,
                 Debit = discountAmount,
                 Description = description
             });
-            lines.Add(new TransactionLine { AccountId = discount.Id, Credit = discountAmount, Description = description });
+            lines.Add(new TransactionLine { AccountId = discount.Id,
+                AccountingScope = AccountingScope.Business, Credit = discountAmount, Description = description });
         }
 
         return new Transaction
