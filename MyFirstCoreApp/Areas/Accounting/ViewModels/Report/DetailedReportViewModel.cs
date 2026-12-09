@@ -1,5 +1,5 @@
 using MyFirstCoreApp.Domain.Enums;
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report
 {
