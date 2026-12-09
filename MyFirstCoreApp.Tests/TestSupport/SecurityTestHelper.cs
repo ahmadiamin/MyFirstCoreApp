@@ -15,6 +15,7 @@ public sealed class SecurityTestHelper
     public const string PermissionView = "Permission.View"; // سراسری
     public const string MenuEdit = "Menu.Edit";            // سراسری
     public const string TenancyCreate = "Tenancy.Create";  // سطح حساب
+    public const string PaymentEdit = "Payment.Edit";      // سطح شرکت
     public const string Retired = "Retired.View";          // غیرفعال
 
     private readonly TestDatabase _db;
@@ -67,7 +68,7 @@ public sealed class SecurityTestHelper
                      (InvoiceView, "فاکتور", true), (InvoiceCreate, "فاکتور", true), (WarehouseView, "انبار", true),
                      (UserView, "کاربران", true), (RoleView, "نقش‌ها", true),
                      (PermissionView, "سیستم", true), (MenuEdit, "سیستم", true),
-                     (TenancyCreate, "شرکت", true), (Retired, "قدیمی", false)
+                     (TenancyCreate, "شرکت", true), (PaymentEdit, "پرداخت‌ها", true), (Retired, "قدیمی", false)
                  })
         {
             context.Permissions.Add(new Permission { Name = name, DisplayName = name, GroupName = group, IsActive = active });
