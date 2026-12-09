@@ -79,7 +79,8 @@
 
             $('#addLine').on('click', function () {
                 const accountOptions = `@Html.Raw(string.Join("", Model.AccountOptions.Select(o => $"<option value='{o.Value}'>{o.Text}</option>")))`;
-                const contactOptions = `@Html.Raw(string.Join("", Model.ContactOptions.Select(o => $"<option value='{o.Value}'>{o.Text}</option>")))`;
+                const contactOptions = `@Html.Raw(string.Join("", Model.ContactOptions.Select(o => $"<option value='{o.Value}'>{System.Net.WebUtility.HtmlEncode(o.Text)}</option>")))`;
+                const auxiliaryOptions = `@Html.Raw(string.Join("", Model.AuxiliaryValueOptions.Select(o => $"<option value='{o.Value}'>{System.Net.WebUtility.HtmlEncode(o.Text)}</option>")))`;
 
                 const newRow = `
                     <tr class="line-row">
@@ -94,6 +95,11 @@
                             <select name="Lines[${lineIndex}].ContactId" class="form-control select2">
                                 <option value="">-- بدون --</option>
                                 ${contactOptions}
+                            </select>
+                        </td>
+                        <td>
+                            <select name="Lines[${lineIndex}].AuxiliaryDimensionValueIds" class="form-control select2 auxiliary-values" multiple="multiple" data-placeholder="انتخاب تفصیلی">
+                                ${auxiliaryOptions}
                             </select>
                         </td>
                         <td>
