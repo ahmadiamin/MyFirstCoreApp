@@ -292,6 +292,7 @@ public sealed class BankFinancingServiceTests : IDisposable
         {
             TenantId = TenantId,
             ChequeNumber = "123456",
+            AccountingScope = AccountingScope.Personal,
             Direction = ChequeDirection.Issued,
             Status = ChequeStatus.InProgress,
             Amount = amount,
