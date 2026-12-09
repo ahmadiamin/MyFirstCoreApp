@@ -155,7 +155,7 @@ public class PaymentsController : Controller
                 : PaymentMethod.BankTransfer,
             Date = PersianDate.Format(_timeProvider.Today()),
             ContactOptions = await GetContactOptionsAsync(paymentType),
-            BankAccountOptions = await GetBankAccountOptionsAsync(AccountingScope.Business)
+            BankAccountOptions = await GetBankAccountOptionsAsync(AccountingScope.Unclassified)
         };
 
         // ورود مستقیم از فاکتور: فقط همان فاکتور و مانده واقعی آن برای تخصیص آماده شود.
@@ -215,7 +215,7 @@ public class PaymentsController : Controller
             TenantId = tenantId.Value,
             Number = 0, // خودکار
             PaymentType = model.PaymentType,
-            AccountingScope = model.AccountingScope,
+            AccountingScope = await ResolveAccountingScopeAsync(model, tenantId.Value),
             Date = date,
             ContactId = model.ContactId,
             BankAccountId = model.BankAccountId,
@@ -269,7 +269,7 @@ public class PaymentsController : Controller
             Id = entity.Id,
             Number = entity.Number,
             PaymentType = entity.PaymentType,
-            AccountingScope = entity.AccountingScope,
+            
             Date = PersianDate.Format(entity.Date),
             ContactId = entity.ContactId,
             BankAccountId = entity.BankAccountId,
@@ -281,7 +281,7 @@ public class PaymentsController : Controller
             Description = entity.Description,
             ImagePath = entity.ImagePath,
             ContactOptions = await GetContactOptionsAsync(entity.PaymentType),
-            BankAccountOptions = await GetBankAccountOptionsAsync(entity.AccountingScope),
+            BankAccountOptions = await GetBankAccountOptionsAsync(AccountingScope.Unclassified),
             Allocations = entity.Allocations.Select(a => new PaymentAllocationViewModel
             {
                 Id = a.Id,
@@ -320,7 +320,7 @@ public class PaymentsController : Controller
             Id = model.Id,
             TenantId = tenantId.Value,
             PaymentType = model.PaymentType,
-            AccountingScope = model.AccountingScope,
+            AccountingScope = await ResolveAccountingScopeAsync(model, tenantId.Value),
             Date = date,
             ContactId = model.ContactId,
             BankAccountId = model.BankAccountId,
@@ -529,7 +529,7 @@ public class PaymentsController : Controller
     private async Task<IActionResult> ReturnFormAsync(PaymentFormViewModel model, int tenantId)
     {
         model.ContactOptions = await GetContactOptionsAsync(model.PaymentType);
-        model.BankAccountOptions = await GetBankAccountOptionsAsync(model.AccountingScope);
+        model.BankAccountOptions = await GetBankAccountOptionsAsync(AccountingScope.Unclassified);
         ViewBag.InitialInvoiceId = model.Allocations.FirstOrDefault(a => a.Amount > 0)?.InvoiceId ?? 0;
 
         if (model.ContactId.HasValue && model.ContactId.Value > 0)
@@ -609,6 +609,36 @@ public class PaymentsController : Controller
 
         var accounts = await GetBankAccountOptionsAsync(scope);
         return Json(new { success = true, data = accounts.Select(x => new { value = x.Value, text = x.Text }) });
+    }
+
+    private async Task<AccountingScope> ResolveAccountingScopeAsync(PaymentFormViewModel model, int tenantId)
+    {
+        // تخصیص به فاکتور همیشه عملیات شرکتی است؛ اگر از حساب شخصی پرداخت شود،
+        // PaymentService آن را از مسیر جاری مالک تسویه می‌کند.
+        if (model.Allocations.Any(x => x.InvoiceId > 0 && x.Amount > 0))
+            return AccountingScope.Business;
+
+        if (model.ChequeId.HasValue)
+        {
+            var chequeScope = await _context.Cheques
+                .Where(x => x.TenantId == tenantId && x.Id == model.ChequeId.Value)
+                .Select(x => (AccountingScope?)x.AccountingScope)
+                .FirstOrDefaultAsync();
+            if (chequeScope.HasValue) return chequeScope.Value;
+        }
+
+        if (model.BankAccountId.HasValue)
+        {
+            var accountScope = await _context.Accounts
+                .Where(x => x.TenantId == tenantId && x.Id == model.BankAccountId.Value && x.IsActive
+                    && (x.AccountType == AccountType.Bank || x.AccountType == AccountType.Cash))
+                .Select(x => (AccountingScope?)x.BankOwnershipScope)
+                .FirstOrDefaultAsync();
+            if (accountScope is AccountingScope.Personal or AccountingScope.Business)
+                return accountScope.Value;
+        }
+
+        throw new InvalidOperationException("برای تعیین ماهیت پرداخت، حساب بانکی/صندوق یا چک معتبر انتخاب کنید.");
     }
 
     private async Task<List<SelectListItem>> GetBankAccountOptionsAsync(AccountingScope scope)
