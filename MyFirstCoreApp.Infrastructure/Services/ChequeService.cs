@@ -841,6 +841,9 @@ public class ChequeService : IChequeService
         if (request.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
             throw new InvalidOperationException("نوع فعالیت چک باید شخصی یا شرکتی باشد.");
 
+        if (request.InvoiceId.HasValue && request.AccountingScope != AccountingScope.Business)
+            throw new InvalidOperationException("چک متصل به فاکتور شرکت باید با نوع فعالیت شرکتی ثبت شود.");
+
         if (request.Amount <= 0)
             throw new InvalidOperationException("مبلغ چک باید بیشتر از صفر باشد.");
 
