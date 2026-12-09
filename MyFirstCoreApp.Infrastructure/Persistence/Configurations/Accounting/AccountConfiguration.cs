@@ -43,6 +43,7 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
 
         // کد حساب‌های کدینگ‌دار در هر شرکت یکتا است؛ حساب‌های عملیاتی قدیمی مستثنا هستند.
         builder.HasIndex(x => new { x.TenantId, x.Code })
+            .HasDatabaseName("IX_Accounts_TenantId_Code_Chart")
             .IsUnique()
             .HasFilter("[LevelNumber] > 0 AND [IsDeleted] = 0 AND [Code] IS NOT NULL");
         builder.HasIndex(x => x.AccountCategoryId);
