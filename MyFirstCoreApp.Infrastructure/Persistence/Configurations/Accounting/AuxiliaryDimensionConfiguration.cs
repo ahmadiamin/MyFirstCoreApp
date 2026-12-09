@@ -13,7 +13,7 @@ public sealed class AuxiliaryDimensionConfiguration : IEntityTypeConfiguration<A
 
         builder.Property(x => x.Code).IsRequired().HasMaxLength(50);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(150);
-        builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
 
         builder.HasOne<MyFirstCoreApp.Domain.Entities.Tenancy.Tenant>()
             .WithMany()
