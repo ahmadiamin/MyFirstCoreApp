@@ -490,8 +490,8 @@ public class TransactionsController : Controller
         if (!tenantId.HasValue) return new();
 
         return await _context.Accounts
-            .Where(x => x.TenantId == tenantId.Value && x.IsActive)
-            .OrderBy(x => x.Name)
+            .Where(x => x.TenantId == tenantId.Value && x.IsActive && (x.LevelNumber == 0 || x.IsPostingAllowed))
+            .OrderBy(x => x.Code).ThenBy(x => x.Name)
             .Select(x => new SelectListItem
             {
                 Value = x.Id.ToString(),
