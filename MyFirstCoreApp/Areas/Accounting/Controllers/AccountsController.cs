@@ -47,6 +47,10 @@ public class AccountsController : Controller
                 Id = x.Id,
                 Name = x.Name,
                 Code = x.Code,
+                LevelNumber = x.LevelNumber,
+                ParentName = x.Parent != null ? x.Parent.Name : null,
+                NatureName = GetAccountNatureName(x.Nature),
+                IsPostingAllowed = x.IsPostingAllowed,
                 CategoryName = x.AccountCategory.Name,
                 AccountTypeName = GetAccountTypeName(x.AccountType),
                 BankName = x.BankName,
@@ -429,6 +433,17 @@ public class AccountsController : Controller
             .ToListAsync();
     }
 
+    private static string GetAccountNatureName(AccountNature nature)
+    {
+        return nature switch
+        {
+            AccountNature.Debit => "بدهکار",
+            AccountNature.Credit => "بستانکار",
+            AccountNature.Neutral => "خنثی",
+            _ => "-"
+        };
+    }
+
     private static string GetAccountTypeName(AccountType type)
     {
         return type switch
@@ -491,6 +506,10 @@ public class AccountsController : Controller
                 id = x.Id,
                 name = x.Name,
                 code = x.Code,
+                levelNumber = x.LevelNumber,
+                parentName = x.Parent != null ? x.Parent.Name : null,
+                natureName = GetAccountNatureName(x.Nature),
+                isPostingAllowed = x.IsPostingAllowed,
                 categoryName = x.AccountCategory.Name,
                 accountTypeName = GetAccountTypeName(x.AccountType),
                 bankName = x.BankName,
