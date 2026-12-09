@@ -44,4 +44,7 @@ public class TransactionLine : TenantEntity
     /// شرح خط
     /// </summary>
     public string? Description { get; set; }
+
+    /// <summary>تفصیلی‌های شناور متصل به این سطر سند.</summary>
+    public ICollection<TransactionLineAuxiliary> AuxiliaryDetails { get; set; } = new List<TransactionLineAuxiliary>();
 } 
