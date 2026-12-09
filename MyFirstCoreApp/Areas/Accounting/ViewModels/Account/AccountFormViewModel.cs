@@ -55,7 +55,7 @@ public class AccountFormViewModel
     [MaxLength(32)]
     public string? ShebaNumber { get; set; }
 
-    [Display(Name = "مالکیت حساب بانکی")]
+    [Display(Name = "مالکیت بانک یا صندوق")]
     public AccountingScope BankOwnershipScope { get; set; } = AccountingScope.Unclassified;
 
     // ---- مالی ----
