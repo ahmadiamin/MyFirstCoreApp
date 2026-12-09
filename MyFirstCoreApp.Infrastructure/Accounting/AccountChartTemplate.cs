@@ -28,7 +28,7 @@ public static class AccountChartTemplate
         new("6", "درآمدها", 1, null, AccountNature.Credit),
         new("7", "بهای تمام‌شده کالای فروش‌رفته و خدمات ارائه‌شده", 1, null, AccountNature.Debit),
         new("8", "هزینه‌ها", 1, null, AccountNature.Debit),
-        new("9", "سایر حساب‌ها", 1, null, AccountNature.Neutral),
+        new("9", "حساب‌های انتظامی و کنترلی", 1, null, AccountNature.Neutral),
 
         // حساب‌های کل
         new("101", "موجودی نقد و بانک", 2, "1", AccountNature.Debit),
@@ -49,12 +49,12 @@ public static class AccountChartTemplate
         new("304", "سود سهام پرداختنی", 2, "3", AccountNature.Credit),
         new("305", "سپرده‌های پرداختنی", 2, "3", AccountNature.Credit),
         new("306", "سفارشات و پیش‌دریافت‌ها", 2, "3", AccountNature.Credit),
-        new("307", "اعتبارات مالی دریافتنی کوتاه‌مدت", 2, "3", AccountNature.Credit),
+        new("307", "تسهیلات مالی کوتاه‌مدت دریافتی", 2, "3", AccountNature.Credit),
         new("308", "ذخایر", 2, "3", AccountNature.Credit),
 
         new("401", "حساب‌ها و اسناد پرداختنی بلندمدت", 2, "4", AccountNature.Credit),
         new("402", "سایر حساب‌ها و اسناد پرداختنی بلندمدت", 2, "4", AccountNature.Credit),
-        new("403", "اعتبارات مالی دریافتنی بلندمدت", 2, "4", AccountNature.Credit),
+        new("403", "تسهیلات مالی بلندمدت دریافتی", 2, "4", AccountNature.Credit),
         new("404", "ذخیره مزایای پایان خدمت کارکنان", 2, "4", AccountNature.Credit),
         new("405", "درآمدهای انتقالی به دوره‌های آتی", 2, "4", AccountNature.Credit),
 
