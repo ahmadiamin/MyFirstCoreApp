@@ -17,7 +17,7 @@ public partial class AddAccountingScopeToPayments : Migration
             table: "Payments",
             type: "int",
             nullable: false,
-            defaultValue: 2);
+            defaultValue: 0);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
