@@ -52,6 +52,11 @@ namespace MyFirstCoreApp.Infrastructure.Persistence
         // Accounting
         public DbSet<AccountCategory> AccountCategories { get; set; }
         public DbSet<Account> Accounts { get; set; }
+        public DbSet<AccountCodingSetting> AccountCodingSettings { get; set; }
+        public DbSet<AccountCodingLevel> AccountCodingLevels { get; set; }
+        public DbSet<AuxiliaryDimension> AuxiliaryDimensions { get; set; }
+        public DbSet<AuxiliaryDimensionValue> AuxiliaryDimensionValues { get; set; }
+        public DbSet<TransactionLineAuxiliary> TransactionLineAuxiliaries { get; set; }
         public DbSet<TransactionGroup> TransactionGroups { get; set; }
         public DbSet<FiscalYear> FiscalYears { get; set; }
 
