@@ -869,9 +869,18 @@ public class ChequeService : IChequeService
         if (request.BankAccountId is > 0)
         {
             var bankId = request.BankAccountId.Value;
-            if (!await _context.Accounts.AnyAsync(a =>
-                    a.Id == bankId && a.TenantId == tenantId && a.AccountType == AccountType.Bank))
-                throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر نیست.");
+            var bankAccount = await _context.Accounts
+                .AsNoTracking()
+                .Where(a => a.Id == bankId && a.TenantId == tenantId &&
+                            a.IsActive && a.AccountType == AccountType.Bank)
+                .Select(a => new { a.BankOwnershipScope })
+                .FirstOrDefaultAsync();
+
+            if (bankAccount == null)
+                throw new InvalidOperationException("حساب بانکی انتخاب‌شده معتبر و فعال نیست.");
+
+            if (bankAccount.BankOwnershipScope is not (AccountingScope.Personal or AccountingScope.Business))
+                throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی چک را در اطلاعات حساب مشخص کنید.");
         }
 
         if (request.InvoiceId is > 0)
