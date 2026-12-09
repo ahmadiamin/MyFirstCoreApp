@@ -693,10 +693,12 @@
             </a>
         }
 
-        @if (Model.Status == InvoiceStatus.Posted && Model.RemainingAmount > 0 && !isPreInvoice)
+        @if (Model.Status == InvoiceStatus.Posted && !isPreInvoice
+            && Model.InvoiceType != MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn
+            && Model.InvoiceType != MyFirstCoreApp.Domain.Enums.InvoiceType.PurchaseReturn)
         {
             <button type="button" class="btn btn-sm btn-outline-primary" id="btnExtendDue">
-                <i class="fa fa-calendar-plus"></i> تمدید سررسید
+                <i class="fa fa-calendar-alt"></i> تغییر / حذف سررسید
             </button>
         }
 
@@ -1236,12 +1238,26 @@
             });
 
             // ============================================
-            // تمدید سررسید
+            // تغییر یا حذف سررسید فاکتور قطعی
             // ============================================
             $('#btnExtendDue').on('click', function () {
-                var newDate = prompt('سررسید جدید (مثلاً 1405/03/15):');
-                if (!newDate) return;
-                var reason = prompt('دلیل (اختیاری):') || '';
+                var currentDate = '@(Model.DueDate.HasValue ? PersianDate.Format(Model.DueDate.Value) : "")';
+                var newDate = prompt(
+                    'تاریخ سررسید جدید را وارد کنید. برای حذف سررسید، فیلد را خالی بگذارید.',
+                    currentDate
+                );
+
+                // لغو پنجره بدون اعمال تغییر
+                if (newDate === null) return;
+
+                newDate = newDate.trim();
+                if (newDate === '' && currentDate !== '') {
+                    if (!confirm('آیا از حذف تاریخ سررسید این فاکتور مطمئن هستید؟')) return;
+                } else if (newDate === '' && currentDate === '') {
+                    return;
+                }
+
+                var reason = prompt('دلیل تغییر یا حذف سررسید (اختیاری):') || '';
 
                 $.post('/Invoicing/Invoices/ExtendDueDate', {
                     id: @Model.Id,
@@ -1249,7 +1265,13 @@
                     reason: reason,
                     __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').first().val()
                 }).done(function (r) {
-                    if (r.success) { location.reload(); } else { alert(r.message); }
+                    if (r.success) {
+                        location.reload();
+                    } else {
+                        ModalHelper.error(r.message || 'تغییر سررسید انجام نشد.');
+                    }
+                }).fail(function (xhr) {
+                    ModalHelper.error(xhr.responseJSON?.message || 'خطا در ارتباط با سرور.');
                 });
             });
 
