@@ -1,9 +1,11 @@
+using MyFirstCoreApp.Domain.Enums;
 ﻿namespace MyFirstCoreApp.Areas.Accounting.ViewModels.Report;
 
 public class LedgerReportViewModel
 {
     // فیلترها
     public int? AccountId { get; set; }
+    public AccountingScope? Scope { get; set; }
     public string? FromDate { get; set; }
     public string? ToDate { get; set; }
 
