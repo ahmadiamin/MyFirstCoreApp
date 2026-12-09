@@ -7,6 +7,7 @@ public class ContactReportViewModel
 {
     // فیلترها
     public int? ContactId { get; set; }
+    public AccountingScope? Scope { get; set; }
     public string? FromDate { get; set; }
     public string? ToDate { get; set; }
     public bool OnlyPosted { get; set; } = true;
