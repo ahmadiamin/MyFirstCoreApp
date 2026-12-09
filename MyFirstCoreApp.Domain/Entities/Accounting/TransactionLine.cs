@@ -1,4 +1,5 @@
 ﻿using MyFirstCoreApp.Domain.Common;
+using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Domain.Entities.Accounting;
 
@@ -23,6 +24,9 @@ public class TransactionLine : TenantEntity
     /// </summary>
     public int AccountId { get; set; }
     public Account Account { get; set; } = null!;
+
+    /// <summary>مشخص می‌کند این سطر متعلق به امور شخصی است یا فعالیت شرکت.</summary>
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Unclassified;
 
     /// <summary>
     /// طرف حساب (اختیاری - برای فاکتورها)
