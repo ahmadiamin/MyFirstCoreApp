@@ -307,24 +307,28 @@ public class AccountsController : Controller
                 .OrderBy(x => x.LevelNumber)
                 .ToListAsync();
 
+            model.LevelPostingDefaults = levels.ToDictionary(x => x.LevelNumber, x => x.IsPostingAllowedByDefault);
             model.LevelOptions.AddRange(levels.Select(x => new SelectListItem
             {
                 Value = x.LevelNumber.ToString(),
                 Text = $"{x.LevelNumber} - {x.Title}"
             }));
 
-            model.ParentOptions = await _context.Accounts
+            var parents = await _context.Accounts
                 .Where(x => x.TenantId == tenantId.Value
                     && x.LevelNumber > 0
                     && !x.IsPostingAllowed
                     && (!excludeAccountId.HasValue || x.Id != excludeAccountId.Value))
                 .OrderBy(x => x.Code)
-                .Select(x => new SelectListItem
-                {
-                    Value = x.Id.ToString(),
-                    Text = (x.Code ?? "") + " - " + x.Name
-                })
+                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber })
                 .ToListAsync();
+
+            model.ParentOptions = parents.Select(x => new SelectListItem
+            {
+                Value = x.Id.ToString(),
+                Text = (x.Code ?? "") + " - " + x.Name
+            }).ToList();
+            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => x.LevelNumber);
         }
         else
         {
