@@ -407,20 +407,21 @@ public class TransactionsController : Controller
             .SelectMany(l => l.AuxiliaryDimensionValueIds ?? new List<int>())
             .ToList();
 
-        if (selectedValueIds.Distinct().Count() != selectedValueIds.Count)
-            throw new InvalidOperationException("یک مقدار تفصیلی نمی‌تواند بیش از یک بار انتخاب شود.");
+        var distinctSelectedValueIds = selectedValueIds.Distinct().ToList();
 
-        var selectedValues = selectedValueIds.Count == 0
+        var selectedValues = distinctSelectedValueIds.Count == 0
             ? new List<(int Id, int DimensionId)>()
-            : await _context.AuxiliaryDimensionValues
+            : (await _context.AuxiliaryDimensionValues
                 .Where(x => x.TenantId == tenantId
-                    && selectedValueIds.Contains(x.Id)
+                    && distinctSelectedValueIds.Contains(x.Id)
                     && x.IsActive
                     && x.AuxiliaryDimension.IsActive)
-                .Select(x => new ValueTuple<int, int>(x.Id, x.AuxiliaryDimensionId))
-                .ToListAsync();
+                .Select(x => new { x.Id, DimensionId = x.AuxiliaryDimensionId })
+                .ToListAsync())
+                .Select(x => (x.Id, x.DimensionId))
+                .ToList();
 
-        if (selectedValues.Count != selectedValueIds.Count)
+        if (selectedValues.Count != distinctSelectedValueIds.Count)
             throw new InvalidOperationException("یکی از مقادیر تفصیلی انتخاب‌شده معتبر یا فعال نیست.");
 
         var valueDimensionMap = selectedValues.ToDictionary(x => x.Id, x => x.DimensionId);
