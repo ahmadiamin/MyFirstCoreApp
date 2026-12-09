@@ -69,33 +69,99 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
 
             await ValidateAsync(transfer);
 
-            var lines = new List<TransactionLine>
-            {
-                new()
-                {
-                    AccountId = transfer.ToBankAccountId,
-                    Debit = transfer.Amount,
-                    Description = $"دریافت انتقال شماره {transfer.Number}"
-                }
-            };
+            var accounts = await _context.Accounts
+                .Where(a => a.TenantId == tenantId &&
+                            (a.Id == transfer.FromBankAccountId || a.Id == transfer.ToBankAccountId))
+                .ToDictionaryAsync(a => a.Id);
+            var fromAccount = accounts[transfer.FromBankAccountId];
+            var toAccount = accounts[transfer.ToBankAccountId];
+            var fromScope = fromAccount.BankOwnershipScope;
+            var toScope = toAccount.BankOwnershipScope;
 
-            if (transfer.BankFee > 0)
+            if (fromScope is not (AccountingScope.Personal or AccountingScope.Business) ||
+                toScope is not (AccountingScope.Personal or AccountingScope.Business))
+                throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی هر دو حساب بانکی را در اطلاعات حساب مشخص کنید.");
+
+            var crossesOwnership = fromScope != toScope;
+            var lines = new List<TransactionLine>();
+
+            if (crossesOwnership)
             {
-                var feeAccountId = await GetFeeExpenseAccountIdAsync(tenantId, transfer.PaymentMethod);
+                var ownerCurrent = await _context.Accounts
+                    .FirstOrDefaultAsync(a => a.TenantId == tenantId &&
+                                              a.Name == "جاری مالک" &&
+                                              a.AccountType == AccountType.Payable);
+                if (ownerCurrent == null)
+                    ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+
                 lines.Add(new TransactionLine
                 {
-                    AccountId = feeAccountId,
-                    Debit = transfer.BankFee,
-                    Description = $"کارمزد انتقال شماره {transfer.Number}"
+                    AccountId = transfer.ToBankAccountId,
+                    AccountingScope = toScope,
+                    Debit = transfer.Amount,
+                    Description = $"دریافت انتقال شماره {transfer.Number}"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = toScope,
+                    Credit = transfer.Amount,
+                    Description = $"بدهی به مالک بابت انتقال به حساب {toAccount.Name}"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = fromScope,
+                    Debit = transfer.Amount,
+                    Description = $"طلب از مالک بابت انتقال از حساب {fromAccount.Name}"
+                });
+                if (transfer.BankFee > 0)
+                {
+                    var feeAccountId = await GetFeeExpenseAccountIdAsync(tenantId, transfer.PaymentMethod);
+                    lines.Add(new TransactionLine
+                    {
+                        AccountId = feeAccountId,
+                        AccountingScope = fromScope,
+                        Debit = transfer.BankFee,
+                        Description = $"کارمزد انتقال شماره {transfer.Number}"
+                    });
+                }
+                lines.Add(new TransactionLine
+                {
+                    AccountId = transfer.FromBankAccountId,
+                    AccountingScope = fromScope,
+                    Credit = transfer.Amount + transfer.BankFee,
+                    Description = $"انتقال وجه شماره {transfer.Number}"
                 });
             }
-
-            lines.Add(new TransactionLine
+            else
             {
-                AccountId = transfer.FromBankAccountId,
-                Credit = transfer.Amount + transfer.BankFee,
-                Description = $"انتقال وجه شماره {transfer.Number}"
-            });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = transfer.ToBankAccountId,
+                    AccountingScope = fromScope,
+                    Debit = transfer.Amount,
+                    Description = $"دریافت انتقال شماره {transfer.Number}"
+                });
+                if (transfer.BankFee > 0)
+                {
+                    var feeAccountId = await GetFeeExpenseAccountIdAsync(tenantId, transfer.PaymentMethod);
+                    lines.Add(new TransactionLine
+                    {
+                        AccountId = feeAccountId,
+                        AccountingScope = fromScope,
+                        Debit = transfer.BankFee,
+                        Description = $"کارمزد انتقال شماره {transfer.Number}"
+                    });
+                }
+                lines.Add(new TransactionLine
+                {
+                    AccountId = transfer.FromBankAccountId,
+                    AccountingScope = fromScope,
+                    Credit = transfer.Amount + transfer.BankFee,
+                    Description = $"انتقال وجه شماره {transfer.Number}"
+                });
+            }
 
             var document = new Transaction
             {
