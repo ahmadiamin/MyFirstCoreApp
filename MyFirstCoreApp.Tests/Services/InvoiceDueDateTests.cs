@@ -170,7 +170,7 @@ public class InvoiceDueDateTests : IDisposable
         await AssertExtendRejectedAsync(draft.Id, later, "قطعی");
         await AssertExtendRejectedAsync(pre.Id, later, "پیش‌فاکتور");
         await AssertExtendRejectedAsync(settled.Id, later, "تسویه");
-        await AssertExtendRejectedAsync(posted.Id, default, "الزامی");
+        await AssertExtendRejectedAsync(posted.Id, default, "معتبر نیست");
         await AssertExtendRejectedAsync(posted.Id, new DateOnly(2026, 3, 1), "قبل از تاریخ فاکتور");
         await AssertExtendRejectedAsync(posted.Id, new DateOnly(2026, 4, 20), "همین");      // همان تاریخ فعلی
     }
