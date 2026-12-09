@@ -158,12 +158,10 @@ public partial class AddConfigurableAccountingAndFloatingDetails : Migration
         migrationBuilder.CreateIndex("IX_AccountCodingLevels_TenantId_LevelNumber", "AccountCodingLevels", new[] { "TenantId", "LevelNumber" }, unique: true, filter: "[IsDeleted] = 0");
         migrationBuilder.CreateIndex("IX_AuxiliaryDimensions_TenantId_Code", "AuxiliaryDimensions", new[] { "TenantId", "Code" }, unique: true, filter: "[IsDeleted] = 0");
         migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_AuxiliaryDimensionId", "AuxiliaryDimensionValues", "AuxiliaryDimensionId");
-        migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_TenantId", "AuxiliaryDimensionValues", "TenantId");
         migrationBuilder.CreateIndex("IX_AuxiliaryDimensionValues_TenantId_AuxiliaryDimensionId_Code", "AuxiliaryDimensionValues", new[] { "TenantId", "AuxiliaryDimensionId", "Code" }, unique: true, filter: "[IsDeleted] = 0");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_TransactionLineId", "TransactionLineAuxiliaries", "TransactionLineId");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_AuxiliaryDimensionId", "TransactionLineAuxiliaries", "AuxiliaryDimensionId");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_AuxiliaryDimensionValueId", "TransactionLineAuxiliaries", "AuxiliaryDimensionValueId");
-        migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_TenantId", "TransactionLineAuxiliaries", "TenantId");
         migrationBuilder.CreateIndex("IX_TransactionLineAuxiliaries_TenantId_TransactionLineId_AuxiliaryDimensionId", "TransactionLineAuxiliaries", new[] { "TenantId", "TransactionLineId", "AuxiliaryDimensionId" }, unique: true);
     }
 
