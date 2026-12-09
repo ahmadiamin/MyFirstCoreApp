@@ -12,7 +12,7 @@ public sealed class AccountCodingLevelConfiguration : IEntityTypeConfiguration<A
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Title).IsRequired().HasMaxLength(100);
-        builder.HasIndex(x => new { x.TenantId, x.LevelNumber }).IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.LevelNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
 
         builder.HasOne(x => x.AccountCodingSetting)
             .WithMany(x => x.Levels)
