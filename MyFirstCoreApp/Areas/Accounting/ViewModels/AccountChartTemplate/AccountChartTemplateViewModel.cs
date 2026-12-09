@@ -6,6 +6,7 @@ public class AccountChartTemplateViewModel
     public int TotalCount { get; set; }
     public int NewCount { get; set; }
     public int ExistingCount { get; set; }
+    public int UpdateCount { get; set; }
     public int ConflictCount { get; set; }
     public bool SettingsReady { get; set; }
     public bool CanImport { get; set; }
