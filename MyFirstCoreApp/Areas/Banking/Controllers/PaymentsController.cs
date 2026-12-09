@@ -606,12 +606,13 @@ public class PaymentsController : Controller
         if (!tenantId.HasValue) return new();
 
         return await _context.Accounts
-            .Where(a => a.TenantId == tenantId.Value && a.IsActive && a.AccountType == AccountType.Bank)
+            .Where(a => a.TenantId == tenantId.Value && a.IsActive &&
+                (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
             .OrderBy(a => a.Name)
             .Select(a => new SelectListItem
             {
                 Value = a.Id.ToString(),
-                Text = a.Name + (a.BankName != null ? $" - {a.BankName}" : "")
+                Text = a.Name + (a.BankName != null ? $" - {a.BankName}" : "") + (a.AccountType == AccountType.Cash ? " (صندوق)" : "")
             })
             .ToListAsync();
     }
