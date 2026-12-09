@@ -115,6 +115,94 @@ public class LegacyAccountReconciliationController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    [Authorize(Policy = "Account.View")]
+    public async Task<IActionResult> Details(int id)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        var account = await _context.Accounts
+            .AsNoTracking()
+            .Where(x => x.Id == id && x.TenantId == tenantId.Value && x.LevelNumber == 0)
+            .Select(x => new
+            {
+                x.Id,
+                x.Code,
+                x.Name,
+                AccountTypeName = x.AccountType.ToString()
+            })
+            .FirstOrDefaultAsync();
+
+        if (account == null) return NotFound();
+
+        var lines = await _context.TransactionLines
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value
+                && x.AccountId == id
+                && x.Transaction.TenantId == tenantId.Value)
+            .OrderBy(x => x.Transaction.Date)
+            .ThenBy(x => x.Transaction.Number)
+            .ThenBy(x => x.LineNumber)
+            .Select(x => new LegacyAccountDocumentLineViewModel
+            {
+                TransactionId = x.TransactionId,
+                TransactionNumber = x.Transaction.Number,
+                TransactionDate = x.Transaction.Date,
+                TransactionDescription = x.Transaction.Description,
+                ReferenceType = x.Transaction.ReferenceType,
+                IsPosted = x.Transaction.IsPosted,
+                LineNumber = x.LineNumber,
+                Debit = x.Debit,
+                Credit = x.Credit,
+                Description = x.Description,
+                ContactName = x.Contact != null ? x.Contact.Name : null
+            })
+            .ToListAsync();
+
+        var transactionIds = lines.Select(x => x.TransactionId).Distinct().ToArray();
+
+        var counterpartLines = transactionIds.Length == 0
+            ? new List<LegacyAccountCounterpartLineViewModel>()
+            : await _context.TransactionLines
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value
+                    && transactionIds.Contains(x.TransactionId)
+                    && x.AccountId != id
+                    && x.Transaction.TenantId == tenantId.Value)
+                .Select(x => new LegacyAccountCounterpartLineViewModel
+                {
+                    TransactionId = x.TransactionId,
+                    AccountCode = x.Account.Code,
+                    AccountName = x.Account.Name,
+                    Debit = x.Debit,
+                    Credit = x.Credit,
+                    ContactName = x.Contact != null ? x.Contact.Name : null
+                })
+                .ToListAsync();
+
+        var counterpartGroups = counterpartLines
+            .GroupBy(x => x.TransactionId)
+            .ToDictionary(x => x.Key, x => x.ToList());
+
+        foreach (var line in lines)
+        {
+            if (counterpartGroups.TryGetValue(line.TransactionId, out var related))
+                line.Counterparts = related;
+        }
+
+        var model = new LegacyAccountReconciliationDetailsViewModel
+        {
+            AccountId = account.Id,
+            AccountCode = account.Code,
+            AccountName = account.Name,
+            AccountTypeName = account.AccountTypeName,
+            Lines = lines
+        };
+
+        return View(model);
+    }
+
     private static string GetReferenceTypeName(string? referenceType) => referenceType switch
     {
         null or "" => "سند دستی / بدون مرجع",
