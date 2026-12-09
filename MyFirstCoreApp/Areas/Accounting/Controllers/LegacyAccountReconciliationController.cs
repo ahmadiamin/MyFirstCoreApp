@@ -169,6 +169,18 @@ public class LegacyAccountReconciliationController : Controller
             })
             .ToListAsync();
 
+        foreach (var line in lines)
+        {
+            line.TransactionTypeName = line.TransactionType switch
+            {
+                1 => "عادی",
+                2 => "افتتاحیه",
+                3 => "اختتامیه",
+                4 => "تعدیلات",
+                _ => "نامشخص"
+            };
+        }
+
         var transactionIds = lines.Select(x => x.TransactionId).Distinct().ToArray();
 
         var counterpartLines = transactionIds.Length == 0
