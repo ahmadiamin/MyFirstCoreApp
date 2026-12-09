@@ -439,6 +439,9 @@ public class PaymentService : IPaymentService
 
     private async Task<Transaction> BuildTransactionAsync(Payment payment, int tenantId)
     {
+        if (payment.AccountingScope is not (AccountingScope.Personal or AccountingScope.Business))
+            throw new InvalidOperationException("نوع فعالیت پرداخت یا دریافت باید شخصی یا شرکتی باشد.");
+
         var isReceived = payment.PaymentType == PaymentType.Received;
 
         var contactName = payment.ContactId.HasValue
@@ -450,7 +453,6 @@ public class PaymentService : IPaymentService
 
         var title = isReceived ? "دریافت" : "پرداخت";
         var preposition = isReceived ? "از" : "به";
-
         var description = $"سند خودکار {title} شماره {payment.Number}";
         var lineDescription = $"{title} شماره {payment.Number}";
 
@@ -463,36 +465,73 @@ public class PaymentService : IPaymentService
         if (!string.IsNullOrEmpty(payment.Reference))
             description += $" - مرجع: {payment.Reference}";
 
-        var bankAccountId = payment.BankAccountId
-            ?? (await _systemAccounts.GetOrCreateAsync(tenantId, "بانک", AccountType.Bank)).Id;
+        var bankAccount = payment.BankAccountId.HasValue
+            ? await _context.Accounts.FirstOrDefaultAsync(a =>
+                a.Id == payment.BankAccountId.Value && a.TenantId == tenantId)
+                ?? throw new InvalidOperationException("حساب بانکی انتخاب‌شده پیدا نشد.")
+            : await _systemAccounts.GetOrCreateAsync(tenantId, "بانک", AccountType.Bank);
 
+        var bankAccountId = bankAccount.Id;
+        var bankScope = bankAccount.BankOwnershipScope;
+        var crossesOwnership = bankScope is AccountingScope.Personal or AccountingScope.Business
+            && bankScope != payment.AccountingScope;
         var lines = new List<TransactionLine>();
 
         if (isReceived)
         {
             var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, "دریافتنی", AccountType.Receivable);
-
-            lines.Add(new TransactionLine
-            {
-                AccountId = bankAccountId,
-                Debit = payment.Amount,
-                Description = lineDescription
-            });
             lines.Add(new TransactionLine
             {
                 AccountId = receivable.Id,
+                AccountingScope = payment.AccountingScope,
                 ContactId = payment.ContactId,
                 Credit = payment.Amount,
                 Description = lineDescription
             });
+
+            if (crossesOwnership)
+            {
+                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = payment.AccountingScope,
+                    Debit = payment.Amount,
+                    Description = $"طلب {ScopeLabel(payment.AccountingScope)} از مالک بابت دریافت شماره {payment.Number}"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = bankAccountId,
+                    AccountingScope = bankScope,
+                    Debit = payment.Amount,
+                    Description = lineDescription
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = bankScope,
+                    Credit = payment.Amount,
+                    Description = $"بدهی مالک به {ScopeLabel(bankScope)} بابت دریافت شماره {payment.Number}"
+                });
+            }
+            else
+            {
+                lines.Add(new TransactionLine
+                {
+                    AccountId = bankAccountId,
+                    AccountingScope = payment.AccountingScope,
+                    Debit = payment.Amount,
+                    Description = lineDescription
+                });
+            }
         }
         else
         {
             var payable = await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
-
             lines.Add(new TransactionLine
             {
                 AccountId = payable.Id,
+                AccountingScope = payment.AccountingScope,
                 ContactId = payment.ContactId,
                 Debit = payment.Amount,
                 Description = lineDescription
@@ -504,17 +543,47 @@ public class PaymentService : IPaymentService
                 lines.Add(new TransactionLine
                 {
                     AccountId = feeExpenseAccountId,
+                    AccountingScope = payment.AccountingScope,
                     Debit = payment.BankFee,
                     Description = $"کارمزد بانکی پرداخت شماره {payment.Number}"
                 });
             }
 
-            lines.Add(new TransactionLine
+            if (crossesOwnership)
             {
-                AccountId = bankAccountId,
-                Credit = payment.Amount + payment.BankFee,
-                Description = lineDescription
-            });
+                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = payment.AccountingScope,
+                    Credit = payment.Amount + payment.BankFee,
+                    Description = $"بدهی {ScopeLabel(payment.AccountingScope)} به مالک بابت پرداخت شماره {payment.Number}"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = ownerCurrent.Id,
+                    AccountingScope = bankScope,
+                    Debit = payment.Amount + payment.BankFee,
+                    Description = $"طلب مالک از {ScopeLabel(bankScope)} بابت پرداخت شماره {payment.Number}"
+                });
+                lines.Add(new TransactionLine
+                {
+                    AccountId = bankAccountId,
+                    AccountingScope = bankScope,
+                    Credit = payment.Amount + payment.BankFee,
+                    Description = lineDescription
+                });
+            }
+            else
+            {
+                lines.Add(new TransactionLine
+                {
+                    AccountId = bankAccountId,
+                    AccountingScope = payment.AccountingScope,
+                    Credit = payment.Amount + payment.BankFee,
+                    Description = lineDescription
+                });
+            }
         }
 
         return new Transaction
@@ -530,6 +599,9 @@ public class PaymentService : IPaymentService
             Lines = lines
         };
     }
+
+    private static string ScopeLabel(AccountingScope scope)
+        => scope == AccountingScope.Personal ? "شخصی" : "شرکت";
 
     // ============================================
     // Helpers
