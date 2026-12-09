@@ -138,7 +138,7 @@ public class ReportServiceSqlServerTests : IDisposable
     }
 
     [SqlServerFact]
-    public async Task AccountingScope_FiltersLedgerDetailedAndContactReports_AndNullRemainsConsolidated()
+    public async Task AccountingScope_FiltersLedgerDetailedAndContactReports_AndNullReturnsAllScopes()
     {
         var bank = await _db.AddAccountAsync(Tenant, "بانک", AccountType.Bank);
         var sales = await _db.AddAccountAsync(Tenant, "فروش", AccountType.Income);
@@ -175,7 +175,7 @@ public class ReportServiceSqlServerTests : IDisposable
         Assert.Equal(100, personalContact.TotalDebit);
         Assert.Single(personalContact.Lines);
 
-        // دامنه‌ی null یعنی تجمیعی و باید سوابق نامشخص را هم نگه دارد.
+        // دامنه‌ی null یعنی نمایش همه‌ی دامنه‌ها و باید سوابق نامشخص را هم نگه دارد.
         var consolidated = await NewService().GetLedgerAsync(new LedgerReportQuery
         {
             AccountId = bank, From = from, To = to
