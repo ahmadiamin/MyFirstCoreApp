@@ -19,6 +19,7 @@ public class LegacyAccountDocumentLineViewModel
     public string? ReferenceType { get; set; }
     public int? ReferenceId { get; set; }
     public int TransactionType { get; set; }
+    public string TransactionTypeName { get; set; } = string.Empty;
     public string AccountingScopeName { get; set; } = string.Empty;
     public bool IsPosted { get; set; }
     public int LineNumber { get; set; }
