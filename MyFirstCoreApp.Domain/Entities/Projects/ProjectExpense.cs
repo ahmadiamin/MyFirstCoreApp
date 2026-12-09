@@ -1,6 +1,7 @@
 using MyFirstCoreApp.Domain.Common;
 using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Domain.Entities.Contacts;
+using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Domain.Entities.Projects;
 
@@ -8,6 +9,7 @@ public class ProjectExpense : TenantEntity
 {
     public int Number { get; set; }
     public DateOnly Date { get; set; }
+    public AccountingScope AccountingScope { get; set; } = AccountingScope.Unclassified;
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
     public int? ContactId { get; set; }
