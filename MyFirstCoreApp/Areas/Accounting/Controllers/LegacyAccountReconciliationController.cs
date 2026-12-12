@@ -879,7 +879,22 @@ public class LegacyAccountReconciliationController : Controller
                 line.MappingReason = "این سطر بازپرداخت وام/قرض پرداخت‌شده را ثبت می‌کند و در همان حساب دریافتنی غیرتجاری 10401 قرار می‌گیرد.";
             }
 
-            if (line.ReferenceId.HasValue)
+            // حساب «بانک» طبق تأیید کاربر یک حساب بانکی شخصی است.
+            // حتی اگر مرجع سند تسهیلات باشد، سمت بدهکار بانک در سند دریافت وام صحیح است
+            // و نباید با قاعده جهت سطر بدهیِ تسهیلات اشتباه گرفته شود.
+            // تمام گردش‌های این حساب (از جمله دریافت وام‌ها و پرداخت شخصی) حفظ می‌شوند.
+            if (account.Name == "بانک")
+            {
+                line.SuggestedTargetCode = null;
+                line.SuggestedTargetName = null;
+                line.MappingStatus = "حفظ؛ حساب بانکی شخصی";
+                line.MappingReason = line.ReferenceType == "BankFinancing"
+                    && line.Debit > 0
+                    && line.Credit == 0
+                    ? "این سطر بدهکارِ حساب بانکی شخصی و طرف مقابل آن بستانکارِ تسهیلات شخصی مالک 30203 است؛ ثبت دریافت وام صحیح است. حساب بانکی شخصی به بانک شرکت منتقل نمی‌شود."
+                    : "طبق تأیید کاربر، این حساب شخصی است؛ گردش آن با مالکیت فعلی حفظ می‌شود و به موجودی بانک شرکت منتقل نمی‌شود.";
+            }
+            else if (line.ReferenceId.HasValue)
             {
                 if (line.ReferenceType == "Invoice" && invoiceSourceById.TryGetValue(line.ReferenceId.Value, out var invoice))
                 {
