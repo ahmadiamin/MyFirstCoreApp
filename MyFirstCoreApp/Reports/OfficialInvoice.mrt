@@ -255,7 +255,7 @@
             <txtNumber Ref="16" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>0.4,1.2,4,0.6</ClientRectangle>
+              <ClientRectangle>0.4,1.2,4,0.35</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Font>Yalda Nazanin,13,Bold</Font>
               <Guid>c5f4361186e841f09d321091bc89a8cd</Guid>
