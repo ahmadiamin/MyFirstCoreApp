@@ -33,46 +33,155 @@ public class LegacyAccountReconciliationController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
-        // فقط حساب‌های قدیمیِ خارج از کدینگ جدید؛ این گزارش کاملاً خواندنی است.
-        var accounts = await _context.Accounts
+        // گزارش ممیزی: حساب‌های سطح صفر و حساب‌های قدیمیِ حذف نرم‌شده؛ فقط شرکت فعال.
+        var accounts = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
             .AsNoTracking()
-            .Where(x => x.TenantId == tenantId.Value && x.LevelNumber == 0)
-            .OrderBy(x => x.Code)
+            .Where(x => x.TenantId == tenantId.Value
+                && (x.LevelNumber == 0 || (x.IsDeleted && LegacyAuditAccountNames.Contains(x.Name))))
+            .OrderBy(x => x.IsDeleted)
+            .ThenBy(x => x.LevelNumber)
+            .ThenBy(x => x.Code)
             .ThenBy(x => x.Name)
             .Select(x => new
             {
                 x.Id,
                 x.Code,
                 x.Name,
-                x.AccountType
+                x.AccountType,
+                x.LevelNumber,
+                x.IsDeleted,
+                x.IsActive
             })
             .ToListAsync();
 
         var accountIds = accounts.Select(x => x.Id).ToArray();
+        var movements = new List<LegacyAccountMovementViewModel>();
 
-        var movements = accountIds.Length == 0
-            ? new List<LegacyAccountMovementViewModel>()
-            : await _context.TransactionLines
+        if (accountIds.Length > 0)
+        {
+            // هر سه موجودیت با فیلترهای حذف نرم کنار گذاشته می‌شوند؛ TenantId در هر دو طرف join صریح است.
+            movements = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
                 .AsNoTracking()
-                .Where(x => x.TenantId == tenantId.Value
-                    && accountIds.Contains(x.AccountId)
-                    && x.Transaction.TenantId == tenantId.Value)
+                .Where(x => x.TenantId == tenantId.Value && accountIds.Contains(x.AccountId))
+                .Join(
+                    _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Transaction>()
+                        .AsNoTracking()
+                        .Where(x => x.TenantId == tenantId.Value),
+                    line => line.TransactionId,
+                    transaction => transaction.Id,
+                    (line, transaction) => new { Line = line, Transaction = transaction })
                 .GroupBy(x => new
                 {
-                    x.AccountId,
+                    x.Line.AccountId,
                     x.Transaction.ReferenceType,
-                    x.Transaction.IsPosted
+                    x.Transaction.IsPosted,
+                    LineIsDeleted = x.Line.IsDeleted,
+                    TransactionIsDeleted = x.Transaction.IsDeleted
                 })
                 .Select(g => new LegacyAccountMovementViewModel
                 {
                     AccountId = g.Key.AccountId,
                     ReferenceType = g.Key.ReferenceType,
                     IsPosted = g.Key.IsPosted,
+                    IsLineDeleted = g.Key.LineIsDeleted,
+                    IsTransactionDeleted = g.Key.TransactionIsDeleted,
                     LineCount = g.Count(),
-                    Debit = g.Sum(x => x.Debit),
-                    Credit = g.Sum(x => x.Credit)
+                    Debit = g.Sum(x => x.Line.Debit),
+                    Credit = g.Sum(x => x.Line.Credit)
                 })
                 .ToListAsync();
+        }
+
+        // ارجاع‌های عملیاتی نیز صرفاً خوانده می‌شوند؛ رکوردهای حذف نرم‌شده هم برای ممیزی دیده می‌شوند.
+        var operationalReferences = new List<(int AccountId, string Kind)>();
+        void AddReferences(IEnumerable<int?> ids, string kind)
+        {
+            operationalReferences.AddRange(ids
+                .Where(id => id.HasValue && accountIds.Contains(id.Value))
+                .Select(id => (id!.Value, kind)));
+        }
+
+        if (accountIds.Length > 0)
+        {
+            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Payment>()
+                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+                .Select(x => x.BankAccountId).ToListAsync(), "پرداخت/دریافت");
+
+            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Cheque>()
+                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+                .Select(x => x.BankAccountId).ToListAsync(), "چک");
+
+            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment>()
+                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+                .Select(x => x.BankAccountId).ToListAsync(), "پرداخت تسهیلات");
+
+            var transferRows = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer>()
+                .Where(x => x.TenantId == tenantId.Value
+                    && (accountIds.Contains(x.FromBankAccountId) || accountIds.Contains(x.ToBankAccountId)))
+                .Select(x => new { x.FromBankAccountId, x.ToBankAccountId })
+                .ToListAsync();
+            AddReferences(transferRows.Select(x => (int?)x.FromBankAccountId), "انتقال بانکی");
+            AddReferences(transferRows.Select(x => (int?)x.ToBankAccountId), "انتقال بانکی");
+
+            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpensePayment>()
+                .Where(x => x.TenantId == tenantId.Value && accountIds.Contains(x.AccountId))
+                .Select(x => (int?)x.AccountId).ToListAsync(), "پرداخت هزینه پروژه");
+
+            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpense>()
+                .Where(x => x.TenantId == tenantId.Value && x.ExpenseAccountId.HasValue && accountIds.Contains(x.ExpenseAccountId.Value))
+                .Select(x => x.ExpenseAccountId).ToListAsync(), "حساب هزینه پروژه");
+
+            var financingRows = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancing>()
+                .Where(x => x.TenantId == tenantId.Value
+                    && (accountIds.Contains(x.DisbursementAccountId)
+                        || accountIds.Contains(x.LiabilityAccountId)
+                        || (x.InterestExpenseAccountId.HasValue && accountIds.Contains(x.InterestExpenseAccountId.Value))
+                        || (x.LateFeeExpenseAccountId.HasValue && accountIds.Contains(x.LateFeeExpenseAccountId.Value))))
+                .Select(x => new
+                {
+                    x.DisbursementAccountId,
+                    x.LiabilityAccountId,
+                    x.InterestExpenseAccountId,
+                    x.LateFeeExpenseAccountId
+                })
+                .ToListAsync();
+            AddReferences(financingRows.Select(x => (int?)x.DisbursementAccountId), "حساب تسهیلات");
+            AddReferences(financingRows.Select(x => (int?)x.LiabilityAccountId), "حساب تسهیلات");
+            AddReferences(financingRows.Select(x => x.InterestExpenseAccountId), "حساب سود تسهیلات");
+            AddReferences(financingRows.Select(x => x.LateFeeExpenseAccountId), "حساب جریمه تسهیلات");
+
+            var feeSettings = await _context.TenantPaymentSettings
+                .IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenantId.Value
+                    && (x.CashFeeExpenseAccountId.HasValue && accountIds.Contains(x.CashFeeExpenseAccountId.Value)
+                        || x.BankTransferFeeExpenseAccountId.HasValue && accountIds.Contains(x.BankTransferFeeExpenseAccountId.Value)
+                        || x.CardFeeExpenseAccountId.HasValue && accountIds.Contains(x.CardFeeExpenseAccountId.Value)
+                        || x.PosFeeExpenseAccountId.HasValue && accountIds.Contains(x.PosFeeExpenseAccountId.Value)
+                        || x.InternetFeeExpenseAccountId.HasValue && accountIds.Contains(x.InternetFeeExpenseAccountId.Value)
+                        || x.OtherFeeExpenseAccountId.HasValue && accountIds.Contains(x.OtherFeeExpenseAccountId.Value)))
+                .Select(x => new
+                {
+                    x.CashFeeExpenseAccountId,
+                    x.BankTransferFeeExpenseAccountId,
+                    x.CardFeeExpenseAccountId,
+                    x.PosFeeExpenseAccountId,
+                    x.InternetFeeExpenseAccountId,
+                    x.OtherFeeExpenseAccountId
+                })
+                .ToListAsync();
+            AddReferences(feeSettings.Select(x => x.CashFeeExpenseAccountId), "تنظیمات کارمزد");
+            AddReferences(feeSettings.Select(x => x.BankTransferFeeExpenseAccountId), "تنظیمات کارمزد");
+            AddReferences(feeSettings.Select(x => x.CardFeeExpenseAccountId), "تنظیمات کارمزد");
+            AddReferences(feeSettings.Select(x => x.PosFeeExpenseAccountId), "تنظیمات کارمزد");
+            AddReferences(feeSettings.Select(x => x.InternetFeeExpenseAccountId), "تنظیمات کارمزد");
+            AddReferences(feeSettings.Select(x => x.OtherFeeExpenseAccountId), "تنظیمات کارمزد");
+        }
+
+        var referencesByAccount = operationalReferences
+            .GroupBy(x => x.AccountId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.GroupBy(x => x.Kind).ToDictionary(x => x.Key, x => x.Count()));
 
         var movementsByAccount = movements
             .GroupBy(x => x.AccountId)
@@ -90,7 +199,13 @@ public class LegacyAccountReconciliationController : Controller
                 foreach (var movement in accountMovements)
                     movement.ReferenceTypeName = GetReferenceTypeName(movement.ReferenceType);
 
-                var posted = accountMovements.Where(x => x.IsPosted).ToList();
+                var activeMovements = accountMovements
+                    .Where(x => !x.IsLineDeleted && !x.IsTransactionDeleted)
+                    .ToList();
+                var posted = activeMovements.Where(x => x.IsPosted).ToList();
+                var referenceCounts = referencesByAccount.TryGetValue(account.Id, out var refs)
+                    ? refs
+                    : new Dictionary<string, int>();
                 var suggestion = GetMappingSuggestion(account.Name, account.AccountType.ToString());
 
                 return new LegacyAccountReconciliationRowViewModel
@@ -99,6 +214,10 @@ public class LegacyAccountReconciliationController : Controller
                     Code = account.Code,
                     Name = account.Name,
                     AccountTypeName = account.AccountType.ToString(),
+                    LevelNumber = account.LevelNumber,
+                    IsDeleted = account.IsDeleted,
+                    IsActive = account.IsActive,
+                    AccountStatusName = account.IsDeleted ? "حذف نرم‌شده" : "فعال",
                     SuggestedCode = suggestion.Code,
                     SuggestedName = suggestion.Name,
                     SuggestionStatus = suggestion.Status,
@@ -106,12 +225,19 @@ public class LegacyAccountReconciliationController : Controller
                     Movements = accountMovements
                         .OrderBy(x => x.ReferenceTypeName)
                         .ThenByDescending(x => x.IsPosted)
+                        .ThenBy(x => x.IsLineDeleted)
                         .ToList(),
                     TotalLineCount = accountMovements.Sum(x => x.LineCount),
                     PostedLineCount = posted.Sum(x => x.LineCount),
-                    DraftLineCount = accountMovements.Where(x => !x.IsPosted).Sum(x => x.LineCount),
+                    DraftLineCount = activeMovements.Where(x => !x.IsPosted).Sum(x => x.LineCount),
+                    DeletedLineCount = accountMovements.Where(x => x.IsLineDeleted).Sum(x => x.LineCount),
+                    DeletedTransactionLineCount = accountMovements.Where(x => x.IsTransactionDeleted && !x.IsLineDeleted).Sum(x => x.LineCount),
                     PostedDebit = posted.Sum(x => x.Debit),
-                    PostedCredit = posted.Sum(x => x.Credit)
+                    PostedCredit = posted.Sum(x => x.Credit),
+                    OperationalReferenceCount = referenceCounts.Values.Sum(),
+                    OperationalReferenceSummary = referenceCounts.Count == 0
+                        ? "ارجاع عملیاتی پیدا نشد"
+                        : string.Join("، ", referenceCounts.OrderBy(x => x.Key).Select(x => $"{x.Key}: {x.Value:N0}"))
                 };
             }).ToList()
         };
@@ -131,64 +257,95 @@ public class LegacyAccountReconciliationController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
-        // یک خروجی یکپارچه از تمام حساب‌های قدیمی و تمام سطرهای مرتبط؛ فقط خواندنی.
-        var accounts = await _context.Accounts
+        var accounts = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
             .AsNoTracking()
-            .Where(x => x.TenantId == tenantId.Value && x.LevelNumber == 0)
-            .OrderBy(x => x.Code)
+            .Where(x => x.TenantId == tenantId.Value
+                && (x.LevelNumber == 0 || (x.IsDeleted && LegacyAuditAccountNames.Contains(x.Name))))
+            .OrderBy(x => x.IsDeleted)
+            .ThenBy(x => x.LevelNumber)
+            .ThenBy(x => x.Code)
             .ThenBy(x => x.Name)
-            .Select(x => new { x.Id, x.Code, x.Name, AccountType = x.AccountType.ToString() })
+            .Select(x => new
+            {
+                x.Id,
+                x.Code,
+                x.Name,
+                AccountType = x.AccountType.ToString(),
+                x.LevelNumber,
+                x.IsDeleted,
+                x.IsActive
+            })
             .ToListAsync();
 
         var accountIds = accounts.Select(x => x.Id).ToArray();
         var lines = accountIds.Length == 0
             ? new List<LegacyExportLine>()
-            : await _context.TransactionLines
+            : await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
                 .AsNoTracking()
-                .Where(x => x.TenantId == tenantId.Value
-                    && accountIds.Contains(x.AccountId)
-                    && x.Transaction.TenantId == tenantId.Value)
+                .Where(x => x.TenantId == tenantId.Value && accountIds.Contains(x.AccountId))
+                .Join(
+                    _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Transaction>()
+                        .AsNoTracking()
+                        .Where(x => x.TenantId == tenantId.Value),
+                    line => line.TransactionId,
+                    transaction => transaction.Id,
+                    (line, transaction) => new LegacyExportLine
+                    {
+                        AccountId = line.AccountId,
+                        TransactionId = transaction.Id,
+                        TransactionNumber = transaction.Number,
+                        TransactionDate = transaction.Date,
+                        IsPosted = transaction.IsPosted,
+                        ReferenceType = transaction.ReferenceType,
+                        ReferenceId = transaction.ReferenceId,
+                        TransactionDescription = transaction.Description,
+                        LineNumber = line.LineNumber,
+                        LineId = line.Id,
+                        Scope = line.AccountingScope.ToString(),
+                        Debit = line.Debit,
+                        Credit = line.Credit,
+                        LineDescription = line.Description,
+                        ContactName = line.Contact != null ? line.Contact.Name : null,
+                        IsLineDeleted = line.IsDeleted,
+                        IsTransactionDeleted = transaction.IsDeleted
+                    })
                 .OrderBy(x => x.AccountId)
-                .ThenBy(x => x.Transaction.Date)
-                .ThenBy(x => x.Transaction.Number)
+                .ThenBy(x => x.TransactionDate)
+                .ThenBy(x => x.TransactionNumber)
                 .ThenBy(x => x.LineNumber)
-                .Select(x => new LegacyExportLine
-                {
-                    AccountId = x.AccountId,
-                    TransactionId = x.TransactionId,
-                    TransactionNumber = x.Transaction.Number,
-                    TransactionDate = x.Transaction.Date,
-                    IsPosted = x.Transaction.IsPosted,
-                    ReferenceType = x.Transaction.ReferenceType,
-                    ReferenceId = x.Transaction.ReferenceId,
-                    TransactionDescription = x.Transaction.Description,
-                    LineNumber = x.LineNumber,
-                    LineId = x.Id,
-                    Scope = x.AccountingScope.ToString(),
-                    Debit = x.Debit,
-                    Credit = x.Credit,
-                    LineDescription = x.Description,
-                    ContactName = x.Contact != null ? x.Contact.Name : null
-                })
                 .ToListAsync();
 
         var transactionIds = lines.Select(x => x.TransactionId).Distinct().ToArray();
         var counterpartRows = transactionIds.Length == 0
             ? new List<LegacyExportCounterpart>()
-            : await _context.TransactionLines
+            : await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
                 .AsNoTracking()
-                .Where(x => x.TenantId == tenantId.Value
-                    && transactionIds.Contains(x.TransactionId)
-                    && x.Transaction.TenantId == tenantId.Value)
-                .Select(x => new LegacyExportCounterpart
-                {
-                    TransactionId = x.TransactionId,
-                    AccountId = x.AccountId,
-                    AccountCode = x.Account.Code,
-                    AccountName = x.Account.Name,
-                    Debit = x.Debit,
-                    Credit = x.Credit
-                })
+                .Where(x => x.TenantId == tenantId.Value && transactionIds.Contains(x.TransactionId))
+                .Join(
+                    _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Transaction>()
+                        .AsNoTracking()
+                        .Where(x => x.TenantId == tenantId.Value),
+                    line => line.TransactionId,
+                    transaction => transaction.Id,
+                    (line, transaction) => new { Line = line, Transaction = transaction })
+                .Join(
+                    _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
+                        .AsNoTracking()
+                        .Where(x => x.TenantId == tenantId.Value),
+                    item => item.Line.AccountId,
+                    account => account.Id,
+                    (item, account) => new LegacyExportCounterpart
+                    {
+                        TransactionId = item.Transaction.Id,
+                        AccountId = account.Id,
+                        AccountCode = account.Code,
+                        AccountName = account.Name,
+                        Debit = item.Line.Debit,
+                        Credit = item.Line.Credit,
+                        IsLineDeleted = item.Line.IsDeleted,
+                        IsTransactionDeleted = item.Transaction.IsDeleted,
+                        IsAccountDeleted = account.IsDeleted
+                    })
                 .ToListAsync();
 
         var counterpartsByTransaction = counterpartRows
@@ -198,10 +355,10 @@ public class LegacyAccountReconciliationController : Controller
             .ToDictionary(x => x.Key, x => x.ToList());
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("خروجی یکپارچه بررسی حساب‌های قدیمی");
+        sb.AppendLine("گزارش ممیزی حساب‌های قدیمی و حساب‌های حذف نرم‌شده");
         sb.AppendLine($"تاریخ تهیه: {DateTime.Now:yyyy/MM/dd HH:mm}");
-        sb.AppendLine("این فایل فقط شامل اطلاعات خواندنی است و هیچ حساب یا سندی را تغییر نمی‌دهد.");
-        sb.AppendLine($"تعداد حساب‌ها: {accounts.Count:N0} | تعداد سطرهای سند: {lines.Count:N0}");
+        sb.AppendLine("این فایل فقط خواندنی است؛ هیچ حساب، سند یا ارجاع عملیاتی را تغییر نمی‌دهد.");
+        sb.AppendLine($"تعداد حساب‌ها: {accounts.Count:N0} | تعداد سطرهای مرتبط (با احتساب حذف نرم): {lines.Count:N0}");
         sb.AppendLine();
 
         foreach (var account in accounts)
@@ -209,37 +366,48 @@ public class LegacyAccountReconciliationController : Controller
             var accountLines = linesByAccount.TryGetValue(account.Id, out var found)
                 ? found
                 : new List<LegacyExportLine>();
-            var posted = accountLines.Where(x => x.IsPosted).ToList();
+            var activeLines = accountLines.Where(x => !x.IsLineDeleted && !x.IsTransactionDeleted).ToList();
+            var posted = activeLines.Where(x => x.IsPosted).ToList();
             var suggestion = GetMappingSuggestion(account.Name, account.AccountType);
 
-            sb.AppendLine(new string('=', 72));
-            sb.AppendLine($"حساب: {account.Name} | کد قدیمی: {account.Code ?? "بدون کد"} | شناسه حساب: {account.Id} | نوع: {account.AccountType}");
-            sb.AppendLine($"تعداد سطر: {accountLines.Count:N0} | قطعی: {posted.Count:N0} | پیش‌نویس: {accountLines.Count - posted.Count:N0} | بدهکار قطعی: {posted.Sum(x => x.Debit):N0} | بستانکار قطعی: {posted.Sum(x => x.Credit):N0}");
+            sb.AppendLine(new string('=', 80));
+            sb.AppendLine($"حساب: {account.Name} | کد: {account.Code ?? "بدون کد"} | شناسه: {account.Id} | نوع: {account.AccountType}");
+            sb.AppendLine($"وضعیت حساب: {(account.IsDeleted ? "حذف نرم‌شده" : "فعال")} | سطح فعلی: {account.LevelNumber} | فعال‌بودن: {account.IsActive}");
+            sb.AppendLine($"کل سطرهای مرتبط: {accountLines.Count:N0} | سطر فعال قطعی: {posted.Count(x => x.IsPosted):N0} | سطر فعال پیش‌نویس: {activeLines.Count(x => !x.IsPosted):N0} | سطر حذف نرم: {accountLines.Count(x => x.IsLineDeleted):N0} | سطر متعلق به سند حذف نرم: {accountLines.Count(x => x.IsTransactionDeleted && !x.IsLineDeleted):N0}");
+            sb.AppendLine($"بدهکار قطعی فعال: {posted.Sum(x => x.Debit):N0} | بستانکار قطعی فعال: {posted.Sum(x => x.Credit):N0}");
             sb.AppendLine($"پیشنهاد کلی: {(suggestion.Code == null ? suggestion.Status : suggestion.Code + " - " + suggestion.Name)}");
             sb.AppendLine($"توضیح: {suggestion.Reason}");
 
             if (accountLines.Count == 0)
             {
-                sb.AppendLine("بدون گردش");
+                sb.AppendLine("هیچ سطر سندی (فعال یا حذف نرم‌شده) پیدا نشد.");
                 sb.AppendLine();
                 continue;
             }
 
-            sb.AppendLine("-- سطرها: شماره سند حسابداری؛ تاریخ؛ شماره سطر؛ شناسه سطر؛ وضعیت؛ مرجع و شناسه رکورد؛ ماهیت؛ بدهکار؛ بستانکار؛ طرف حساب؛ شرح سند/سطر؛ حساب‌های مقابل");
+            sb.AppendLine("-- سطرها: سند؛ تاریخ؛ شماره سطر؛ شناسه سطر؛ وضعیت سند؛ وضعیت حذف سطر/سند؛ مرجع؛ ماهیت؛ بدهکار؛ بستانکار؛ طرف حساب؛ شرح؛ حساب‌های مقابل");
             foreach (var line in accountLines)
             {
-                var reference = string.IsNullOrWhiteSpace(line.ReferenceType)
-                    ? "Manual"
-                    : line.ReferenceType;
+                var reference = string.IsNullOrWhiteSpace(line.ReferenceType) ? "Manual" : line.ReferenceType;
                 var counterpartText = counterpartsByTransaction.TryGetValue(line.TransactionId, out var related)
                     ? string.Join(" ؛ ", related.Where(x => x.AccountId != account.Id).Select(x =>
-                        $"{x.AccountName}{(string.IsNullOrWhiteSpace(x.AccountCode) ? "" : " (" + x.AccountCode + ")")} [بدهکار {x.Debit:N0}، بستانکار {x.Credit:N0}]"))
+                        $"{x.AccountName}{(string.IsNullOrWhiteSpace(x.AccountCode) ? "" : " (" + x.AccountCode + ")")}" +
+                        $"{(x.IsAccountDeleted ? " [حساب حذف نرم]" : "")}" +
+                        $"{(x.IsLineDeleted ? " [سطر حذف نرم]" : "")}" +
+                        $"{(x.IsTransactionDeleted ? " [سند حذف نرم]" : "")} [بدهکار {x.Debit:N0}، بستانکار {x.Credit:N0}]"))
                     : "ندارد";
                 var description = string.Join(" | ", new[] { line.TransactionDescription, line.LineDescription }
                     .Where(x => !string.IsNullOrWhiteSpace(x)));
+                var deletionStatus = string.Join("، ", new[]
+                {
+                    line.IsLineDeleted ? "سطر حذف نرم" : null,
+                    line.IsTransactionDeleted ? "سند حذف نرم" : null
+                }.Where(x => x != null));
+                if (string.IsNullOrWhiteSpace(deletionStatus)) deletionStatus = "فعال";
+
                 sb.AppendLine(
                     $"سند {line.TransactionNumber}؛ {line.TransactionDate:yyyy/MM/dd}؛ سطر {line.LineNumber}؛ شناسه سطر {line.LineId}؛ " +
-                    $"{(line.IsPosted ? "قطعی" : "پیش‌نویس")}؛ مرجع {reference}#{line.ReferenceId?.ToString() ?? "-"}؛ " +
+                    $"{(line.IsPosted ? "قطعی" : "پیش‌نویس")}؛ {deletionStatus}؛ مرجع {reference}#{line.ReferenceId?.ToString() ?? "-"}؛ " +
                     $"ماهیت {GetScopeName(line.Scope)}؛ بدهکار {line.Debit:N0}؛ بستانکار {line.Credit:N0}؛ " +
                     $"طرف حساب {line.ContactName ?? "-"}؛ شرح {description}؛ مقابل: {counterpartText}");
             }
@@ -250,7 +418,7 @@ public class LegacyAccountReconciliationController : Controller
         var bytes = System.Text.Encoding.UTF8.GetPreamble()
             .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
             .ToArray();
-        return File(bytes, "text/plain; charset=utf-8", $"LegacyAccountReconciliation_{DateTime.Now:yyyyMMdd_HHmm}.txt");
+        return File(bytes, "text/plain; charset=utf-8", $"LegacyAccountAudit_{DateTime.Now:yyyyMMdd_HHmm}.txt");
     }
 
     [HttpPost]
@@ -1668,6 +1836,16 @@ public class LegacyAccountReconciliationController : Controller
         return (null, null, "نیازمند بررسی", "برای این حساب هنوز مقصد استاندارد قابل اتکا مشخص نشده است؛ سطر بدون تغییر باقی می‌ماند.");
     }
 
+    private static readonly string[] LegacyAuditAccountNames =
+    {
+        "خرید کالا", "چک‌های دریافتنی", "هزینه‌های عمومی", "هزینه سوخت (بنزین)",
+        "اتومبیل", "میوه فروشی", "خوار و بار فروشی", "رستوران و کافه",
+        "قبض و اینترنت موبایل", "حمل و نقل عمومی", "نان", "هدیه و کادو",
+        "پرداختنی", "سود بانکی", "دریافتنی", "چک‌های پرداختنی",
+        "درآمد فروش", "تخفیف فروش", "برگشت از فروش", "برگشت از خرید",
+        "تخفیف خرید", "تراز افتتاحیه", "بانک", "بانک تجارت حساب حقوق شرکت یلدا"
+    };
+
     private sealed class LegacyExportLine
     {
         public int AccountId { get; set; }
@@ -1685,6 +1863,8 @@ public class LegacyAccountReconciliationController : Controller
         public decimal Credit { get; set; }
         public string? LineDescription { get; set; }
         public string? ContactName { get; set; }
+        public bool IsLineDeleted { get; set; }
+        public bool IsTransactionDeleted { get; set; }
     }
 
     private sealed class LegacyExportCounterpart
@@ -1695,6 +1875,9 @@ public class LegacyAccountReconciliationController : Controller
         public string AccountName { get; set; } = string.Empty;
         public decimal Debit { get; set; }
         public decimal Credit { get; set; }
+        public bool IsLineDeleted { get; set; }
+        public bool IsTransactionDeleted { get; set; }
+        public bool IsAccountDeleted { get; set; }
     }
 
     private sealed class InvoiceSourceInfo
