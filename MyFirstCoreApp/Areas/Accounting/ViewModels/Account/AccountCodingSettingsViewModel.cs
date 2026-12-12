@@ -8,7 +8,7 @@ public class AccountCodingSettingsViewModel
     public bool AutoGenerateCodes { get; set; } = true;
 
     [Display(Name = "امکان ویرایش دستی کد")]
-    public bool AllowManualCodeEdit { get; set; } = true;
+    public bool AllowManualCodeEdit { get; set; } = false;
 
     public List<AccountCodingLevelInputModel> Levels { get; set; } = new();
 }
