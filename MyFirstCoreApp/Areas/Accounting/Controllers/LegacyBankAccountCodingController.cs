@@ -38,10 +38,10 @@ public class LegacyBankAccountCodingController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
+        var bankNames = BankAccounts.Select(b => b.Name).ToArray();
         var accounts = await _context.Accounts
-            .Where(x => x.TenantId == tenantId.Value && BankAccounts.Select(b => b.Name).Contains(x.Name))
+            .Where(x => x.TenantId == tenantId.Value && bankNames.Contains(x.Name))
             .OrderBy(x => x.Name)
-            .Select(x => new { x.Name, x.Code, x.LevelNumber, x.BankOwnershipScope })
             .ToListAsync();
 
         ViewBag.Accounts = accounts;
@@ -118,9 +118,9 @@ public class LegacyBankAccountCodingController : Controller
                 return RedirectToAction(nameof(Index));
             }
 
+            var bankNames = BankAccounts.Select(b => b.Name).ToArray();
             var accounts = await _context.Accounts
-                .Where(x => x.TenantId == tenantId.Value
-                    && BankAccounts.Select(b => b.Name).Contains(x.Name))
+                .Where(x => x.TenantId == tenantId.Value && bankNames.Contains(x.Name))
                 .ToListAsync();
 
             foreach (var bank in BankAccounts)
