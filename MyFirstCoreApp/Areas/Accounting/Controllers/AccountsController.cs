@@ -340,32 +340,123 @@ public class AccountsController : Controller
             if (entity.IsDeleted)
                 return Json(new { success = false, message = "این حساب قبلاً حذف شده است." });
 
-            // 🆕 چک زیرحساب
-            var hasChildren = await _context.Accounts
-                .AnyAsync(x => x.ParentId == id && !x.IsDeleted);
+            var references = await GetAccountReferencesAsync(id);
+            if (entity.IsDefault)
+                references.Add("حساب پیش‌فرض");
+            if (references.Count > 0)
+                return Json(new { success = false, message = "این حساب قابل حذف نیست؛ در موارد زیر استفاده شده است: " + string.Join("، ", references) });
 
-            if (hasChildren)
-                return Json(new { success = false, message = "این حساب زیرحساب دارد و قابل حذف نیست." });
-
-            // 🆕 چک تراکنش
-            var hasTransactions = await _context.TransactionLines
-                .AnyAsync(x => x.AccountId == id && !x.IsDeleted);
-
-            if (hasTransactions)
-                return Json(new { success = false, message = "این حساب در اسناد حسابداری استفاده شده و قابل حذف نیست." });
-
-            // Soft Delete
+            // حذف نرم؛ سوابق پایگاه داده برای حفظ یکپارچگی باقی می‌مانند.
             entity.IsDeleted = true;
             entity.DeletedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
-            return Json(new { success = true, message = "حساب با موفقیت حذف شد." });
+            return Json(new { success = true, message = "حساب با موفقیت از فهرست حساب‌ها حذف شد." });
         }
         catch (Exception ex)
         {
             return Json(new { success = false, message = ex.Message });
         }
     }
+    // پاک‌سازی حساب‌های عملیاتی قدیمیِ خالی؛ حساب بانکی/صندوق و حساب پیش‌فرض هرگز خودکار حذف نمی‌شود.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Account.Delete")]
+    public async Task<IActionResult> CleanupEmptyLegacyAccounts()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue)
+            return Json(new { success = false, message = "شرکت فعال مشخص نشده است." });
+
+        var candidates = await _context.Accounts
+            .Where(x => x.TenantId == tenantId.Value
+                && x.LevelNumber == 0
+                && x.AccountType != AccountType.Bank
+                && x.AccountType != AccountType.Cash)
+            .ToListAsync();
+
+        var deleted = 0;
+        var retained = new List<string>();
+        foreach (var account in candidates)
+        {
+            var references = await GetAccountReferencesAsync(account.Id);
+            if (account.IsDefault)
+                references.Add("حساب پیش‌فرض");
+
+            if (references.Count > 0)
+            {
+                retained.Add(account.Name + " (" + string.Join("، ", references) + ")");
+                continue;
+            }
+
+            account.IsDeleted = true;
+            account.DeletedAt = DateTime.UtcNow;
+            deleted++;
+        }
+
+        if (deleted > 0)
+            await _context.SaveChangesAsync();
+
+        return Json(new
+        {
+            success = true,
+            deletedCount = deleted,
+            retainedCount = retained.Count,
+            retained,
+            message = deleted == 0
+                ? "حساب قدیمیِ خالی و قابل حذفی پیدا نشد."
+                : $"{deleted} حساب قدیمیِ خالی از فهرست حذف شد."
+        });
+    }
+
+    private async Task<List<string>> GetAccountReferencesAsync(int accountId)
+    {
+        var references = new List<string>();
+
+        if (await _context.Accounts.AnyAsync(x => x.ParentId == accountId && !x.IsDeleted))
+            references.Add("زیرحساب");
+
+        if (await _context.TransactionLines.AnyAsync(x => x.AccountId == accountId && !x.IsDeleted))
+            references.Add("اسناد حسابداری");
+
+        if (await _context.Payments.AnyAsync(x => x.BankAccountId == accountId && !x.IsDeleted))
+            references.Add("پرداخت‌ها و دریافت‌ها");
+
+        if (await _context.Cheques.AnyAsync(x => x.BankAccountId == accountId && !x.IsDeleted))
+            references.Add("چک‌ها");
+
+        if (await _context.BankFinancingPayments.AnyAsync(x => x.BankAccountId == accountId && !x.IsDeleted))
+            references.Add("پرداخت اقساط تسهیلات");
+
+        if (await _context.BankFinancings.AnyAsync(x =>
+            x.DisbursementAccountId == accountId
+            || x.LiabilityAccountId == accountId
+            || x.InterestExpenseAccountId == accountId
+            || x.LateFeeExpenseAccountId == accountId))
+            references.Add("قراردادهای تسهیلات");
+
+        if (await _context.BankAccountTransfers.AnyAsync(x =>
+            (x.FromBankAccountId == accountId || x.ToBankAccountId == accountId) && !x.IsDeleted))
+            references.Add("انتقال‌های بانکی");
+
+        if (await _context.ProjectExpenses.AnyAsync(x => x.ExpenseAccountId == accountId && !x.IsDeleted))
+            references.Add("هزینه‌های پروژه");
+
+        if (await _context.ProjectExpensePayments.AnyAsync(x => x.AccountId == accountId && !x.IsDeleted))
+            references.Add("پرداخت هزینه‌های پروژه");
+
+        if (await _context.TenantPaymentSettings.AnyAsync(x =>
+            x.CashFeeExpenseAccountId == accountId
+            || x.BankTransferFeeExpenseAccountId == accountId
+            || x.CardFeeExpenseAccountId == accountId
+            || x.PosFeeExpenseAccountId == accountId
+            || x.InternetFeeExpenseAccountId == accountId
+            || x.OtherFeeExpenseAccountId == accountId))
+            references.Add("تنظیمات کارمزد پرداخت");
+
+        return references;
+    }
+
     // ---- Helper ----
 
     private async Task PopulateFormOptionsAsync(AccountFormViewModel model, int? excludeAccountId = null)
