@@ -1,6 +1,6 @@
+@model IEnumerable<MyFirstCoreApp.Domain.Entities.Accounting.Account>
 @{
     ViewData["Title"] = "کدگذاری حساب‌های بانکی شخصی";
-    var accounts = ViewBag.Accounts as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
 }
 
 <div class="card card-primary">
@@ -34,7 +34,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var account in accounts)
+                    @foreach (var account in Model)
                     {
                         <tr>
                             <td>@account.Name</td>
