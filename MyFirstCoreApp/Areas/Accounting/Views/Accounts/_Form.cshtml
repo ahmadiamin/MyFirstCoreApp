@@ -22,12 +22,17 @@
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="LevelNumber"></label>
-            <select asp-for="LevelNumber" asp-items="Model.LevelOptions" class="form-control select2 account-select2" id="LevelNumber"></select>
+            <select asp-for="LevelNumber" asp-items="Model.LevelOptions" class="form-control select2 account-select2" id="LevelNumber">
+                @if (Model.Id > 0 && Model.LevelNumber == 0)
+                {
+                    <option value="0" selected hidden>حساب قدیمی</option>
+                }
+            </select>
             <span asp-validation-for="LevelNumber" class="text-danger"></span>
         </div>
     </div>
 
-    <div class="col-md-6">
+    <div class="col-md-6" id="parentAccountContainer">
         <div class="form-group">
             <label asp-for="ParentId"></label>
             <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control select2 account-select2 account-parent-select" id="ParentId">
@@ -215,7 +220,9 @@
                         value: option.value,
                         text: option.text,
                         level: Number(info.levelNumber ?? info.LevelNumber),
-                        isPostingAllowed: Boolean(info.isPostingAllowed ?? info.IsPostingAllowed)
+                        isPostingAllowed: Boolean(info.isPostingAllowed ?? info.IsPostingAllowed),
+                        canBeParent: Boolean(info.canBeParent ?? info.CanBeParent),
+                        blockReason: info.parentBlockReason ?? info.ParentBlockReason ?? ''
                     };
                 });
 
@@ -231,23 +238,29 @@
 
                 parentSelect.replaceChildren(placeholder);
 
+                const parentContainer = document.getElementById('parentAccountContainer');
+                if (parentContainer) parentContainer.style.display = level > 1 ? '' : 'none';
+
                 const allowedOptions = allParentOptions.filter(option =>
                     level > 1 && option.level === requiredParentLevel
                 );
 
                 allowedOptions.forEach(option => {
+                    const selectable = !option.isPostingAllowed || option.canBeParent;
                     const label = option.isPostingAllowed
-                        ? option.text + ' (ثبت مستقیم فعال؛ ابتدا غیرفعال شود)'
+                        ? (selectable
+                            ? option.text + ' (با انتخاب به‌عنوان والد، ثبت مستقیم غیرفعال می‌شود)'
+                            : option.text + ' (' + (option.blockReason || 'دارای گردش یا وابستگی عملیاتی') + ')')
                         : option.text;
                     const element = new Option(label, option.value, false,
-                        option.value === currentValue && !option.isPostingAllowed);
+                        option.value === currentValue && selectable);
 
-                    element.disabled = option.isPostingAllowed;
+                    element.disabled = !selectable;
                     parentSelect.add(element);
                 });
 
                 const currentOption = allowedOptions.find(option => option.value === currentValue);
-                if (currentValue && (!currentOption || currentOption.isPostingAllowed)) {
+                if (currentValue && (!currentOption || (currentOption.isPostingAllowed && !currentOption.canBeParent))) {
                     parentSelect.value = '';
                 }
 
