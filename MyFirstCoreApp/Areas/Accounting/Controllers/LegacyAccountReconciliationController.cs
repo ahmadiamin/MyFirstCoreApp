@@ -92,96 +92,7 @@ public class LegacyAccountReconciliationController : Controller
                 .ToListAsync();
         }
 
-        // ارجاع‌های عملیاتی نیز صرفاً خوانده می‌شوند؛ رکوردهای حذف نرم‌شده هم برای ممیزی دیده می‌شوند.
-        var operationalReferences = new List<(int AccountId, string Kind)>();
-        void AddReferences(IEnumerable<int?> ids, string kind)
-        {
-            operationalReferences.AddRange(ids
-                .Where(id => id.HasValue && accountIds.Contains(id.Value))
-                .Select(id => (id!.Value, kind)));
-        }
-
-        if (accountIds.Length > 0)
-        {
-            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Payment>()
-                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
-                .Select(x => x.BankAccountId).ToListAsync(), "پرداخت/دریافت");
-
-            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Cheque>()
-                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
-                .Select(x => x.BankAccountId).ToListAsync(), "چک");
-
-            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment>()
-                .Where(x => x.TenantId == tenantId.Value && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
-                .Select(x => x.BankAccountId).ToListAsync(), "پرداخت تسهیلات");
-
-            var transferRows = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer>()
-                .Where(x => x.TenantId == tenantId.Value
-                    && (accountIds.Contains(x.FromBankAccountId) || accountIds.Contains(x.ToBankAccountId)))
-                .Select(x => new { x.FromBankAccountId, x.ToBankAccountId })
-                .ToListAsync();
-            AddReferences(transferRows.Select(x => (int?)x.FromBankAccountId), "انتقال بانکی");
-            AddReferences(transferRows.Select(x => (int?)x.ToBankAccountId), "انتقال بانکی");
-
-            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpensePayment>()
-                .Where(x => x.TenantId == tenantId.Value && accountIds.Contains(x.AccountId))
-                .Select(x => (int?)x.AccountId).ToListAsync(), "پرداخت هزینه پروژه");
-
-            AddReferences(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpense>()
-                .Where(x => x.TenantId == tenantId.Value && x.ExpenseAccountId.HasValue && accountIds.Contains(x.ExpenseAccountId.Value))
-                .Select(x => x.ExpenseAccountId).ToListAsync(), "حساب هزینه پروژه");
-
-            var financingRows = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancing>()
-                .Where(x => x.TenantId == tenantId.Value
-                    && (accountIds.Contains(x.DisbursementAccountId)
-                        || accountIds.Contains(x.LiabilityAccountId)
-                        || (x.InterestExpenseAccountId.HasValue && accountIds.Contains(x.InterestExpenseAccountId.Value))
-                        || (x.LateFeeExpenseAccountId.HasValue && accountIds.Contains(x.LateFeeExpenseAccountId.Value))))
-                .Select(x => new
-                {
-                    x.DisbursementAccountId,
-                    x.LiabilityAccountId,
-                    x.InterestExpenseAccountId,
-                    x.LateFeeExpenseAccountId
-                })
-                .ToListAsync();
-            AddReferences(financingRows.Select(x => (int?)x.DisbursementAccountId), "حساب تسهیلات");
-            AddReferences(financingRows.Select(x => (int?)x.LiabilityAccountId), "حساب تسهیلات");
-            AddReferences(financingRows.Select(x => x.InterestExpenseAccountId), "حساب سود تسهیلات");
-            AddReferences(financingRows.Select(x => x.LateFeeExpenseAccountId), "حساب جریمه تسهیلات");
-
-            var feeSettings = await _context.TenantPaymentSettings
-                .IgnoreQueryFilters()
-                .Where(x => x.TenantId == tenantId.Value
-                    && (x.CashFeeExpenseAccountId.HasValue && accountIds.Contains(x.CashFeeExpenseAccountId.Value)
-                        || x.BankTransferFeeExpenseAccountId.HasValue && accountIds.Contains(x.BankTransferFeeExpenseAccountId.Value)
-                        || x.CardFeeExpenseAccountId.HasValue && accountIds.Contains(x.CardFeeExpenseAccountId.Value)
-                        || x.PosFeeExpenseAccountId.HasValue && accountIds.Contains(x.PosFeeExpenseAccountId.Value)
-                        || x.InternetFeeExpenseAccountId.HasValue && accountIds.Contains(x.InternetFeeExpenseAccountId.Value)
-                        || x.OtherFeeExpenseAccountId.HasValue && accountIds.Contains(x.OtherFeeExpenseAccountId.Value)))
-                .Select(x => new
-                {
-                    x.CashFeeExpenseAccountId,
-                    x.BankTransferFeeExpenseAccountId,
-                    x.CardFeeExpenseAccountId,
-                    x.PosFeeExpenseAccountId,
-                    x.InternetFeeExpenseAccountId,
-                    x.OtherFeeExpenseAccountId
-                })
-                .ToListAsync();
-            AddReferences(feeSettings.Select(x => x.CashFeeExpenseAccountId), "تنظیمات کارمزد");
-            AddReferences(feeSettings.Select(x => x.BankTransferFeeExpenseAccountId), "تنظیمات کارمزد");
-            AddReferences(feeSettings.Select(x => x.CardFeeExpenseAccountId), "تنظیمات کارمزد");
-            AddReferences(feeSettings.Select(x => x.PosFeeExpenseAccountId), "تنظیمات کارمزد");
-            AddReferences(feeSettings.Select(x => x.InternetFeeExpenseAccountId), "تنظیمات کارمزد");
-            AddReferences(feeSettings.Select(x => x.OtherFeeExpenseAccountId), "تنظیمات کارمزد");
-        }
-
-        var referencesByAccount = operationalReferences
-            .GroupBy(x => x.AccountId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.GroupBy(x => x.Kind).ToDictionary(x => x.Key, x => x.Count()));
+        var referencesByAccount = await GetOperationalReferenceSummaryAsync(tenantId.Value, accountIds);
 
         var movementsByAccount = movements
             .GroupBy(x => x.AccountId)
@@ -203,9 +114,9 @@ public class LegacyAccountReconciliationController : Controller
                     .Where(x => !x.IsLineDeleted && !x.IsTransactionDeleted)
                     .ToList();
                 var posted = activeMovements.Where(x => x.IsPosted).ToList();
-                var referenceCounts = referencesByAccount.TryGetValue(account.Id, out var refs)
+                var referenceInfo = referencesByAccount.TryGetValue(account.Id, out var refs)
                     ? refs
-                    : new Dictionary<string, int>();
+                    : (Count: 0, Summary: "ارجاع عملیاتی پیدا نشد");
                 var suggestion = GetMappingSuggestion(account.Name, account.AccountType.ToString());
 
                 return new LegacyAccountReconciliationRowViewModel
@@ -217,7 +128,7 @@ public class LegacyAccountReconciliationController : Controller
                     LevelNumber = account.LevelNumber,
                     IsDeleted = account.IsDeleted,
                     IsActive = account.IsActive,
-                    AccountStatusName = account.IsDeleted ? "حذف نرم‌شده" : "فعال",
+                    AccountStatusName = account.IsDeleted ? "حذف نرم‌شده" : account.IsActive ? "فعال" : "غیرفعال",
                     SuggestedCode = suggestion.Code,
                     SuggestedName = suggestion.Name,
                     SuggestionStatus = suggestion.Status,
@@ -234,10 +145,8 @@ public class LegacyAccountReconciliationController : Controller
                     DeletedTransactionLineCount = accountMovements.Where(x => x.IsTransactionDeleted && !x.IsLineDeleted).Sum(x => x.LineCount),
                     PostedDebit = posted.Sum(x => x.Debit),
                     PostedCredit = posted.Sum(x => x.Credit),
-                    OperationalReferenceCount = referenceCounts.Values.Sum(),
-                    OperationalReferenceSummary = referenceCounts.Count == 0
-                        ? "ارجاع عملیاتی پیدا نشد"
-                        : string.Join("، ", referenceCounts.OrderBy(x => x.Key).Select(x => $"{x.Key}: {x.Value:N0}"))
+                    OperationalReferenceCount = referenceInfo.Count,
+                    OperationalReferenceSummary = referenceInfo.Summary
                 };
             }).ToList()
         };
@@ -278,6 +187,7 @@ public class LegacyAccountReconciliationController : Controller
             .ToListAsync();
 
         var accountIds = accounts.Select(x => x.Id).ToArray();
+        var referencesByAccount = await GetOperationalReferenceSummaryAsync(tenantId.Value, accountIds);
         var lines = accountIds.Length == 0
             ? new List<LegacyExportLine>()
             : await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
@@ -372,7 +282,11 @@ public class LegacyAccountReconciliationController : Controller
 
             sb.AppendLine(new string('=', 80));
             sb.AppendLine($"حساب: {account.Name} | کد: {account.Code ?? "بدون کد"} | شناسه: {account.Id} | نوع: {account.AccountType}");
-            sb.AppendLine($"وضعیت حساب: {(account.IsDeleted ? "حذف نرم‌شده" : "فعال")} | سطح فعلی: {account.LevelNumber} | فعال‌بودن: {account.IsActive}");
+            var referenceInfo = referencesByAccount.TryGetValue(account.Id, out var refs)
+                ? refs
+                : (Count: 0, Summary: "ارجاع عملیاتی پیدا نشد");
+            sb.AppendLine($"وضعیت حساب: {(account.IsDeleted ? "حذف نرم‌شده" : account.IsActive ? "فعال" : "غیرفعال")} | سطح فعلی: {account.LevelNumber}");
+            sb.AppendLine($"ارجاع‌های عملیاتی: {referenceInfo.Count:N0} | {referenceInfo.Summary}");
             sb.AppendLine($"کل سطرهای مرتبط: {accountLines.Count:N0} | سطر فعال قطعی: {posted.Count(x => x.IsPosted):N0} | سطر فعال پیش‌نویس: {activeLines.Count(x => !x.IsPosted):N0} | سطر حذف نرم: {accountLines.Count(x => x.IsLineDeleted):N0} | سطر متعلق به سند حذف نرم: {accountLines.Count(x => x.IsTransactionDeleted && !x.IsLineDeleted):N0}");
             sb.AppendLine($"بدهکار قطعی فعال: {posted.Sum(x => x.Debit):N0} | بستانکار قطعی فعال: {posted.Sum(x => x.Credit):N0}");
             sb.AppendLine($"پیشنهاد کلی: {(suggestion.Code == null ? suggestion.Status : suggestion.Code + " - " + suggestion.Name)}");
@@ -1834,6 +1748,107 @@ public class LegacyAccountReconciliationController : Controller
             return (exact.Item1, exact.Item2, "مقصد مشخص؛ قابل انتقال", "این حساب با سرفصل استاندارد متناظر است؛ پیشنهاد برای تمام سطرهای این حساب یکسان است و ماهیت شخصی/شرکتی تاریخی جداگانه حفظ می‌شود.");
 
         return (null, null, "نیازمند بررسی", "برای این حساب هنوز مقصد استاندارد قابل اتکا مشخص نشده است؛ سطر بدون تغییر باقی می‌ماند.");
+    }
+
+    private async Task<Dictionary<int, (int Count, string Summary)>> GetOperationalReferenceSummaryAsync(
+        int tenantId,
+        int[] accountIds)
+    {
+        var references = new List<(int AccountId, string Kind)>();
+        if (accountIds.Length == 0)
+            return new Dictionary<int, (int Count, string Summary)>();
+
+        void Add(IEnumerable<int?> ids, string kind)
+        {
+            references.AddRange(ids
+                .Where(id => id.HasValue && accountIds.Contains(id.Value))
+                .Select(id => (id!.Value, kind)));
+        }
+
+        Add(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Payment>()
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => x.BankAccountId).ToListAsync(), "پرداخت/دریافت");
+
+        Add(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Cheque>()
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => x.BankAccountId).ToListAsync(), "چک");
+
+        Add(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment>()
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => x.BankAccountId).ToListAsync(), "پرداخت تسهیلات");
+
+        var transfers = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer>()
+            .Where(x => x.TenantId == tenantId
+                && (accountIds.Contains(x.FromBankAccountId) || accountIds.Contains(x.ToBankAccountId)))
+            .Select(x => new { x.FromBankAccountId, x.ToBankAccountId })
+            .ToListAsync();
+        Add(transfers.Select(x => (int?)x.FromBankAccountId), "انتقال بانکی");
+        Add(transfers.Select(x => (int?)x.ToBankAccountId), "انتقال بانکی");
+
+        Add(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpensePayment>()
+            .Where(x => x.TenantId == tenantId && accountIds.Contains(x.AccountId))
+            .Select(x => (int?)x.AccountId).ToListAsync(), "پرداخت هزینه پروژه");
+
+        Add(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpense>()
+            .Where(x => x.TenantId == tenantId && accountIds.Contains(x.ExpenseAccountId))
+            .Select(x => (int?)x.ExpenseAccountId).ToListAsync(), "حساب هزینه پروژه");
+
+        var financings = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancing>()
+            .Where(x => x.TenantId == tenantId
+                && (accountIds.Contains(x.DisbursementAccountId)
+                    || accountIds.Contains(x.LiabilityAccountId)
+                    || (x.InterestExpenseAccountId.HasValue && accountIds.Contains(x.InterestExpenseAccountId.Value))
+                    || (x.LateFeeExpenseAccountId.HasValue && accountIds.Contains(x.LateFeeExpenseAccountId.Value))))
+            .Select(x => new
+            {
+                x.DisbursementAccountId,
+                x.LiabilityAccountId,
+                x.InterestExpenseAccountId,
+                x.LateFeeExpenseAccountId
+            })
+            .ToListAsync();
+        Add(financings.Select(x => (int?)x.DisbursementAccountId), "حساب تسهیلات");
+        Add(financings.Select(x => (int?)x.LiabilityAccountId), "حساب تسهیلات");
+        Add(financings.Select(x => x.InterestExpenseAccountId), "حساب سود تسهیلات");
+        Add(financings.Select(x => x.LateFeeExpenseAccountId), "حساب جریمه تسهیلات");
+
+        var feeSettings = await _context.TenantPaymentSettings
+            .IgnoreQueryFilters()
+            .Where(x => x.TenantId == tenantId
+                && ((x.CashFeeExpenseAccountId.HasValue && accountIds.Contains(x.CashFeeExpenseAccountId.Value))
+                    || (x.BankTransferFeeExpenseAccountId.HasValue && accountIds.Contains(x.BankTransferFeeExpenseAccountId.Value))
+                    || (x.CardFeeExpenseAccountId.HasValue && accountIds.Contains(x.CardFeeExpenseAccountId.Value))
+                    || (x.PosFeeExpenseAccountId.HasValue && accountIds.Contains(x.PosFeeExpenseAccountId.Value))
+                    || (x.InternetFeeExpenseAccountId.HasValue && accountIds.Contains(x.InternetFeeExpenseAccountId.Value))
+                    || (x.OtherFeeExpenseAccountId.HasValue && accountIds.Contains(x.OtherFeeExpenseAccountId.Value))))
+            .Select(x => new
+            {
+                x.CashFeeExpenseAccountId,
+                x.BankTransferFeeExpenseAccountId,
+                x.CardFeeExpenseAccountId,
+                x.PosFeeExpenseAccountId,
+                x.InternetFeeExpenseAccountId,
+                x.OtherFeeExpenseAccountId
+            })
+            .ToListAsync();
+        Add(feeSettings.Select(x => x.CashFeeExpenseAccountId), "تنظیمات کارمزد");
+        Add(feeSettings.Select(x => x.BankTransferFeeExpenseAccountId), "تنظیمات کارمزد");
+        Add(feeSettings.Select(x => x.CardFeeExpenseAccountId), "تنظیمات کارمزد");
+        Add(feeSettings.Select(x => x.PosFeeExpenseAccountId), "تنظیمات کارمزد");
+        Add(feeSettings.Select(x => x.InternetFeeExpenseAccountId), "تنظیمات کارمزد");
+        Add(feeSettings.Select(x => x.OtherFeeExpenseAccountId), "تنظیمات کارمزد");
+
+        return references
+            .GroupBy(x => x.AccountId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var counts = g.GroupBy(x => x.Kind).ToDictionary(x => x.Key, x => x.Count());
+                    return (
+                        Count: counts.Values.Sum(),
+                        Summary: string.Join("، ", counts.OrderBy(x => x.Key).Select(x => $"{x.Key}: {x.Value:N0}")));
+                });
     }
 
     private static readonly string[] LegacyAuditAccountNames =
