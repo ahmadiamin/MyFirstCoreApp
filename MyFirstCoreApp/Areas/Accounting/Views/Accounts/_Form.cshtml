@@ -185,86 +185,97 @@
 
 <script>
     (function () {
-        const postingDefaults = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LevelPostingDefaults));
-        const parentLevels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ParentLevelMap));
-        const levelSelect = document.getElementById('LevelNumber');
-        const parentSelect = document.getElementById('ParentId');
-        const postingCheckbox = document.getElementById('IsPostingAllowed');
-        const accountTypeSelect = document.querySelector('[name="AccountType"]');
-        const bankOwnershipContainer = document.getElementById('bankOwnershipScopeContainer');
+        function initializeAccountParentOptions() {
+            const postingDefaults = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LevelPostingDefaults));
+            const parentLevels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ParentLevelMap));
+            const levelSelect = document.getElementById('LevelNumber');
+            const parentSelect = document.getElementById('ParentId');
+            const postingCheckbox = document.getElementById('IsPostingAllowed');
+            const accountTypeSelect = document.querySelector('[name="AccountType"]');
+            const bankOwnershipContainer = document.getElementById('bankOwnershipScopeContainer');
 
-        function toggleBankOwnership() {
-            if (!accountTypeSelect || !bankOwnershipContainer) return;
-            const type = Number(accountTypeSelect.value);
-            bankOwnershipContainer.style.display = (type === 1 || type === 2) ? '' : 'none';
-        }
-        if (accountTypeSelect) accountTypeSelect.addEventListener('change', toggleBankOwnership);
-        toggleBankOwnership();
-
-        if (!levelSelect || !parentSelect || !postingCheckbox) return;
-
-        const allParentOptions = Array.from(parentSelect.options)
-            .filter(option => option.value)
-            .map(option => ({
-                value: option.value,
-                text: option.text,
-                level: Number(parentLevels[option.value]?.levelNumber ?? parentLevels[option.value]?.LevelNumber),
-                isPostingAllowed: Boolean(parentLevels[option.value]?.isPostingAllowed ?? parentLevels[option.value]?.IsPostingAllowed)
-            }));
-
-        function refreshLevelOptions(updatePostingDefault) {
-            const level = parseInt(levelSelect.value || '0', 10);
-            const requiredParentLevel = level - 1;
-            const currentValue = parentSelect.value;
-
-            while (parentSelect.options.length > 1) {
-                parentSelect.remove(1);
+            function toggleBankOwnership() {
+                if (!accountTypeSelect || !bankOwnershipContainer) return;
+                const type = Number(accountTypeSelect.value);
+                bankOwnershipContainer.style.display = (type === 1 || type === 2) ? '' : 'none';
             }
 
-            const allowedOptions = allParentOptions.filter(function (option) {
-                return level > 1 && option.level === requiredParentLevel;
-            });
-
-            allowedOptions.forEach(function (option) {
-                const label = option.isPostingAllowed
-                    ? option.text + ' (ثبت مستقیم فعال؛ ابتدا غیرفعال شود)'
-                    : option.text;
-                const element = new Option(label, option.value, false,
-                    option.value === currentValue && !option.isPostingAllowed);
-
-                // حسابی که ثبت مستقیم روی آن مجاز است، طبق قواعد کدینگ
-                // نمی‌تواند والد حساب دیگری باشد؛ آن را نمایش می‌دهیم اما انتخاب‌پذیر نیست.
-                element.disabled = option.isPostingAllowed;
-                parentSelect.add(element);
-            });
-
-            const currentOption = allowedOptions.find(x => x.value === currentValue);
-            if (currentValue && (!currentOption || currentOption.isPostingAllowed)) {
-                parentSelect.value = '';
+            if (accountTypeSelect) {
+                accountTypeSelect.addEventListener('change', toggleBankOwnership);
+                toggleBankOwnership();
             }
 
-            if (updatePostingDefault && Object.prototype.hasOwnProperty.call(postingDefaults, level)) {
-                postingCheckbox.checked = postingDefaults[level];
+            if (!levelSelect || !parentSelect || !postingCheckbox || !window.jQuery) return;
+
+            const allParentOptions = Array.from(parentSelect.options)
+                .filter(option => option.value !== '')
+                .map(option => {
+                    const info = parentLevels[option.value] || parentLevels[String(option.value)] || {};
+                    return {
+                        value: option.value,
+                        text: option.text,
+                        level: Number(info.levelNumber ?? info.LevelNumber),
+                        isPostingAllowed: Boolean(info.isPostingAllowed ?? info.IsPostingAllowed)
+                    };
+                });
+
+            function refreshLevelOptions(updatePostingDefault) {
+                const level = Number(levelSelect.value || 0);
+                const requiredParentLevel = level - 1;
+                const currentValue = parentSelect.value;
+
+                let placeholder = Array.from(parentSelect.options).find(option => option.value === '');
+                if (!placeholder) {
+                    placeholder = new Option('-- بدون حساب والد --', '');
+                }
+
+                parentSelect.replaceChildren(placeholder);
+
+                const allowedOptions = allParentOptions.filter(option =>
+                    level > 1 && option.level === requiredParentLevel
+                );
+
+                allowedOptions.forEach(option => {
+                    const label = option.isPostingAllowed
+                        ? option.text + ' (ثبت مستقیم فعال؛ ابتدا غیرفعال شود)'
+                        : option.text;
+                    const element = new Option(label, option.value, false,
+                        option.value === currentValue && !option.isPostingAllowed);
+
+                    element.disabled = option.isPostingAllowed;
+                    parentSelect.add(element);
+                });
+
+                const currentOption = allowedOptions.find(option => option.value === currentValue);
+                if (currentValue && (!currentOption || currentOption.isPostingAllowed)) {
+                    parentSelect.value = '';
+                }
+
+                if (updatePostingDefault &&
+                    Object.prototype.hasOwnProperty.call(postingDefaults, level)) {
+                    postingCheckbox.checked = postingDefaults[level];
+                }
+
+                $(parentSelect).trigger('change.select2');
             }
 
-            if (window.jQuery) {
-                $(parentSelect).val(parentSelect.value).trigger('change');
-            }
-        }
-
-        // سطح حساب با Select2 کنترل می‌شود؛ رویداد تغییر آن را از jQuery دریافت می‌کنیم.
-        // این اتصال هم تغییر کاربر در Select2 و هم تغییر برنامه‌ای مقدار را پوشش می‌دهد.
-        if (window.jQuery) {
-            $(levelSelect).off('change.accountParentOptions')
+            // این کد پس از بارگذاری jQuery اجرا می‌شود؛ تغییر سطح در Select2
+            // از رویداد change متعلق به jQuery عبور می‌کند.
+            $(levelSelect)
+                .off('change.accountParentOptions')
                 .on('change.accountParentOptions', function () {
                     refreshLevelOptions(true);
                 });
-        } else {
-            levelSelect.addEventListener('change', function () {
-                refreshLevelOptions(true);
-            });
+
+            refreshLevelOptions(false);
         }
 
-        refreshLevelOptions(false);
+        // اسکریپت partial پیش از اسکریپت‌های انتهای Layout درج می‌شود؛
+        // بنابراین اتصال رویداد را تا DOMContentLoaded عقب می‌اندازیم.
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeAccountParentOptions, { once: true });
+        } else {
+            initializeAccountParentOptions();
+        }
     })();
 </script>
