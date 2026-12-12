@@ -1328,7 +1328,7 @@ public class InvoicesController : Controller
 
         var invoiceDisplayNumber = string.IsNullOrWhiteSpace(invoice.DisplayNumber) ? invoice.Number.ToString() : invoice.DisplayNumber;
         // Keep the mixed Latin/digit invoice code in left-to-right order inside the RTL Stimulsoft report text.
-        report["InvoiceNumber"] = $"\u2066{invoiceDisplayNumber}\u2069";
+        report["InvoiceNumber"] = $"\u202A{invoiceDisplayNumber}\u202C";
         report["AccountingDocumentNumber"] = invoice.Transaction is { IsPosted: true }
             ? $"شماره سند حسابداری: {invoice.Transaction.Number}"
             : string.Empty;
