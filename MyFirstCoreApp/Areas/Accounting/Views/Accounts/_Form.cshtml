@@ -318,11 +318,15 @@
             $(levelSelect)
                 .off('change.accountParentOptions')
                 .on('change.accountParentOptions', function () {
+                    if (codeInput) delete codeInput.dataset.persisted;
                     refreshLevelOptions(true);
                     refreshCodePreview();
                 });
 
-            $(parentSelect).off('change.accountCodePreview').on('change.accountCodePreview', refreshCodePreview);
+            $(parentSelect).off('change.accountCodePreview').on('change.accountCodePreview', function () {
+                if (codeInput) delete codeInput.dataset.persisted;
+                refreshCodePreview();
+            });
             if (codeInput && codeInput.value) codeInput.dataset.persisted = 'true';
             refreshLevelOptions(false);
             if (!codeInput || codeInput.dataset.persisted !== 'true') refreshCodePreview();
