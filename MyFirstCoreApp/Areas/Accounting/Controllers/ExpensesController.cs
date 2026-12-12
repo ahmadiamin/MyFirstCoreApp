@@ -277,9 +277,10 @@ public class ExpensesController : Controller
                 ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
                  (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)) &&
                 !excludedSystemNames.Contains(a.Name))
-            .OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync();
+            .OrderBy(a => a.Name).Select(a => new { a.Id, a.Name, a.Code }).ToListAsync();
         var options = expenseAccounts.Select(a => new SelectListItem(a.Name, a.Id.ToString())).ToList();
-        var defaultAccount = expenseAccounts.FirstOrDefault(a => a.Name == "هزینه‌های عمومی");
+        var defaultAccount = expenseAccounts.FirstOrDefault(a =>
+            a.Code == "80212" || a.Name == "هزینه‌های عمومی" || a.Name == "هزینه‌های عمومی و متفرقه");
         var defaultExpenseAccountId = defaultAccount?.Id ?? 0;
         if (defaultAccount is null)
             options.Insert(0, new SelectListItem("هزینه‌های عمومی (حساب پیش‌فرض)", "0"));
