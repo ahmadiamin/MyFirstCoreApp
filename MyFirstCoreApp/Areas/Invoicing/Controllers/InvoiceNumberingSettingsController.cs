@@ -84,7 +84,7 @@ public class InvoiceNumberingSettingsController : Controller
             });
         }
 
-        return View(model);
+        return View("Index", model);
     }
 
     [HttpPost]
