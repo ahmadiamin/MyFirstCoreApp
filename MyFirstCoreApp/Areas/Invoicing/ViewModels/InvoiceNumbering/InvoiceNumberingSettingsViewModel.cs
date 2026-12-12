@@ -23,7 +23,7 @@ public class InvoiceNumberingRowViewModel
 
     [StringLength(50)]
     [Display(Name = "پسوند")]
-    public string Suffix { get; set; } = string.Empty;
+    public string? Suffix { get; set; }
 
     [Range(1, 12)]
     [Display(Name = "تعداد ارقام")]
