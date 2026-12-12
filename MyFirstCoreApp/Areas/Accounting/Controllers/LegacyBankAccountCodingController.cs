@@ -44,8 +44,7 @@ public class LegacyBankAccountCodingController : Controller
             .OrderBy(x => x.Name)
             .ToListAsync();
 
-        ViewBag.Accounts = accounts;
-        return View();
+        return View(accounts);
     }
 
     [HttpPost]
