@@ -528,14 +528,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
-                    b.Property<string>("DisplayNumber")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("FiscalYearId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
@@ -5169,12 +5161,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "ToBankAccount")
                         .WithMany()
                         .HasForeignKey("ToBankAccountId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.FiscalYear", "FiscalYear")
-                        .WithMany()
-                        .HasForeignKey("FiscalYearId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
