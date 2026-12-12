@@ -498,7 +498,11 @@ public class AccountsController : Controller
                 Value = x.Id.ToString(),
                 Text = (x.Code ?? "") + " - " + x.Name
             }).ToList();
-            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => new { x.LevelNumber, x.IsPostingAllowed });
+            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => new ParentLevelInfo
+            {
+                LevelNumber = x.LevelNumber,
+                IsPostingAllowed = x.IsPostingAllowed
+            });
         }
         else
         {
