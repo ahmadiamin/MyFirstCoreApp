@@ -45,9 +45,6 @@ public sealed class AccountCodingService : IAccountCodingService
                 .SingleOrDefaultAsync(x => x.Id == parentId.Value && x.TenantId == tenantId, cancellationToken)
                 ?? throw new InvalidOperationException("حساب والد پیدا نشد.");
 
-            if (parent.IsPostingAllowed)
-                throw new InvalidOperationException("برای حسابی که ثبت سند روی آن مجاز است، نمی‌توان زیرحساب تعریف کرد.");
-
             if (parent.LevelNumber != levelNumber - 1)
                 throw new InvalidOperationException("سطح حساب والد با ساختار کدینگ مطابقت ندارد.");
 
@@ -122,9 +119,6 @@ public sealed class AccountCodingService : IAccountCodingService
 
             if (parent == null)
                 return "حساب والد معتبر نیست.";
-
-            if (parent.IsPostingAllowed)
-                return "حساب والد مجاز به ثبت سند است و نمی‌تواند زیرحساب داشته باشد.";
 
             if (parent.LevelNumber != account.LevelNumber - 1)
                 return "سطح حساب والد با ساختار کدینگ مطابقت ندارد.";
