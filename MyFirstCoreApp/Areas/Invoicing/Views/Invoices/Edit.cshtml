@@ -7,7 +7,7 @@
     <div class="card-header">
         <h3 class="card-title">
             <i class="fa fa-edit"></i>
-            ویرایش فاکتور شماره @Model.Number
+            ویرایش فاکتور شماره @(string.IsNullOrWhiteSpace(Model.DisplayNumber) ? Model.Number.ToString() : Model.DisplayNumber)
         </h3>
     </div>
 
@@ -16,6 +16,7 @@
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Id" />
         <input type="hidden" asp-for="Number" />
+        <input type="hidden" asp-for="DisplayNumber" />
 
         <div class="card-body">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>

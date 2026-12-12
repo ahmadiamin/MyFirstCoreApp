@@ -12,6 +12,8 @@ public class InvoiceFormViewModel
     [Display(Name = "شماره فاکتور")]
     public int Number { get; set; }
 
+    public string? DisplayNumber { get; set; }
+
     [Required(ErrorMessage = "تاریخ الزامی است")]
     [Display(Name = "تاریخ")]
     public string Date { get; set; } = string.Empty;

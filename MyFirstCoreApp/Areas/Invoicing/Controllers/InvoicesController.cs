@@ -377,6 +377,7 @@ public class InvoicesController : Controller
         {
             Id = entity.Id,
             Number = entity.Number,
+            DisplayNumber = entity.DisplayNumber,
             Date = PersianDate.Format(entity.Date),
             DueDate = entity.DueDate.HasValue ? PersianDate.Format(entity.DueDate.Value) : null,
             InvoiceType = entity.InvoiceType,
