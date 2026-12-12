@@ -337,7 +337,7 @@ public class LegacyAccountReconciliationController : Controller
                 .ToListAsync();
         var expensePaymentSourceById = expensePaymentSources.ToDictionary(x => x.Id);
 
-        // اطلاعات تسهیلات و پرداخت‌های واقعاً تسویه‌شده برای تفکیک اصل بدهی کوتاه‌مدت/بلندمدت.
+        // اطلاعات تسهیلات و اصل پرداخت‌های واقعاً تسویه‌شده؛ طبق تصمیم کاربر تمام مانده تسهیلات کوتاه‌مدت است.
         var financingPaymentIds = lines
             .Where(x => x.ReferenceType == "BankFinancingPayment" && x.ReferenceId.HasValue)
             .Select(x => x.ReferenceId!.Value)
@@ -371,7 +371,6 @@ public class LegacyAccountReconciliationController : Controller
             .Concat(financingPayments.Select(x => x.FinancingId))
             .Distinct()
             .ToArray();
-        var twelveMonthsAhead = DateOnly.FromDateTime(DateTime.Today).AddMonths(12);
 
         var financingSources = financingIds.Length == 0
             ? new List<FinancingSourceInfo>()
