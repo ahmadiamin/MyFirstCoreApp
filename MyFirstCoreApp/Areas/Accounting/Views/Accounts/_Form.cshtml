@@ -262,9 +262,33 @@
                         level: Number(info.levelNumber ?? info.LevelNumber),
                         isPostingAllowed: Boolean(info.isPostingAllowed ?? info.IsPostingAllowed),
                         canBeParent: Boolean(info.canBeParent ?? info.CanBeParent),
-                        blockReason: info.parentBlockReason ?? info.ParentBlockReason ?? ''
+                        blockReason: info.parentBlockReason ?? info.ParentBlockReason ?? '',
+                        accountCategoryId: Number(info.accountCategoryId ?? info.AccountCategoryId ?? 0),
+                        accountType: Number(info.accountType ?? info.AccountType ?? 0),
+                        nature: Number(info.nature ?? info.Nature ?? 0)
                     };
                 });
+
+            function applyParentDefaults() {
+                const selected = allParentOptions.find(option => option.value === parentSelect.value);
+                if (!selected) return;
+
+                const categorySelect = document.getElementById('AccountCategoryId');
+                const natureSelect = document.getElementById('Nature');
+
+                if (categorySelect && selected.accountCategoryId > 0) {
+                    categorySelect.value = String(selected.accountCategoryId);
+                    $(categorySelect).trigger('change');
+                }
+                if (accountTypeSelect && selected.accountType > 0) {
+                    accountTypeSelect.value = String(selected.accountType);
+                    $(accountTypeSelect).trigger('change');
+                }
+                if (natureSelect) {
+                    natureSelect.value = String(selected.nature);
+                    $(natureSelect).trigger('change');
+                }
+            }
 
             function refreshLevelOptions(updatePostingDefault) {
                 const level = Number(levelSelect.value || 0);
@@ -310,6 +334,7 @@
                 }
 
                 $(parentSelect).trigger('change.select2');
+                applyParentDefaults();
                 refreshCodePreview();
             }
 
@@ -325,6 +350,7 @@
 
             $(parentSelect).off('change.accountCodePreview').on('change.accountCodePreview', function () {
                 if (codeInput) delete codeInput.dataset.persisted;
+                applyParentDefaults();
                 refreshCodePreview();
             });
             if (codeInput && codeInput.value) codeInput.dataset.persisted = 'true';
