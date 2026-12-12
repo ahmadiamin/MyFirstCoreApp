@@ -261,7 +261,7 @@ public class LegacyAccountReconciliationController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
-        // فقط حساب ترکیبی «پرداختنی» که پیش‌نمایش کامل و بدون ابهام دارد، در این مرحله قابل اعمال است.
+        // پرداختنی فقط با پیش‌نمایش کامل؛ دریافتنی فقط برای سطرهای قطعی و دارای مقصد مشخص اعمال می‌شود.
         await using var transaction = await _context.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.Serializable);
 
@@ -382,7 +382,7 @@ public class LegacyAccountReconciliationController : Controller
             await transaction.CommitAsync();
 
             _logger.LogInformation(
-                "Legacy payable account mapping completed for tenant {TenantId}, source account {SourceAccountId}. Line mappings: {@LineMappings}",
+                "Legacy account mapping completed for tenant {TenantId}, source account {SourceAccountId}. Line mappings: {@LineMappings}",
                 tenantId.Value,
                 id,
                 auditRows);
@@ -395,7 +395,7 @@ public class LegacyAccountReconciliationController : Controller
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            _logger.LogError(ex, "Legacy payable account mapping failed for tenant {TenantId}, source account {SourceAccountId}.", tenantId.Value, id);
+            _logger.LogError(ex, "Legacy account mapping failed for tenant {TenantId}, source account {SourceAccountId}.", tenantId.Value, id);
             TempData["Error"] = "اعمال نگاشت انجام نشد؛ تمام تغییرات این عملیات برگشت داده شد و هیچ انتقال ناقصی باقی نماند.";
             return RedirectToAction(nameof(Details), new { id });
         }
