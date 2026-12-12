@@ -773,9 +773,12 @@ public class LegacyAccountReconciliationController : Controller
                 {
                     var expenseRemaining = expense.Amount - expense.PaidAmount;
                     var userConfirmedPersonalExpense = expense.Number is >= 36 and <= 42;
-                    var confirmedScopeNote = userConfirmedPersonalExpense
-                        ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
-                        : string.Empty;
+                    var userConfirmedBusinessProjectExpense = IsConfirmedBusinessProjectExpense(expense.Id);
+                    var confirmedScopeNote = userConfirmedBusinessProjectExpense
+                        ? " | تأیید کاربر: هزینه شرکتی پروژه، پرداخت از حساب شخصی مالک (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                        : userConfirmedPersonalExpense
+                            ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                            : string.Empty;
                     line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | پرداخت‌شده: {expense.PaidAmount:N0} از {expense.PaymentCount:N0} پرداخت | مانده: {expenseRemaining:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت ثبت‌شده: {GetScopeName(expense.AccountingScope)}{confirmedScopeNote} | شرح: {expense.Description}";
 
                     if (account.Name == "پرداختنی" && line.Credit > 0 && line.Debit == 0)
@@ -783,9 +786,11 @@ public class LegacyAccountReconciliationController : Controller
                         line.SuggestedTargetCode = "30202";
                         line.SuggestedTargetName = "هزینه‌های پرداختنی و تسویه‌نشده";
                         line.MappingStatus = "پیشنهاد مشخص؛ بدهی موقت هزینه";
-                        line.MappingReason = userConfirmedPersonalExpense
-                            ? "این هزینه در گفتگو توسط کاربر شخصی تأیید شده است؛ با این حال مقدار AccountingScope دیتابیس هنوز تغییر نکرده است. این سطر بستانکار، بدهی موقت هزینه را نشان می‌دهد و مقصد حساب واسط آن 30202 است."
-                            : "این سطر بستانکار، بدهی موقت ایجادشده هنگام ثبت هزینه را نشان می‌دهد؛ مقصد آن حساب هزینه‌های پرداختنی و تسویه‌نشده است، نه حساب پرداختنی تجاری. ماهیت شخصی/شرکتی هزینه مستقل از این کد حساب تعیین می‌شود.";
+                        line.MappingReason = userConfirmedBusinessProjectExpense
+                            ? "طبق تأیید کاربر، این هزینه متعلق به پروژه شرکتی است و از حساب شخصی مالک پرداخت شده است. این سطر بستانکار، بدهی موقت هزینه را ثبت می‌کند و مقصد آن 30202 است؛ هنگام پرداخت، سطر بانک شخصی به حساب جاری مالک 506 نگاشت می‌شود."
+                            : userConfirmedPersonalExpense
+                                ? "این هزینه در گفتگو توسط کاربر شخصی تأیید شده است؛ با این حال مقدار AccountingScope دیتابیس هنوز تغییر نکرده است. این سطر بستانکار، بدهی موقت هزینه را نشان می‌دهد و مقصد حساب واسط آن 30202 است."
+                                : "این سطر بستانکار، بدهی موقت ایجادشده هنگام ثبت هزینه را نشان می‌دهد؛ مقصد آن حساب هزینه‌های پرداختنی و تسویه‌نشده است، نه حساب پرداختنی تجاری. ماهیت شخصی/شرکتی هزینه مستقل از این کد حساب تعیین می‌شود.";
                     }
                     else if (account.Name == "پرداختنی")
                     {
@@ -802,9 +807,12 @@ public class LegacyAccountReconciliationController : Controller
                         ? "جمع پرداخت‌ها از مبلغ هزینه بیشتر نیست"
                         : "هشدار: جمع پرداخت‌ها از مبلغ هزینه بیشتر است";
                     var userConfirmedPersonalExpensePayment = expensePayment.ExpenseNumber is >= 36 and <= 42;
-                    var confirmedPaymentScopeNote = userConfirmedPersonalExpensePayment
-                        ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
-                        : string.Empty;
+                    var userConfirmedBusinessProjectExpensePayment = IsConfirmedBusinessProjectExpense(expensePayment.ExpenseId);
+                    var confirmedPaymentScopeNote = userConfirmedBusinessProjectExpensePayment
+                        ? " | تأیید کاربر: هزینه شرکتی پروژه، پرداخت از حساب شخصی مالک (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                        : userConfirmedPersonalExpensePayment
+                            ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                            : string.Empty;
                     if (account.Name == "سود بانکی"
                         && expensePayment.BankFee > 0
                         && line.Debit == expensePayment.BankFee
@@ -814,6 +822,16 @@ public class LegacyAccountReconciliationController : Controller
                         line.SuggestedTargetName = "کارمزد خدمات بانکی و انتقال وجه";
                         line.MappingStatus = "تطبیق دقیق کارمزد پرداخت هزینه";
                         line.MappingReason = "مبلغ این سطر دقیقاً با کارمزد بانکی ثبت‌شده برای پرداخت هزینه برابر است؛ مقصد آن 80402 است.";
+                    }
+                    else if (userConfirmedBusinessProjectExpensePayment
+                        && expensePayment.BankOwnershipScope == "Personal"
+                        && line.Credit == expensePayment.Amount
+                        && line.Debit == 0)
+                    {
+                        line.SuggestedTargetCode = "506";
+                        line.SuggestedTargetName = "حساب جاری مالک";
+                        line.MappingStatus = "پرداخت هزینه شرکتی از بانک شخصی مالک";
+                        line.MappingReason = "این پرداخت به یکی از ۱۲ هزینه پروژه‌ای مربوط است که کاربر شرکتی‌بودن آن‌ها و پرداخت از حساب شخصی را تأیید کرده است. سطر بستانکار بانک شخصی نباید به بانک شرکت منتقل شود؛ طرف مقابل آن حساب جاری مالک 506 است.";
                     }
 
                     line.SourceDetail = $"پرداخت هزینه شماره {expensePayment.ExpenseNumber:N0} | پرداخت این مرحله: {expensePayment.Amount:N0} | جمع پرداخت‌ها: {expensePayment.ExpensePaidAmount:N0} از {expensePayment.ExpensePaymentCount:N0} پرداخت | مبلغ کل هزینه: {expensePayment.ExpenseAmount:N0} | مانده پس از پرداخت‌ها: {expenseRemainingAfterPayments:N0} | {expensePaymentMatch} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت ثبت‌شده هزینه: {GetScopeName(expensePayment.AccountingScope)}{confirmedPaymentScopeNote} | شرح: {expensePayment.ExpenseDescription}";
@@ -960,6 +978,9 @@ public class LegacyAccountReconciliationController : Controller
         "PreInvoice" => "پیش‌فاکتور",
         _ => invoiceType
     };
+
+    private static bool IsConfirmedBusinessProjectExpense(int expenseId)
+        => expenseId is 7 or 8 or 9 or 1002 or 1003 or 1014 or 1004 or 1010 or 1011 or 1013 or 1015 or 1020;
 
     private static (string? Code, string? Name, string Status, string Reason) GetLineMappingSuggestion(
         string accountName, string? referenceType)
