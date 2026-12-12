@@ -278,6 +278,47 @@ public class LegacyAccountReconciliationController : Controller
         sb.AppendLine($"تعداد حساب‌ها: {accounts.Count:N0} | تعداد سطرهای مرتبط (با احتساب حذف نرم): {lines.Count:N0}");
         sb.AppendLine();
 
+        // شناسه‌های هزینه‌ای که کاربر قبلاً ماهیت شرکتی آن‌ها را تأیید کرده است.
+        // این تطبیق مستقل از حسابی است که در حال حاضر به هزینه یا پرداخت متصل است.
+        var confirmedProjectExpenseIds = new[] { 7, 8, 9, 1002, 1003, 1014, 1004, 1010, 1011, 1013, 1015, 1020 };
+        var confirmedExpenses = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpense>()
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && confirmedProjectExpenseIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id, x.Number, x.Date, x.Amount, x.Description, x.AccountingScope,
+                x.ExpenseAccountId, x.IsPosted, x.IsDeleted, x.DeletedAt, x.DeletedBy
+            })
+            .ToListAsync();
+        var confirmedExpensePayments = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpensePayment>()
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && confirmedProjectExpenseIds.Contains(x.ProjectExpenseId))
+            .Select(x => new
+            {
+                x.Id, x.ProjectExpenseId, x.Date, x.Amount, x.BankFee, x.AccountId,
+                x.IsDeleted, x.DeletedAt, x.DeletedBy
+            })
+            .ToListAsync();
+
+        sb.AppendLine("ممیزی مستقل ۱۲ هزینه پروژه تأییدشده (شناسه‌ها، مستقل از حساب فعلی)");
+        foreach (var expenseId in confirmedProjectExpenseIds)
+        {
+            var expense = confirmedExpenses.FirstOrDefault(x => x.Id == expenseId);
+            var payments = confirmedExpensePayments.Where(x => x.ProjectExpenseId == expenseId).ToList();
+            if (expense == null)
+            {
+                sb.AppendLine($"هزینه شناسه {expenseId}: رکورد هزینه پیدا نشد؛ تعداد پرداخت‌های مرتبط: {payments.Count:N0}");
+            }
+            else
+            {
+                sb.AppendLine($"هزینه شناسه {expenseId} | شماره {expense.Number} | حساب هزینه فعلی: {expense.ExpenseAccountId} | مبلغ {expense.Amount:N0} | ماهیت {expense.AccountingScope} | سند: {(expense.IsPosted ? "قطعی" : "پیش‌نویس")} | وضعیت: {(expense.IsDeleted ? "حذف نرم‌شده" : "فعال")} | زمان حذف: {expense.DeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} | حذف‌کننده: {expense.DeletedBy ?? "-"} | شرح: {expense.Description} | تعداد پرداخت: {payments.Count:N0}");
+            }
+
+            foreach (var payment in payments)
+                sb.AppendLine($"  پرداخت هزینه شناسه {payment.Id} | حساب بانکی فعلی: {payment.AccountId} | مبلغ {payment.Amount:N0} | کارمزد {payment.BankFee:N0} | تاریخ {payment.Date:yyyy/MM/dd} | وضعیت: {(payment.IsDeleted ? "حذف نرم‌شده" : "فعال")} | زمان حذف: {payment.DeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} | حذف‌کننده: {payment.DeletedBy ?? "-"}");
+        }
+        sb.AppendLine();
+
         foreach (var account in accounts)
         {
             var accountLines = linesByAccount.TryGetValue(account.Id, out var found)
