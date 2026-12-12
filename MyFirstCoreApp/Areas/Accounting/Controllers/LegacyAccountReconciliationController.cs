@@ -905,6 +905,20 @@ public class LegacyAccountReconciliationController : Controller
                         (string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber) ? string.Empty : $" | شماره فاکتور فروشنده: {invoice.SupplierInvoiceNumber}");
 
                     if (account.Name == "دریافتنی"
+                        && line.Credit > 0
+                        && line.Debit == 0
+                        && line.Counterparts != null
+                        && line.Counterparts.Any(c =>
+                            (c.AccountCode == "60103" || c.AccountName.Contains("تخفیف", StringComparison.Ordinal))
+                            && c.Debit == line.Credit
+                            && c.Credit == 0))
+                    {
+                        line.SuggestedTargetCode = "10302";
+                        line.SuggestedTargetName = "حساب‌های دریافتنی تجاری";
+                        line.MappingStatus = "تسویه دریافتنی با تخفیف فروش";
+                        line.MappingReason = "این سطر به فاکتور مشخص متصل است و حساب مقابل آن تخفیف فروش 60103 با مبلغ دقیقاً برابر است؛ بنابراین این سطر کاهش مانده دریافتنی تجاری است و به 10302 منتقل می‌شود.";
+                    }
+                    else if (account.Name == "دریافتنی"
                         && ((invoice.InvoiceType == "Sale" && line.Debit > 0 && line.Credit == 0)
                             || (invoice.InvoiceType == "SalesReturn" && line.Credit > 0 && line.Debit == 0)))
                     {
@@ -1228,7 +1242,8 @@ public class LegacyAccountReconciliationController : Controller
                 // شرح‌ها در اسناد قدیمی ممکن است قالب‌های متفاوت داشته باشند.
                 var discountLines = customerManualLines
                     .Where(x => x.Counterparts != null
-                        && x.Counterparts.Any(c => c.AccountName == "تخفیف فروش"
+                        && x.Counterparts.Any(c =>
+                            (c.AccountCode == "60103" || c.AccountName.Contains("تخفیف", StringComparison.Ordinal))
                             && c.Debit == x.Credit
                             && c.Credit == 0))
                     .ToList();
