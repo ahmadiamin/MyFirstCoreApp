@@ -80,5 +80,12 @@ public class AccountFormViewModel
     public List<SelectListItem> ParentOptions { get; set; } = new();
     public List<SelectListItem> NatureOptions { get; set; } = new();
     public Dictionary<int, bool> LevelPostingDefaults { get; set; } = new();
-    public Dictionary<int, int> ParentLevelMap { get; set; } = new();
+    public Dictionary<int, ParentLevelInfo> ParentLevelMap { get; set; } = new();
+}
+
+public class ParentLevelInfo
+{
+    public int LevelNumber { get; set; }
+    public bool IsPostingAllowed { get; set; }
+}
 }
