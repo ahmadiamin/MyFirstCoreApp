@@ -168,7 +168,7 @@ public class AccountCodingSettingsController : Controller
         return new AccountCodingSettingsViewModel
         {
             AutoGenerateCodes = true,
-            AllowManualCodeEdit = true,
+            AllowManualCodeEdit = false,
             Levels = new List<AccountCodingLevelInputModel>
             {
                 new() { LevelNumber = 1, Title = "گروه", CodeLength = 1, IsPostingAllowedByDefault = false },
