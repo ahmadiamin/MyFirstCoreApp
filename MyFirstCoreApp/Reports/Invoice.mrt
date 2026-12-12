@@ -29,13 +29,14 @@
     <Relations isList="true" count="0" />
     <Report isRef="0" />
     <Resources isList="true" count="0" />
-    <Variables isList="true" count="32">
+    <Variables isList="true" count="33">
       <value>,DateTimeNow,DateTimeNow,,System.DateTime,_x0031__x002F_13_x002F_2016_x0020_8:39:22_x0020_PM,False,False,False,True</value>
       <value>,CompanyName,CompanyName,,System.String,,False,False,False,False</value>
       <value>,CompanyAddress,CompanyAddress,,System.String,,False,False,False,False</value>
       <value>,CompanyPhone,CompanyPhone,,System.String,,False,False,False,False</value>
       <value>,InvoiceTitle,InvoiceTitle,,System.String,,False,False,False,False</value>
       <value>,InvoiceNumber,InvoiceNumber,,System.String,,False,False,False,False</value>
+      <value>,AccountingDocumentNumber,AccountingDocumentNumber,,System.String,,False,False,False,False</value>
       <value>,InvoiceDate,InvoiceDate,,System.String,,False,False,False,False</value>
       <value>,ContactName,ContactName,,System.String,,False,False,False,False</value>
       <value>,TotalAmount,TotalAmount,,System.Decimal,,False,False,False,False</value>
@@ -272,6 +273,24 @@
               <Type>Expression</Type>
               <VertAlignment>Bottom</VertAlignment>
             </txtNumber>
+            <txtAccountingNumber Ref="9001" type="Text" isKey="true">
+              <Brush>Transparent</Brush>
+              <CanGrow>True</CanGrow>
+              <ClientRectangle>0.4,1.6,4,0.35</ClientRectangle>
+              <Conditions isList="true" count="0" />
+              <Font>Yalda Nazanin,11,Bold</Font>
+              <Guid>a7e44e4a5a684a19a5e0c3f5b932f601</Guid>
+              <HorAlignment>Right</HorAlignment>
+              <Margins>0,0,0,0</Margins>
+              <Name>txtAccountingNumber</Name>
+              <Page isRef="3" />
+              <Parent isRef="4" />
+              <Text>{AccountingDocumentNumber}</Text>
+              <TextBrush>Black</TextBrush>
+              <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
+              <Type>Expression</Type>
+              <VertAlignment>Bottom</VertAlignment>
+            </txtAccountingNumber>
             <txtSubject Ref="17" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <ClientRectangle>4.6,1.2,20.8,0.8</ClientRectangle>

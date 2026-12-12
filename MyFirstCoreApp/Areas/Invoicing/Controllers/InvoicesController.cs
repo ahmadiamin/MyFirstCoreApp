@@ -1167,6 +1167,7 @@ public class InvoicesController : Controller
 
         var invoice = await _context.Invoices
             .AsNoTracking()
+            .Include(i => i.Transaction)
             .Include(i => i.Contact)
             .Include(i => i.Items)
                 .ThenInclude(i => i.Product)
@@ -1323,6 +1324,9 @@ public class InvoicesController : Controller
         };
 
         report["InvoiceNumber"] = string.IsNullOrWhiteSpace(invoice.DisplayNumber) ? invoice.Number.ToString() : invoice.DisplayNumber;
+        report["AccountingDocumentNumber"] = invoice.Transaction is { IsPosted: true }
+            ? $"شماره سند حسابداری: {invoice.Transaction.Number}"
+            : string.Empty;
         report["InvoiceDate"] = PersianDate.Format(invoice.Date);
 
         report["ContactName"] = invoice.Contact?.Name ?? "";
