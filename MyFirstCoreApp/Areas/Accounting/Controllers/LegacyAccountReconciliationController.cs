@@ -275,10 +275,12 @@ public class LegacyAccountReconciliationController : Controller
                 return detailsResult;
             }
 
-            if (model.AccountName != "پرداختنی")
+            var isPayables = model.AccountName == "پرداختنی";
+            var isReceivables = model.AccountName == "دریافتنی";
+            if (!isPayables && !isReceivables)
             {
                 await transaction.RollbackAsync();
-                TempData["Error"] = "این عملیات در حال حاضر فقط برای حساب پرداختنی فعال است.";
+                TempData["Error"] = "اعمال نگاشت برای این حساب فعال نیست.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -286,15 +288,17 @@ public class LegacyAccountReconciliationController : Controller
                 .Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode))
                 .ToList();
 
-            if (model.Lines.Count == 0
-                || model.UnmappedLineCount != 0
-                || model.NoChangeLineCount != 0
-                || mappings.Count != model.Lines.Count
+            var invalidPreview = mappings.Count == 0
+                || (isPayables && (model.UnmappedLineCount != 0
+                    || model.NoChangeLineCount != 0
+                    || mappings.Count != model.Lines.Count))
                 || mappings.Any(x => !x.IsPosted)
-                || mappings.Select(x => x.TransactionLineId).Distinct().Count() != mappings.Count)
+                || mappings.Select(x => x.TransactionLineId).Distinct().Count() != mappings.Count;
+
+            if (invalidPreview)
             {
                 await transaction.RollbackAsync();
-                TempData["Error"] = "اعمال متوقف شد؛ پیش‌نمایش دیگر کامل نیست یا سطر مبهم/غیرقطعی دارد. هیچ تغییری ثبت نشد.";
+                TempData["Error"] = "اعمال متوقف شد؛ سطر قابل انتقال وجود ندارد یا پیش‌نمایش شامل سطر غیرقطعی/تکراری است. هیچ تغییری ثبت نشد.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -302,7 +306,7 @@ public class LegacyAccountReconciliationController : Controller
                 .SingleOrDefaultAsync(x => x.TenantId == tenantId.Value
                     && x.Id == id
                     && x.LevelNumber == 0
-                    && x.Name == "پرداختنی");
+                    && x.Name == model.AccountName);
             if (sourceAccount == null)
             {
                 await transaction.RollbackAsync();
@@ -383,7 +387,9 @@ public class LegacyAccountReconciliationController : Controller
                 id,
                 auditRows);
 
-            TempData["Success"] = $"نگاشت {ledgerLines.Count:N0} سطر حساب پرداختنی با موفقیت انجام شد. ماهیت شخصی/شرکتی و سایر اطلاعات اسناد بدون تغییر باقی ماند.";
+            TempData["Success"] = isPayables
+                ? $"نگاشت {ledgerLines.Count:N0} سطر حساب پرداختنی با موفقیت انجام شد. ماهیت شخصی/شرکتی و سایر اطلاعات اسناد بدون تغییر باقی ماند."
+                : $"نگاشت {ledgerLines.Count:N0} سطر قطعی و دارای مقصد مشخص از حساب دریافتنی انجام شد. سطرهای مبهم بدون تغییر باقی ماندند و ماهیت شخصی/شرکتی و سایر اطلاعات اسناد حفظ شد.";
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (Exception ex)
