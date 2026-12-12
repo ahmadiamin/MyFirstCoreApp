@@ -1845,42 +1845,6 @@ public class LegacyAccountReconciliationController : Controller
             .Where(x => x.TenantId == tenantId && accountIds.Contains(x.ExpenseAccountId))
             .Select(x => (int?)x.ExpenseAccountId).ToListAsync(), "حساب هزینه پروژه");
 
-        var feeSettings = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Tenancy.TenantPaymentSetting>()
-            .AsNoTracking()
-            .Where(x => x.TenantId == tenantId
-                && ((x.CashFeeExpenseAccountId.HasValue && accountIds.Contains(x.CashFeeExpenseAccountId.Value))
-                    || (x.BankTransferFeeExpenseAccountId.HasValue && accountIds.Contains(x.BankTransferFeeExpenseAccountId.Value))
-                    || (x.CardFeeExpenseAccountId.HasValue && accountIds.Contains(x.CardFeeExpenseAccountId.Value))
-                    || (x.PosFeeExpenseAccountId.HasValue && accountIds.Contains(x.PosFeeExpenseAccountId.Value))
-                    || (x.InternetFeeExpenseAccountId.HasValue && accountIds.Contains(x.InternetFeeExpenseAccountId.Value))
-                    || (x.OtherFeeExpenseAccountId.HasValue && accountIds.Contains(x.OtherFeeExpenseAccountId.Value))))
-            .Select(x => new
-            {
-                x.Id, x.CashFeeExpenseAccountId, x.BankTransferFeeExpenseAccountId,
-                x.CardFeeExpenseAccountId, x.PosFeeExpenseAccountId,
-                x.InternetFeeExpenseAccountId, x.OtherFeeExpenseAccountId,
-                x.IsDeleted, x.DeletedAt, x.DeletedBy
-            }).ToListAsync();
-        foreach (var setting in feeSettings)
-        {
-            void AddFeeReference(int? id, string kind)
-            {
-                if (id.HasValue && accountIds.Contains(id.Value))
-                    rows.Add(new LegacyOperationalReferenceAudit
-                    {
-                        AccountId = id.Value, RecordId = setting.Id, Kind = kind,
-                        IsDeleted = setting.IsDeleted, DeletedAt = setting.DeletedAt, DeletedBy = setting.DeletedBy,
-                        Description = "تنظیم حساب هزینه کارمزد شرکت"
-                    });
-            }
-            AddFeeReference(setting.CashFeeExpenseAccountId, "کارمزد وجه نقد");
-            AddFeeReference(setting.BankTransferFeeExpenseAccountId, "کارمزد انتقال بانکی");
-            AddFeeReference(setting.CardFeeExpenseAccountId, "کارمزد کارت به کارت");
-            AddFeeReference(setting.PosFeeExpenseAccountId, "کارمزد کارتخوان");
-            AddFeeReference(setting.InternetFeeExpenseAccountId, "کارمزد خدمات اینترنتی");
-            AddFeeReference(setting.OtherFeeExpenseAccountId, "سایر کارمزدها");
-        }
-
         var financings = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancing>()
             .Where(x => x.TenantId == tenantId
                 && (accountIds.Contains(x.DisbursementAccountId)
