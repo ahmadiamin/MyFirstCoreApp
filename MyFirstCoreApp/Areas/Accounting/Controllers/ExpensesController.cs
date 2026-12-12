@@ -273,7 +273,10 @@ public class ExpensesController : Controller
         ViewBag.Contacts = new SelectList(await _db.Contacts.Where(c => c.IsActive).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToListAsync(), "Id", "Name");
         // این سه حساب برای ثبت خودکار فاکتورها استفاده می‌شوند، نه هزینه‌های عمومی.
         var excludedSystemNames = new[] { "برگشت از فروش", "تخفیف فروش", "خرید کالا" };
-        var expenseAccounts = await _db.Accounts.Where(a => a.IsActive && a.AccountType == AccountType.Expense && !excludedSystemNames.Contains(a.Name))
+        var expenseAccounts = await _db.Accounts.Where(a => a.IsActive &&
+                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
+                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)) &&
+                !excludedSystemNames.Contains(a.Name))
             .OrderBy(a => a.Name).Select(a => new { a.Id, a.Name }).ToListAsync();
         var options = expenseAccounts.Select(a => new SelectListItem(a.Name, a.Id.ToString())).ToList();
         var defaultAccount = expenseAccounts.FirstOrDefault(a => a.Name == "هزینه‌های عمومی");
