@@ -21,6 +21,7 @@ public class SystemAccountService : ISystemAccountService
             [("برگشت از خرید", AccountType.Income)] = "80203",
             [("تخفیف خرید", AccountType.Income)] = "80204",
             [("خرید کالا", AccountType.Expense)] = "80201",
+            [("هزینه‌های عمومی", AccountType.Expense)] = "80212",
             [("برگشت از فروش", AccountType.Expense)] = "60102",
             [("تخفیف فروش", AccountType.Expense)] = "60103",
             [("چک‌های دریافتنی", AccountType.Contra)] = "10301",
