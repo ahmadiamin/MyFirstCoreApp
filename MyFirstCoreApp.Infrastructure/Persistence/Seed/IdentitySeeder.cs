@@ -691,12 +691,22 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
                 },
                 new Menu
                 {
+                    Title = "شماره‌گذاری فاکتورها",
+                    Url = "/Invoicing/InvoiceNumberingSettings/Index",
+                    Icon = "fa fa-list-ol",
+                    Permission = "InvoiceSetting.View",
+                    ParentId = invoicingParent.Id,
+                    SortOrder = 7,
+                    IsActive = true
+                },
+                new Menu
+                {
                     Title = "شعرهای فاکتور",
                     Url = "/Invoicing/InvoicePoems",
                     Icon = "fa fa-quote-left",
                     Permission = "InvoicePoem.View",
                     ParentId = invoicingParent.Id,
-                    SortOrder = 7,
+                    SortOrder = 8,
                     IsActive = true
                 },
 

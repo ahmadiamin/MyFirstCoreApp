@@ -1,0 +1,89 @@
+@model MyFirstCoreApp.Areas.Invoicing.ViewModels.InvoiceNumbering.InvoiceNumberingSettingsViewModel
+
+@{
+    ViewData["Title"] = "شماره‌گذاری فاکتورها";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-warning">@TempData["Error"]</div>
+}
+
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title">شماره‌گذاری فاکتورها</h3>
+    </div>
+    <div class="card-body">
+        <form asp-area="Invoicing" asp-controller="InvoiceNumberingSettings" asp-action="Index" method="get" class="form-inline mb-3">
+            <label class="mr-2" for="fiscalYearId">سال مالی</label>
+            <select id="fiscalYearId" name="fiscalYearId" asp-items="Model.FiscalYears" class="form-control mr-2"></select>
+            <button type="submit" class="btn btn-outline-primary">نمایش</button>
+        </form>
+
+        <div class="alert alert-info">
+            این تنظیمات برای شرکت و سال مالی انتخاب‌شده اعمال می‌شود. در پیشوند می‌توانید از
+            <code>{YEAR}</code> برای سال شمسی و <code>{TYPE}</code> برای کد نوع فاکتور استفاده کنید.
+            شماره نهایی هنگام ثبت فاکتور تعیین و برای همیشه روی همان فاکتور ذخیره می‌شود.
+        </div>
+
+        <form asp-area="Invoicing" asp-controller="InvoiceNumberingSettings" asp-action="Save" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="FiscalYearId" type="hidden" />
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>نوع فاکتور</th>
+                            <th>پیشوند</th>
+                            <th>شماره شروع</th>
+                            <th>تعداد ارقام</th>
+                            <th>پسوند</th>
+                            <th>نمونه شماره بعدی</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                @Model.Rows[i].TypeTitle
+                                <input asp-for="Rows[i].InvoiceType" type="hidden" />
+                                <input asp-for="Rows[i].TypeTitle" type="hidden" />
+                            </td>
+                            <td>
+                                <input asp-for="Rows[i].Prefix" class="form-control" />
+                                <span asp-validation-for="Rows[i].Prefix" class="text-danger"></span>
+                            </td>
+                            <td>
+                                <input asp-for="Rows[i].StartNumber" type="number" min="1" class="form-control" />
+                            </td>
+                            <td>
+                                <input asp-for="Rows[i].PaddingLength" type="number" min="1" max="12" class="form-control" />
+                            </td>
+                            <td>
+                                <input asp-for="Rows[i].Suffix" class="form-control" />
+                            </td>
+                            <td class="text-nowrap">
+                                <code>@Model.Rows[i].Preview</code>
+                                <small class="d-block text-muted">بعدی: @Model.Rows[i].NextNumber</small>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa fa-save"></i>
+                ذخیره تنظیمات
+            </button>
+            <a asp-area="Invoicing" asp-controller="Invoices" asp-action="Index" class="btn btn-secondary">بازگشت</a>
+        </form>
+    </div>
+</div>

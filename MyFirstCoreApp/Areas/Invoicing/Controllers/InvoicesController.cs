@@ -1090,6 +1090,7 @@ public class InvoicesController : Controller
 
         var invoice = await _context.Invoices
             .AsNoTracking()
+            .Include(i => i.Transaction)
             .Include(i => i.Contact)
             .Include(i => i.Items)
                 .ThenInclude(i => i.Product)
@@ -1321,7 +1322,7 @@ public class InvoicesController : Controller
             _ => "فاکتور"
         };
 
-        report["InvoiceNumber"] = invoice.Number.ToString();
+        report["InvoiceNumber"] = string.IsNullOrWhiteSpace(invoice.DisplayNumber) ? invoice.Number.ToString() : invoice.DisplayNumber;
         report["InvoiceDate"] = PersianDate.Format(invoice.Date);
 
         report["ContactName"] = invoice.Contact?.Name ?? "";
