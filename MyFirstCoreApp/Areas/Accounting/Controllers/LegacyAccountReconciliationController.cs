@@ -433,6 +433,23 @@ public class LegacyAccountReconciliationController : Controller
             line.MappingStatus = recommendation.Status;
             line.MappingReason = recommendation.Reason;
 
+            if (account.Name == "دریافتنی" && line.ReferenceType == "LoanGiven"
+                && line.Debit > 0 && line.Credit == 0)
+            {
+                line.SuggestedTargetCode = "10401";
+                line.SuggestedTargetName = "وام‌های پرداختی و مطالبات غیرتجاری";
+                line.MappingStatus = "پیشنهاد مشخص؛ وام پرداختی";
+                line.MappingReason = "این سطر مربوط به پرداخت وام/قرض به شخص است و در دریافتنی‌های غیرتجاری ثبت می‌شود، نه مطالبات تجاری.";
+            }
+            else if (account.Name == "دریافتنی" && line.ReferenceType == "LoanGivenRepayment"
+                && line.Credit > 0 && line.Debit == 0)
+            {
+                line.SuggestedTargetCode = "10401";
+                line.SuggestedTargetName = "وام‌های پرداختی و مطالبات غیرتجاری";
+                line.MappingStatus = "پیشنهاد مشخص؛ بازپرداخت وام پرداختی";
+                line.MappingReason = "این سطر بازپرداخت وام/قرض پرداخت‌شده را ثبت می‌کند و در همان حساب دریافتنی غیرتجاری 10401 قرار می‌گیرد.";
+            }
+
             if (line.ReferenceId.HasValue)
             {
                 if (line.ReferenceType == "Invoice" && invoiceSourceById.TryGetValue(line.ReferenceId.Value, out var invoice))
@@ -440,7 +457,16 @@ public class LegacyAccountReconciliationController : Controller
                     line.SourceDetail = $"فاکتور {GetInvoiceTypeName(invoice.InvoiceType)} شماره {invoice.Number:N0} | فروشنده/طرف حساب: {invoice.ContactName ?? "بدون طرف حساب"} | مبلغ: {invoice.TotalAmount:N0}" +
                         (string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber) ? string.Empty : $" | شماره فاکتور فروشنده: {invoice.SupplierInvoiceNumber}");
 
-                    if (account.Name == "پرداختنی" && (invoice.InvoiceType is "Purchase" or "PurchaseReturn"))
+                    if (account.Name == "دریافتنی"
+                        && ((invoice.InvoiceType == "Sale" && line.Debit > 0 && line.Credit == 0)
+                            || (invoice.InvoiceType == "SalesReturn" && line.Credit > 0 && line.Debit == 0)))
+                    {
+                        line.SuggestedTargetCode = "10302";
+                        line.SuggestedTargetName = "حساب‌های دریافتنی تجاری";
+                        line.MappingStatus = "پیشنهاد مشخص؛ فاکتور فروش";
+                        line.MappingReason = "این سطر به فاکتور فروش یا برگشت از فروش مربوط است و جهت بدهکار/بستانکار آن با ماهیت فاکتور تطبیق دارد؛ مقصد حساب دریافتنی تجاری 10302 است.";
+                    }
+                    else if (account.Name == "پرداختنی" && (invoice.InvoiceType is "Purchase" or "PurchaseReturn"))
                     {
                         line.SuggestedTargetCode = "3010301";
                         line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
@@ -486,6 +512,28 @@ public class LegacyAccountReconciliationController : Controller
                     line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | حساب بانکی: {payment.BankAccountName ?? "مشخص‌نشده"} ({GetScopeName(payment.BankOwnershipScope)}) | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
 
                     var allocationTotal = payment.Allocations.Sum(a => a.Amount);
+                    var receivableAllocationsFullyReconcile = payment.Allocations.Count > 0
+                        && payment.Allocations.All(a => a.Amount > 0 && a.InvoiceType is "Sale" or "SalesReturn")
+                        && allocationTotal == payment.AllocatedAmount
+                        && payment.AllocatedAmount == payment.Amount;
+                    if (account.Name == "دریافتنی"
+                        && receivableAllocationsFullyReconcile
+                        && line.Credit > 0
+                        && line.Debit == 0)
+                    {
+                        line.SuggestedTargetCode = "10302";
+                        line.SuggestedTargetName = "حساب‌های دریافتنی تجاری";
+                        line.MappingStatus = "تطبیق کامل دریافت فاکتور فروش";
+                        line.MappingReason = "تمام مبلغ دریافت با تخصیص‌های ثبت‌شده به فاکتورهای فروش/برگشت از فروش برابر است و این سطر بستانکارِ حساب دریافتنی است.";
+                    }
+                    else if (account.Name == "دریافتنی" && payment.Allocations.Count > 0)
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی تخصیص دریافت";
+                        line.MappingReason = "برای انتقال به دریافتنی تجاری، کل دریافت باید دقیقاً با تخصیص‌های فاکتور فروش/برگشت از فروش و جهت بستانکار این سطر تطبیق کند.";
+                    }
+
                     var allocationsFullyReconcile = payment.Allocations.Count > 0
                         && payment.Allocations.All(a => a.Amount > 0 && a.InvoiceType is "Purchase" or "PurchaseReturn")
                         && allocationTotal == payment.AllocatedAmount
@@ -781,6 +829,9 @@ public class LegacyAccountReconciliationController : Controller
     private static (string? Code, string? Name, string Status, string Reason) GetLineMappingSuggestion(
         string accountName, string? referenceType)
     {
+        if (accountName == "دریافتنی")
+            return (null, null, "حساب ترکیبی؛ تفکیک سطرها لازم است", "فاکتورهای فروش و دریافت‌های تخصیص‌یافته به فاکتورهای فروش به 10302؛ وام‌های پرداختی و بازپرداخت آن‌ها به 10401. سایر سطرها تا تطبیق با سند مرجع بررسی شوند.");
+
         if (accountName != "پرداختنی")
             return (null, null, "نیازمند بررسی", "برای این حساب هنوز پیشنهاد سطرمحور تعریف نشده است.");
 
