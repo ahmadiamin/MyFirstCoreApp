@@ -486,34 +486,50 @@ public class LegacyAccountReconciliationController : Controller
                 }
                 else if (line.ReferenceType == "BankFinancing" && financingSourceById.TryGetValue(line.ReferenceId.Value, out var financing))
                 {
-                    var currentPrincipal = financing.Installments
-                        .Where(i => i.DueDate <= twelveMonthsAhead && i.PrincipalAmount.HasValue)
-                        .Sum(i => Math.Max(i.PrincipalAmount!.Value - i.SettledPrincipal, 0));
-                    var longTermPrincipal = financing.Installments
-                        .Where(i => i.DueDate > twelveMonthsAhead && i.PrincipalAmount.HasValue)
-                        .Sum(i => Math.Max(i.PrincipalAmount!.Value - i.SettledPrincipal, 0));
-                    var unknownPrincipalInstallments = financing.Installments.Count(i => !i.PrincipalAmount.HasValue);
-                    var hasInstallmentSchedule = financing.Installments.Count > 0;
-                    line.SourceDetail = $"تسهیلات: {financing.Title} | قرارداد: {financing.ContractNumber ?? "بدون شماره"} | اصل اولیه: {financing.OriginalPrincipalAmount:N0} | اصل باقی‌مانده سررسید ۱۲ ماه آینده: {currentPrincipal:N0} | اصل بلندمدت: {longTermPrincipal:N0} | تعداد اقساط: {financing.Installments.Count:N0} | اقساط با تفکیک اصل نامشخص: {unknownPrincipalInstallments:N0} | وضعیت: {(financing.IsClosed ? "مختومه" : "فعال")}";
-                    line.SuggestedTargetCode = null;
-                    line.SuggestedTargetName = null;
-                    line.MappingStatus = "تسهیلات شخصی؛ تفکیک لازم";
-                    line.MappingReason = !hasInstallmentSchedule
-                        ? "برای این قرارداد برنامه اقساط ثبت نشده است؛ بدون جدول سررسید و تفکیک اصل، تعیین سهم کوتاه‌مدت و بلندمدت ممکن نیست."
-                        : unknownPrincipalInstallments > 0
-                            ? "بخشی از اقساط تفکیک اصل ندارند؛ تا تکمیل اطلاعات اقساط، مبلغ کوتاه‌مدت و بلندمدت قطعی نیست. برای انتقال باید سطر بدهی به دو بخش 30701 و 40301 تفکیک شود."
-                            : "اصل باقی‌مانده اقساط بر اساس سررسید و پرداخت‌های تسویه‌شده محاسبه شده است. این یک سطر واحد است و برای انتقال صحیح باید به سهم کوتاه‌مدت 30701 و بلندمدت 40301 شکسته شود؛ سود و کارمزد جزو اصل بدهی نیستند.";
+                    var settledPrincipal = financing.Installments.Sum(i => i.SettledPrincipal);
+                    var remainingPrincipal = Math.Max(financing.OriginalPrincipalAmount - settledPrincipal, 0);
+                    line.SourceDetail = $"تسهیلات: {financing.Title} | قرارداد: {financing.ContractNumber ?? "بدون شماره"} | اصل اولیه: {financing.OriginalPrincipalAmount:N0} | اصل تسویه‌شده: {settledPrincipal:N0} | مانده بدهی کوتاه‌مدت: {remainingPrincipal:N0} | تعداد اقساط: {financing.Installments.Count:N0} | وضعیت: {(financing.IsClosed ? "مختومه" : "فعال")}";
+                    if (line.Credit > 0 && line.Debit == 0)
+                    {
+                        line.SuggestedTargetCode = "30701";
+                        line.SuggestedTargetName = "تسهیلات و وام‌های دریافتی کوتاه‌مدت";
+                        line.MappingStatus = "تسهیلات شخصی؛ کوتاه‌مدت طبق تصمیم کاربر";
+                        line.MappingReason = "طبق تصمیم کاربر، تمام تسهیلات شخصی کوتاه‌مدت طبقه‌بندی می‌شوند؛ کل مانده اصل بدهی به 30701 منتقل می‌شود و نیازی به تفکیک اقساط یا استفاده از 40301 نیست.";
+                    }
+                    else
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی جهت سطر تسهیلات";
+                        line.MappingReason = "برای دریافت تسهیلات انتظار می‌رود سطر بدهی بستانکار باشد؛ جهت متفاوت باید بررسی شود.";
+                    }
                 }
                 else if (line.ReferenceType == "BankFinancingPayment" && financingPaymentById.TryGetValue(line.ReferenceId.Value, out var financingPayment)
                     && financingSourceById.TryGetValue(financingPayment.FinancingId, out var paymentFinancing))
                 {
                     line.SourceDetail = $"پرداخت قسط تسهیلات: {paymentFinancing.Title} | تاریخ: {financingPayment.Date:yyyy/MM/dd} | مبلغ پرداخت: {financingPayment.Amount:N0} | اصل تخصیص‌یافته: {financingPayment.PrincipalPaid:N0} | سود: {financingPayment.InterestPaid:N0} | جریمه: {financingPayment.LateFeePaid:N0} | کارمزد بانکی: {financingPayment.BankFee:N0} | حساب پرداخت‌کننده: {financingPayment.BankAccountName ?? "مشخص‌نشده"} | وضعیت: {financingPayment.Status}";
-                    line.SuggestedTargetCode = null;
-                    line.SuggestedTargetName = null;
-                    line.MappingStatus = "پرداخت تسهیلات شخصی؛ تفکیک اصل و هزینه";
-                    line.MappingReason = financingPayment.Status == "Settled"
-                        ? "فقط اصل تخصیص‌یافته از بدهی تسهیلات کسر می‌شود؛ سود، جریمه و کارمزد باید جداگانه در حساب‌های هزینه مالی ثبت شوند. پرداخت‌های در انتظار پاس‌شدن چک، تسویه قطعی محسوب نمی‌شوند."
-                        : "این پرداخت هنوز تسویه قطعی نشده است؛ تا پاس‌شدن چک نباید از مانده اصل بدهی کسر شود.";
+                    if (financingPayment.Status == "Settled"
+                        && line.Debit > 0
+                        && line.Credit == 0
+                        && financingPayment.PrincipalPaid > 0
+                        && line.Debit == financingPayment.PrincipalPaid)
+                    {
+                        line.SuggestedTargetCode = "30701";
+                        line.SuggestedTargetName = "تسهیلات و وام‌های دریافتی کوتاه‌مدت";
+                        line.MappingStatus = "تسویه اصل تسهیلات کوتاه‌مدت";
+                        line.MappingReason = "پرداخت تسویه‌شده است و مبلغ این سطر دقیقاً با اصل تخصیص‌یافته برابر است؛ بنابراین از بدهی کوتاه‌مدت 30701 کسر می‌شود. سود، جریمه و کارمزد به این حساب منتقل نمی‌شوند.";
+                    }
+                    else
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = financingPayment.Status == "Settled"
+                            ? "نیازمند تفکیک اصل از هزینه"
+                            : "پرداخت تسهیلات در انتظار تسویه";
+                        line.MappingReason = financingPayment.Status == "Settled"
+                            ? $"فقط اصل تخصیص‌یافته باید از بدهی کوتاه‌مدت کسر شود؛ مبلغ سطر ({line.Debit - line.Credit:N0}) با اصل تخصیص‌یافته ({financingPayment.PrincipalPaid:N0}) برابر نیست یا اصل تخصیص‌یافته صفر است. سود، جریمه و کارمزد جدا هستند."
+                            : "این پرداخت هنوز تسویه قطعی نشده است؛ تا تسویه‌شدن، نباید از مانده اصل بدهی کسر شود.";
+                    }
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
