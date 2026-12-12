@@ -229,7 +229,7 @@
                             status.textContent = 'مانده کل بدهکار و بستانکار برابر است';
                         } else {
                             status.className = 'small font-weight-bold text-danger';
-                            status.textContent = 'اختلاف مانده: ' + money(data.closingDifference);
+                            status.textContent = 'اختلاف اول دوره: ' + money(data.openingDifference) + ' | گردش: ' + money(data.movementDifference) + ' | پایان دوره: ' + money(data.closingDifference);
                         }
 
                         if (isMobile()) renderMobile();
