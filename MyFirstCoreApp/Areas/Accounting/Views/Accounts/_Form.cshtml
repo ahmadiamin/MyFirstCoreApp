@@ -13,8 +13,13 @@
 
     <div class="col-md-6">
         <div class="form-group">
-            <label asp-for="Code"></label>
-            <input asp-for="Code" class="form-control" placeholder="1001" />
+            <label asp-for="Code">کد حساب (تولید خودکار)</label>
+            <input asp-for="Code" class="form-control ltr text-left" readonly
+                   placeholder="پس از انتخاب سطح و حساب والد، خودکار ساخته می‌شود"
+                   autocomplete="off" />
+            <small id="accountCodeHint" class="form-text text-muted">
+                کد به‌صورت خودکار بر اساس ساختار حساب‌ها تولید می‌شود و نیازی به ورود دستی نیست.
+            </small>
             <span asp-validation-for="Code" class="text-danger"></span>
         </div>
     </div>
@@ -198,6 +203,41 @@
             const postingCheckbox = document.getElementById('IsPostingAllowed');
             const accountTypeSelect = document.querySelector('[name="AccountType"]');
             const bankOwnershipContainer = document.getElementById('bankOwnershipScopeContainer');
+            const codeInput = document.getElementById('Code');
+            const codeHint = document.getElementById('accountCodeHint');
+            const codePreviewUrl = '@Url.Action("GetNextCode", "Accounts", new { area = "Accounting" })';
+            let codeRequestVersion = 0;
+
+            async function refreshCodePreview() {
+                if (!codeInput || !levelSelect) return;
+                const version = ++codeRequestVersion;
+                const level = Number(levelSelect.value || 0);
+                const parentId = parentSelect ? parentSelect.value : '';
+                if (!level || level > 5 || (level > 1 && !parentId)) {
+                    if (codeInput.dataset.persisted !== 'true') codeInput.value = '';
+                    if (codeHint) codeHint.textContent = 'برای پیش‌نمایش کد، سطح حساب و حساب والد را انتخاب کنید.';
+                    return;
+                }
+                if (codeHint) codeHint.textContent = 'در حال محاسبه کد بعدی...';
+                try {
+                    const url = new URL(codePreviewUrl, window.location.origin);
+                    url.searchParams.set('levelNumber', String(level));
+                    if (parentId) url.searchParams.set('parentId', parentId);
+                    const response = await fetch(url.toString(), { credentials: 'same-origin' });
+                    const data = await response.json();
+                    if (version !== codeRequestVersion) return;
+                    if (!response.ok || !data.success) {
+                        codeInput.value = '';
+                        if (codeHint) codeHint.textContent = data.message || 'برای این انتخاب امکان تولید کد وجود ندارد.';
+                        return;
+                    }
+                    codeInput.value = data.code;
+                    if (codeHint) codeHint.textContent = 'پیش‌نمایش کد است؛ کد نهایی هنگام ذخیره در سرور دوباره کنترل می‌شود.';
+                } catch {
+                    if (version !== codeRequestVersion) return;
+                    if (codeHint) codeHint.textContent = 'پیش‌نمایش در دسترس نیست؛ کد هنگام ذخیره در سرور تولید می‌شود.';
+                }
+            }
 
             function toggleBankOwnership() {
                 if (!accountTypeSelect || !bankOwnershipContainer) return;
@@ -270,6 +310,7 @@
                 }
 
                 $(parentSelect).trigger('change.select2');
+                refreshCodePreview();
             }
 
             // این کد پس از بارگذاری jQuery اجرا می‌شود؛ تغییر سطح در Select2
@@ -278,9 +319,13 @@
                 .off('change.accountParentOptions')
                 .on('change.accountParentOptions', function () {
                     refreshLevelOptions(true);
+                    refreshCodePreview();
                 });
 
+            $(parentSelect).off('change.accountCodePreview').on('change.accountCodePreview', refreshCodePreview);
+            if (codeInput && codeInput.value) codeInput.dataset.persisted = 'true';
             refreshLevelOptions(false);
+            if (!codeInput || codeInput.dataset.persisted !== 'true') refreshCodePreview();
         }
 
         // اسکریپت partial پیش از اسکریپت‌های انتهای Layout درج می‌شود؛
