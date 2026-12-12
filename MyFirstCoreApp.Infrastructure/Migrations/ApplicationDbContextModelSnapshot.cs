@@ -3452,6 +3452,8 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
                     b.HasIndex("TransactionId");
 
+                    b.HasIndex("FiscalYearId");
+
                     b.HasIndex("TenantId", "Date");
 
                     b.HasIndex("TenantId", "ProjectId");
