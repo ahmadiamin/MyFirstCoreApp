@@ -215,7 +215,7 @@
                 }
 
                 const parentLevel = parentLevels[option.value];
-                const allowed = level > 1 && Number(parentLevel) === requiredParentLevel;
+                const allowed = level <= 0 || (level > 1 && Number(parentLevel) === requiredParentLevel);
                 option.hidden = !allowed;
                 option.disabled = !allowed;
             });
