@@ -1163,6 +1163,75 @@ public class LegacyAccountReconciliationController : Controller
             }
         }
 
+        // تطبیق محافظه‌کارانه دریافت‌های دستی با فاکتور فروش قدیمیِ بدون شناسه مرجع.
+        // فقط وقتی یک فاکتورِ بدون شناسه و همه دریافت‌ها/تخفیف همان مشتری دقیقاً با هم برابر باشند.
+        if (account.Name == "دریافتنی")
+        {
+            var unreferencedSalesInvoices = lines
+                .Where(x => x.ReferenceType == "Invoice"
+                    && !x.ReferenceId.HasValue
+                    && x.Debit > 0
+                    && x.Credit == 0
+                    && !string.IsNullOrWhiteSpace(x.ContactName))
+                .ToList();
+
+            foreach (var invoiceLine in unreferencedSalesInvoices)
+            {
+                var invoiceText = invoiceLine.TransactionDescription ?? invoiceLine.Description ?? string.Empty;
+                const string invoiceMarker = "فاکتور فروش شماره ";
+                var markerIndex = invoiceText.IndexOf(invoiceMarker, StringComparison.Ordinal);
+                if (markerIndex < 0) continue;
+
+                var numberText = new string(invoiceText
+                    .Skip(markerIndex + invoiceMarker.Length)
+                    .TakeWhile(char.IsDigit)
+                    .ToArray());
+                if (!int.TryParse(numberText, out var invoiceNumber)) continue;
+
+                var customerManualLines = lines
+                    .Where(x => !x.ReferenceId.HasValue
+                        && (string.IsNullOrWhiteSpace(x.ReferenceType) || x.ReferenceType == "Manual")
+                        && x.Credit > 0
+                        && x.Debit == 0
+                        && string.Equals(x.ContactName, invoiceLine.ContactName, StringComparison.Ordinal))
+                    .ToList();
+
+                var discountMarker = $"تسویه با تخفیف فاکتور فروش شماره {invoiceNumber}";
+                var discountLines = customerManualLines
+                    .Where(x => (x.TransactionDescription ?? string.Empty).Contains(discountMarker, StringComparison.Ordinal)
+                        || (x.Description ?? string.Empty).Contains(discountMarker, StringComparison.Ordinal))
+                    .Where(x => x.Counterparts != null
+                        && x.Counterparts.Any(c => c.AccountName == "تخفیف فروش" && c.Debit == x.Credit))
+                    .ToList();
+
+                var receiptLines = customerManualLines
+                    .Where(x => (x.TransactionDescription ?? string.Empty).Contains("دریافت شماره", StringComparison.Ordinal)
+                        || (x.Description ?? string.Empty).Contains("دریافت شماره", StringComparison.Ordinal))
+                    .Where(x => x.Counterparts != null
+                        && x.Counterparts.Any(c => c.AccountName.Contains("بانک", StringComparison.Ordinal)
+                            && c.Debit == x.Credit))
+                    .ToList();
+
+                var settlementLines = receiptLines.Concat(discountLines).DistinctBy(x => x.TransactionLineId).ToList();
+                if (receiptLines.Count == 0
+                    || discountLines.Count != 1
+                    || settlementLines.Sum(x => x.Credit) != invoiceLine.Debit)
+                {
+                    continue;
+                }
+
+                var reason = $"فاکتور فروش شماره {invoiceNumber} و دریافت‌های دستی مشتری «{invoiceLine.ContactName}» دقیقاً تطبیق دارند؛ جمع دریافت‌ها و تخفیف ({settlementLines.Sum(x => x.Credit):N0}) برابر مبلغ فاکتور ({invoiceLine.Debit:N0}) است.";
+
+                foreach (var matchedLine in settlementLines.Append(invoiceLine))
+                {
+                    matchedLine.SuggestedTargetCode = "10302";
+                    matchedLine.SuggestedTargetName = "حساب‌های دریافتنی تجاری";
+                    matchedLine.MappingStatus = "تطبیق کامل فاکتور و دریافت‌های دستی";
+                    matchedLine.MappingReason = reason;
+                }
+            }
+        }
+
         // پیشنهاد کد حساب از ماهیت شخصی/شرکتی مستقل است.
         // در این مرحله فقط مقصد حساب مشخص می‌شود؛ AccountingScope تاریخی عمداً تغییر نمی‌کند.
         foreach (var line in lines.Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
