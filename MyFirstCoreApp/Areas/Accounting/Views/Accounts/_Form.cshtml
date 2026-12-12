@@ -252,9 +252,18 @@
             }
         }
 
-        levelSelect.addEventListener('change', function () {
-            refreshLevelOptions(true);
-        });
+        // سطح حساب با Select2 کنترل می‌شود؛ رویداد تغییر آن را از jQuery دریافت می‌کنیم.
+        // این اتصال هم تغییر کاربر در Select2 و هم تغییر برنامه‌ای مقدار را پوشش می‌دهد.
+        if (window.jQuery) {
+            $(levelSelect).off('change.accountParentOptions')
+                .on('change.accountParentOptions', function () {
+                    refreshLevelOptions(true);
+                });
+        } else {
+            levelSelect.addEventListener('change', function () {
+                refreshLevelOptions(true);
+            });
+        }
 
         refreshLevelOptions(false);
     })();
