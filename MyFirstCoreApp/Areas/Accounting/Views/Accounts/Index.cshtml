@@ -98,6 +98,9 @@
                class="btn btn-outline-warning btn-sm ml-1">
                 <i class="fa fa-clipboard-list"></i> بررسی حساب‌های قدیمی
             </a>
+            <button type="button" id="cleanupEmptyLegacyAccounts" class="btn btn-outline-danger btn-sm ml-1">
+                <i class="fa fa-broom"></i> پاک‌سازی حساب‌های قدیمی خالی
+            </button>
             <a asp-area="Accounting" asp-controller="Accounts" asp-action="Create"
                class="btn btn-primary btn-sm">
                 <i class="fa fa-plus"></i> حساب جدید
@@ -469,6 +472,39 @@
                     items: items,
                     onSuccess: function () {
                         loadData();
+                    }
+                });
+            });
+
+            // پاک‌سازی حساب‌های قدیمیِ بدون گردش و بدون ارجاع
+            $('#cleanupEmptyLegacyAccounts').on('click', function () {
+                if (!confirm('فقط حساب‌های قدیمیِ خالی و بدون ارجاع حذف نرم می‌شوند. حساب‌های بانکی، صندوق، پیش‌فرض و حساب‌های مورد استفاده حفظ خواهند شد. ادامه می‌دهید؟'))
+                    return;
+
+                var $button = $(this);
+                $button.prop('disabled', true);
+                $.ajax({
+                    url: '/Accounting/Accounts/CleanupEmptyLegacyAccounts',
+                    type: 'POST',
+                    data: { __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() },
+                    success: function (response) {
+                        if (!response || !response.success) {
+                            alert((response && response.message) || 'پاک‌سازی انجام نشد.');
+                            return;
+                        }
+
+                        var message = response.message || 'پاک‌سازی انجام شد.';
+                        if (response.retained && response.retained.length) {
+                            message += '\n\nحساب‌های حفظ‌شده:\n- ' + response.retained.join('\n- ');
+                        }
+                        alert(message);
+                        loadData();
+                    },
+                    error: function () {
+                        alert('در پاک‌سازی حساب‌های قدیمی خطایی رخ داد.');
+                    },
+                    complete: function () {
+                        $button.prop('disabled', false);
                     }
                 });
             });
