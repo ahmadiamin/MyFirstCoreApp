@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Areas.Accounting.ViewModels.LegacyAccountReconciliation;
 using MyFirstCoreApp.Infrastructure.Persistence;
@@ -13,13 +14,16 @@ public class LegacyAccountReconciliationController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly ICurrentTenant _currentTenant;
+    private readonly ILogger<LegacyAccountReconciliationController> _logger;
 
     public LegacyAccountReconciliationController(
         ApplicationDbContext context,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        ILogger<LegacyAccountReconciliationController> logger)
     {
         _context = context;
         _currentTenant = currentTenant;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -247,6 +251,148 @@ public class LegacyAccountReconciliationController : Controller
             .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
             .ToArray();
         return File(bytes, "text/plain; charset=utf-8", $"LegacyAccountReconciliation_{DateTime.Now:yyyyMMdd_HHmm}.txt");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Account.Create")]
+    public async Task<IActionResult> ApplySuggestedMappings(int id)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        // فقط حساب ترکیبی «پرداختنی» که پیش‌نمایش کامل و بدون ابهام دارد، در این مرحله قابل اعمال است.
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        try
+        {
+            var detailsResult = await Details(id);
+            if (detailsResult is not ViewResult detailsView
+                || detailsView.Model is not LegacyAccountReconciliationDetailsViewModel model)
+            {
+                await transaction.RollbackAsync();
+                return detailsResult;
+            }
+
+            if (model.AccountName != "پرداختنی")
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "این عملیات در حال حاضر فقط برای حساب پرداختنی فعال است.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var mappings = model.Lines
+                .Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode))
+                .ToList();
+
+            if (model.Lines.Count == 0
+                || model.UnmappedLineCount != 0
+                || model.NoChangeLineCount != 0
+                || mappings.Count != model.Lines.Count
+                || mappings.Any(x => !x.IsPosted)
+                || mappings.Select(x => x.TransactionLineId).Distinct().Count() != mappings.Count)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "اعمال متوقف شد؛ پیش‌نمایش دیگر کامل نیست یا سطر مبهم/غیرقطعی دارد. هیچ تغییری ثبت نشد.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var sourceAccount = await _context.Accounts
+                .SingleOrDefaultAsync(x => x.TenantId == tenantId.Value
+                    && x.Id == id
+                    && x.LevelNumber == 0
+                    && x.Name == "پرداختنی");
+            if (sourceAccount == null)
+            {
+                await transaction.RollbackAsync();
+                return NotFound();
+            }
+
+            var targetCodes = mappings
+                .Select(x => x.SuggestedTargetCode!)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            var targetCandidates = await _context.Accounts
+                .Where(x => x.TenantId == tenantId.Value && targetCodes.Contains(x.Code!))
+                .ToListAsync();
+
+            var targetByCode = new Dictionary<string, MyFirstCoreApp.Domain.Entities.Accounting.Account>(StringComparer.Ordinal);
+            foreach (var code in targetCodes)
+            {
+                var matches = targetCandidates.Where(x => x.Code == code).ToList();
+                if (matches.Count != 1
+                    || !matches[0].IsActive
+                    || matches[0].LevelNumber <= 0
+                    || !matches[0].IsPostingAllowed)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = $"اعمال متوقف شد؛ حساب مقصد {code} وجود ندارد، تکراری است یا مجوز ثبت ندارد. هیچ تغییری ثبت نشد.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+
+                targetByCode.Add(code, matches[0]);
+            }
+
+            var lineIds = mappings.Select(x => x.TransactionLineId).ToArray();
+            var ledgerLines = await _context.TransactionLines
+                .Where(x => x.TenantId == tenantId.Value
+                    && x.AccountId == id
+                    && lineIds.Contains(x.Id)
+                    && x.Transaction.TenantId == tenantId.Value
+                    && x.Transaction.IsPosted)
+                .ToListAsync();
+
+            if (ledgerLines.Count != mappings.Count)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "اعمال متوقف شد؛ گردش حساب از زمان پیش‌نمایش تغییر کرده است. صفحه را دوباره باز کنید. هیچ تغییری ثبت نشد.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var mappingByLineId = mappings.ToDictionary(x => x.TransactionLineId);
+            var auditRows = new List<object>(ledgerLines.Count);
+
+            foreach (var ledgerLine in ledgerLines)
+            {
+                var mapping = mappingByLineId[ledgerLine.Id];
+                var target = targetByCode[mapping.SuggestedTargetCode!];
+
+                auditRows.Add(new
+                {
+                    TransactionLineId = ledgerLine.Id,
+                    TransactionId = ledgerLine.TransactionId,
+                    TransactionNumber = mapping.TransactionNumber,
+                    LineNumber = mapping.LineNumber,
+                    OldAccountId = ledgerLine.AccountId,
+                    NewAccountId = target.Id,
+                    TargetCode = target.Code
+                });
+
+                // فقط حساب سطر تغییر می‌کند؛ مبلغ، تاریخ، شرح، مرجع، طرف حساب و ماهیت دست‌نخورده می‌مانند.
+                ledgerLine.AccountId = target.Id;
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            _logger.LogInformation(
+                "Legacy payable account mapping completed for tenant {TenantId}, source account {SourceAccountId}. Line mappings: {@LineMappings}",
+                tenantId.Value,
+                id,
+                auditRows);
+
+            TempData["Success"] = $"نگاشت {ledgerLines.Count:N0} سطر حساب پرداختنی با موفقیت انجام شد. ماهیت شخصی/شرکتی و سایر اطلاعات اسناد بدون تغییر باقی ماند.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Legacy payable account mapping failed for tenant {TenantId}, source account {SourceAccountId}.", tenantId.Value, id);
+            TempData["Error"] = "اعمال نگاشت انجام نشد؛ تمام تغییرات این عملیات برگشت داده شد و هیچ انتقال ناقصی باقی نماند.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
     }
 
     [HttpGet]
