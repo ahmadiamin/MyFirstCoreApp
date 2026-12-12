@@ -16,6 +16,14 @@ public class LegacyAccountReconciliationRowViewModel
     public string? Code { get; set; }
     public string Name { get; set; } = string.Empty;
     public string AccountTypeName { get; set; } = string.Empty;
+    public int LevelNumber { get; set; }
+    public bool IsDeleted { get; set; }
+    public bool IsActive { get; set; }
+    public string AccountStatusName { get; set; } = string.Empty;
+    public int DeletedLineCount { get; set; }
+    public int DeletedTransactionLineCount { get; set; }
+    public int OperationalReferenceCount { get; set; }
+    public string OperationalReferenceSummary { get; set; } = string.Empty;
     public string? SuggestedCode { get; set; }
     public string? SuggestedName { get; set; }
     public string SuggestionStatus { get; set; } = "نیازمند بررسی";
@@ -35,6 +43,8 @@ public class LegacyAccountMovementViewModel
     public string? ReferenceType { get; set; }
     public string ReferenceTypeName { get; set; } = string.Empty;
     public bool IsPosted { get; set; }
+    public bool IsLineDeleted { get; set; }
+    public bool IsTransactionDeleted { get; set; }
     public int LineCount { get; set; }
     public decimal Debit { get; set; }
     public decimal Credit { get; set; }
