@@ -337,6 +337,66 @@ public class LegacyAccountReconciliationController : Controller
                 .ToListAsync();
         var expensePaymentSourceById = expensePaymentSources.ToDictionary(x => x.Id);
 
+        // اطلاعات تسهیلات و پرداخت‌های واقعاً تسویه‌شده برای تفکیک اصل بدهی کوتاه‌مدت/بلندمدت.
+        var financingPaymentIds = lines
+            .Where(x => x.ReferenceType == "BankFinancingPayment" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var financingPayments = financingPaymentIds.Length == 0
+            ? new List<FinancingPaymentSourceInfo>()
+            : await _context.BankFinancingPayments
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && financingPaymentIds.Contains(x.Id))
+                .Select(x => new FinancingPaymentSourceInfo
+                {
+                    Id = x.Id,
+                    FinancingId = x.BankFinancingId,
+                    Date = x.Date,
+                    Amount = x.Amount,
+                    BankFee = x.BankFee,
+                    Status = x.Status.ToString(),
+                    PrincipalPaid = x.Allocations.Where(a => x.Status == MyFirstCoreApp.Domain.Enums.BankFinancingPaymentStatus.Settled).Sum(a => (decimal?)a.PrincipalAmount) ?? 0,
+                    InterestPaid = x.Allocations.Where(a => x.Status == MyFirstCoreApp.Domain.Enums.BankFinancingPaymentStatus.Settled).Sum(a => (decimal?)a.InterestAmount) ?? 0,
+                    LateFeePaid = x.Allocations.Where(a => x.Status == MyFirstCoreApp.Domain.Enums.BankFinancingPaymentStatus.Settled).Sum(a => (decimal?)a.LateFeeAmount) ?? 0,
+                    BankAccountName = x.BankAccount != null ? x.BankAccount.Name : null
+                })
+                .ToListAsync();
+        var financingPaymentById = financingPayments.ToDictionary(x => x.Id);
+
+        var financingIds = lines
+            .Where(x => x.ReferenceType == "BankFinancing" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Concat(financingPayments.Select(x => x.FinancingId))
+            .Distinct()
+            .ToArray();
+        var twelveMonthsAhead = DateOnly.FromDateTime(DateTime.Today).AddMonths(12);
+
+        var financingSources = financingIds.Length == 0
+            ? new List<FinancingSourceInfo>()
+            : await _context.BankFinancings
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && financingIds.Contains(x.Id))
+                .Select(x => new FinancingSourceInfo
+                {
+                    Id = x.Id,
+                    Title = x.Title,
+                    ContractNumber = x.ContractNumber,
+                    OriginalPrincipalAmount = x.OriginalPrincipalAmount,
+                    IsClosed = x.IsClosed,
+                    Installments = x.Installments.Select(i => new FinancingInstallmentSourceInfo
+                    {
+                        DueDate = i.DueDate,
+                        PrincipalAmount = i.PrincipalAmount,
+                        SettledPrincipal = i.PaymentAllocations
+                            .Where(a => a.BankFinancingPayment.Status == MyFirstCoreApp.Domain.Enums.BankFinancingPaymentStatus.Settled)
+                            .Sum(a => (decimal?)a.PrincipalAmount) ?? 0
+                    }).ToList()
+                })
+                .ToListAsync();
+        var financingSourceById = financingSources.ToDictionary(x => x.Id);
+
         foreach (var line in lines)
         {
             if (counterpartGroups.TryGetValue(line.TransactionId, out var related))
@@ -423,6 +483,34 @@ public class LegacyAccountReconciliationController : Controller
                         line.MappingStatus = "نیازمند بررسی جهت یا مبلغ تخصیص";
                         line.MappingReason = $"فقط سطر بدهکارِ حساب پرداختنی با تخصیص کامل به فاکتورهای خرید/برگشت خرید قابل نگاشت است. جهت سطر: بدهکار {line.Debit:N0}، بستانکار {line.Credit:N0}؛ مبلغ پرداخت: {payment.Amount:N0}، مبلغ تخصیص‌یافته: {payment.AllocatedAmount:N0}، جمع ریز تخصیص‌ها: {allocationTotal:N0}. تا رفع اختلاف/تأیید جهت منتقل نشود.";
                     }
+                }
+                else if (line.ReferenceType == "BankFinancing" && financingSourceById.TryGetValue(line.ReferenceId.Value, out var financing))
+                {
+                    var currentPrincipal = financing.Installments
+                        .Where(i => i.DueDate <= twelveMonthsAhead && i.PrincipalAmount.HasValue)
+                        .Sum(i => Math.Max(i.PrincipalAmount!.Value - i.SettledPrincipal, 0));
+                    var longTermPrincipal = financing.Installments
+                        .Where(i => i.DueDate > twelveMonthsAhead && i.PrincipalAmount.HasValue)
+                        .Sum(i => Math.Max(i.PrincipalAmount!.Value - i.SettledPrincipal, 0));
+                    var unknownPrincipalInstallments = financing.Installments.Count(i => !i.PrincipalAmount.HasValue);
+                    line.SourceDetail = $"تسهیلات: {financing.Title} | قرارداد: {financing.ContractNumber ?? "بدون شماره"} | اصل اولیه: {financing.OriginalPrincipalAmount:N0} | اصل باقی‌مانده سررسید ۱۲ ماه آینده: {currentPrincipal:N0} | اصل بلندمدت: {longTermPrincipal:N0} | اقساط با تفکیک اصل نامشخص: {unknownPrincipalInstallments:N0} | وضعیت: {(financing.IsClosed ? "مختومه" : "فعال")}";
+                    line.SuggestedTargetCode = null;
+                    line.SuggestedTargetName = null;
+                    line.MappingStatus = "تسهیلات شخصی؛ تفکیک لازم";
+                    line.MappingReason = unknownPrincipalInstallments > 0
+                        ? "بخشی از اقساط تفکیک اصل ندارند؛ تا تکمیل اطلاعات اقساط، مبلغ کوتاه‌مدت و بلندمدت قطعی نیست. برای انتقال باید سطر بدهی به دو بخش 30701 و 40301 تفکیک شود."
+                        : "اصل باقی‌مانده اقساط بر اساس سررسید و پرداخت‌های تسویه‌شده محاسبه شده است. این یک سطر واحد است و برای انتقال صحیح باید به سهم کوتاه‌مدت 30701 و بلندمدت 40301 شکسته شود؛ سود و کارمزد جزو اصل بدهی نیستند.";
+                }
+                else if (line.ReferenceType == "BankFinancingPayment" && financingPaymentById.TryGetValue(line.ReferenceId.Value, out var financingPayment)
+                    && financingSourceById.TryGetValue(financingPayment.FinancingId, out var paymentFinancing))
+                {
+                    line.SourceDetail = $"پرداخت قسط تسهیلات: {paymentFinancing.Title} | تاریخ: {financingPayment.Date:yyyy/MM/dd} | مبلغ پرداخت: {financingPayment.Amount:N0} | اصل تخصیص‌یافته: {financingPayment.PrincipalPaid:N0} | سود: {financingPayment.InterestPaid:N0} | جریمه: {financingPayment.LateFeePaid:N0} | کارمزد بانکی: {financingPayment.BankFee:N0} | حساب پرداخت‌کننده: {financingPayment.BankAccountName ?? "مشخص‌نشده"} | وضعیت: {financingPayment.Status}";
+                    line.SuggestedTargetCode = null;
+                    line.SuggestedTargetName = null;
+                    line.MappingStatus = "پرداخت تسهیلات شخصی؛ تفکیک اصل و هزینه";
+                    line.MappingReason = financingPayment.Status == "Settled"
+                        ? "فقط اصل تخصیص‌یافته از بدهی تسهیلات کسر می‌شود؛ سود، جریمه و کارمزد باید جداگانه در حساب‌های هزینه مالی ثبت شوند. پرداخت‌های در انتظار پاس‌شدن چک، تسویه قطعی محسوب نمی‌شوند."
+                        : "این پرداخت هنوز تسویه قطعی نشده است؛ تا پاس‌شدن چک نباید از مانده اصل بدهی کسر شود.";
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
@@ -662,6 +750,37 @@ public class LegacyAccountReconciliationController : Controller
         public int InvoiceNumber { get; set; }
         public string InvoiceType { get; set; } = string.Empty;
         public decimal Amount { get; set; }
+    }
+
+    private sealed class FinancingSourceInfo
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? ContractNumber { get; set; }
+        public decimal OriginalPrincipalAmount { get; set; }
+        public bool IsClosed { get; set; }
+        public List<FinancingInstallmentSourceInfo> Installments { get; set; } = new();
+    }
+
+    private sealed class FinancingInstallmentSourceInfo
+    {
+        public DateOnly DueDate { get; set; }
+        public decimal? PrincipalAmount { get; set; }
+        public decimal SettledPrincipal { get; set; }
+    }
+
+    private sealed class FinancingPaymentSourceInfo
+    {
+        public int Id { get; set; }
+        public int FinancingId { get; set; }
+        public DateOnly Date { get; set; }
+        public decimal Amount { get; set; }
+        public decimal BankFee { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public decimal PrincipalPaid { get; set; }
+        public decimal InterestPaid { get; set; }
+        public decimal LateFeePaid { get; set; }
+        public string? BankAccountName { get; set; }
     }
 
     private sealed class ProjectExpenseSourceInfo
