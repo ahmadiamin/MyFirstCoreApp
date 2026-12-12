@@ -88,4 +88,3 @@ public class ParentLevelInfo
     public int LevelNumber { get; set; }
     public bool IsPostingAllowed { get; set; }
 }
-}
