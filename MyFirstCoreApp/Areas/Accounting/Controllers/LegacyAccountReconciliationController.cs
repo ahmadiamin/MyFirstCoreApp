@@ -384,7 +384,7 @@ public class LegacyAccountReconciliationController : Controller
                 auditRows);
 
             TempData["Success"] = $"نگاشت {ledgerLines.Count:N0} سطر حساب پرداختنی با موفقیت انجام شد. ماهیت شخصی/شرکتی و سایر اطلاعات اسناد بدون تغییر باقی ماند.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id });
         }
         catch (Exception ex)
         {
