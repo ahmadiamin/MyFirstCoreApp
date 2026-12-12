@@ -109,7 +109,12 @@ public class AccountChartTemplateController : Controller
             foreach (var existing in accountByCode.Values)
             {
                 if (expectedPostingByCode.TryGetValue(existing.Code!, out var expectedPosting))
-                    existing.IsPostingAllowed = expectedPosting;
+                {
+                    // حساب‌های تفصیلی عملیاتی (مانند حساب‌های بانکی شخصی) ممکن است
+                    // زیر یک برگ الگو ایجاد شده باشند؛ والد دارای فرزند نباید محل ثبت باشد.
+                    var hasExistingChildren = existingAccounts.Any(x => x.ParentId == existing.Id);
+                    existing.IsPostingAllowed = expectedPosting && !hasExistingChildren;
+                }
             }
 
             foreach (var node in nodes.OrderBy(x => x.LevelNumber).ThenBy(x => x.Code, StringComparer.Ordinal))
@@ -354,8 +359,8 @@ public class AccountChartTemplateController : Controller
                             && parents.Count == 1
                             && existing.ParentId == parents[0].Id;
 
-                    var expectedPostingAllowed = !nodes.Any(x => x.ParentCode == node.Code);
                     var hasChildren = accounts.Any(x => x.ParentId == existing.Id);
+                    var expectedPostingAllowed = !nodes.Any(x => x.ParentCode == node.Code) && !hasChildren;
                     var hasLines = accountsWithLinesSet.Contains(existing.Id);
                     var postingMismatch = existing.IsPostingAllowed != expectedPostingAllowed;
                     var hasOperationalReferences = operationalReferences.TryGetValue(existing.Id, out var referenceSources);
