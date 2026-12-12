@@ -185,8 +185,8 @@ public class AccountsController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
-        if (model.LevelNumber <= 0)
-            ModelState.AddModelError(nameof(model.LevelNumber), "برای حساب جدید باید یکی از سطوح کدینگ انتخاب شود.");
+        if (model.LevelNumber is < 1 or > 5)
+            ModelState.AddModelError(nameof(model.LevelNumber), "برای حساب جدید باید یکی از پنج سطح اصلی کدینگ انتخاب شود.");
 
         if (!ModelState.IsValid)
         {
@@ -589,6 +589,13 @@ public class AccountsController : Controller
         int? originalLevelNumber = null,
         int? originalParentId = null)
     {
+        if (model.LevelNumber is < 1 or > 5
+            && (account.Id == 0 || originalLevelNumber != model.LevelNumber))
+        {
+            ModelState.AddModelError(nameof(model.LevelNumber), "ایجاد یا انتقال حساب فقط در پنج سطح اصلی کدینگ مجاز است.");
+            return;
+        }
+
         if (model.LevelNumber <= 0)
         {
             account.LevelNumber = 0;
