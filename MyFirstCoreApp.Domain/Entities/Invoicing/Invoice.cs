@@ -1,5 +1,6 @@
 using MyFirstCoreApp.Domain.Common;
 using MyFirstCoreApp.Domain.Entities.Projects;
+using MyFirstCoreApp.Domain.Entities.Accounting;
 using MyFirstCoreApp.Domain.Enums;
 
 namespace MyFirstCoreApp.Domain.Entities.Invoicing;
@@ -13,6 +14,13 @@ public class Invoice : TenantEntity
     /// شماره فاکتور (خودکار)
     /// </summary>
     public int Number { get; set; }
+
+    /// <summary>شماره‌ی قالب‌بندی‌شده و ثابت‌شده هنگام ایجاد؛ تغییر تنظیمات روی سوابق اثر نمی‌گذارد.</summary>
+    public string DisplayNumber { get; set; } = string.Empty;
+
+    /// <summary>سال مالی‌ای که فاکتور در آن ایجاد شده است.</summary>
+    public int FiscalYearId { get; set; }
+    public FiscalYear FiscalYear { get; set; } = null!;
 
     /// <summary>شماره درج‌شده روی فاکتور صادرشده توسط فروشنده (فقط برای خرید).</summary>
     public string? SupplierInvoiceNumber { get; set; }

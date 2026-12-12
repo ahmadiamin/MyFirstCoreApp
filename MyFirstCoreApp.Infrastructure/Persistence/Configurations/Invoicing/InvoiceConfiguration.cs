@@ -13,6 +13,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
         builder.Property(x => x.Description).HasMaxLength(2000);
         builder.Property(x => x.SupplierInvoiceNumber).HasMaxLength(100);
+        builder.Property(x => x.DisplayNumber).HasMaxLength(100).IsRequired();
 
         // مالی (بدون اعشار)
         builder.Property(x => x.SubTotal).HasPrecision(18, 0);
@@ -20,6 +21,11 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(x => x.TaxAmount).HasPrecision(18, 0);
         builder.Property(x => x.TotalAmount).HasPrecision(18, 0);
         builder.Property(x => x.PaidAmount).HasPrecision(18, 0);
+
+        builder.HasOne(x => x.FiscalYear)
+            .WithMany()
+            .HasForeignKey(x => x.FiscalYearId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // رابطه با Contact
         builder.HasOne(x => x.Contact)
@@ -48,7 +54,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasQueryFilter(x => !x.IsDeleted);
 
         // ایندکس‌ها
-        builder.HasIndex(x => new { x.TenantId, x.InvoiceType, x.Number })
+        builder.HasIndex(x => new { x.TenantId, x.FiscalYearId, x.InvoiceType, x.Number })
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 

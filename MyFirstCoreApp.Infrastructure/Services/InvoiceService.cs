@@ -55,15 +55,39 @@ public class InvoiceService : IInvoiceService
     // شماره‌گذاری
     // ============================================
 
-    public async Task<int> GetNextNumberAsync(int tenantId, InvoiceType invoiceType)
+    public Task<int> GetNextNumberAsync(int tenantId, InvoiceType invoiceType)
+        => GetNextNumberAsync(tenantId, invoiceType, _timeProvider.Today());
+
+    public async Task<int> GetNextNumberAsync(int tenantId, InvoiceType invoiceType, DateOnly date)
     {
-        // رکوردهای حذف‌شده‌ی نرم هم شمرده می‌شوند تا شماره هرگز تکرار نشود
+        var fiscalYearId = await _context.FiscalYears
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.StartDate <= date && x.EndDate >= date)
+            .Select(x => (int?)x.Id)
+            .FirstOrDefaultAsync();
+
+        if (!fiscalYearId.HasValue)
+        {
+            var legacyMax = await _context.Invoices
+                .IgnoreQueryFilters()
+                .Where(i => i.TenantId == tenantId && i.InvoiceType == invoiceType)
+                .MaxAsync(i => (int?)i.Number) ?? 0;
+            return legacyMax + 1;
+        }
+
+        var setting = await _context.InvoiceNumberingSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId &&
+                                      x.FiscalYearId == fiscalYearId.Value &&
+                                      x.InvoiceType == invoiceType);
         var maxNumber = await _context.Invoices
             .IgnoreQueryFilters()
-            .Where(i => i.TenantId == tenantId && i.InvoiceType == invoiceType)
+            .Where(i => i.TenantId == tenantId &&
+                        i.FiscalYearId == fiscalYearId.Value &&
+                        i.InvoiceType == invoiceType)
             .MaxAsync(i => (int?)i.Number) ?? 0;
 
-        return maxNumber + 1;
+        return Math.Max(maxNumber + 1, setting?.StartNumber ?? 1);
     }
 
     // ============================================
@@ -1014,15 +1038,49 @@ public class InvoiceService : IInvoiceService
 
     private async Task SaveNewInvoiceAsync(Invoice invoice, string historyDescription)
     {
-        var autoNumber = invoice.Number == 0;
+        // سال مالی فاکتور در لحظه‌ی ایجاد تثبیت می‌شود و در ویرایش/قطعی‌سازی تغییر نمی‌کند.
+        var fiscalYear = await FiscalYearRules.RequireOpenAsync(_context, invoice.TenantId, invoice.Date);
+        invoice.FiscalYearId = fiscalYear.Id;
 
+        var numberingSetting = await _context.InvoiceNumberingSettings
+            .FirstOrDefaultAsync(x => x.TenantId == invoice.TenantId &&
+                                      x.FiscalYearId == fiscalYear.Id &&
+                                      x.InvoiceType == invoice.InvoiceType);
+
+        var autoNumber = invoice.Number == 0;
         for (var attempt = 1; ; attempt++)
         {
             if (autoNumber)
-                invoice.Number = await GetNextNumberAsync(invoice.TenantId, invoice.InvoiceType);
+            {
+                var maxNumber = await _context.Invoices
+                    .IgnoreQueryFilters()
+                    .Where(i => i.TenantId == invoice.TenantId &&
+                                i.FiscalYearId == fiscalYear.Id &&
+                                i.InvoiceType == invoice.InvoiceType)
+                    .MaxAsync(i => (int?)i.Number) ?? 0;
+                invoice.Number = Math.Max(maxNumber + 1, numberingSetting?.StartNumber ?? 1);
+            }
+
+            var yearToken = MyFirstCoreApp.Application.Common.Utilities.PersianDate.ToParts(fiscalYear.StartDate).Year;
+            var typeToken = invoice.InvoiceType switch
+            {
+                InvoiceType.PreInvoice => "PI",
+                InvoiceType.Sale => "S",
+                InvoiceType.Purchase => "P",
+                InvoiceType.SalesReturn => "SR",
+                InvoiceType.PurchaseReturn => "PR",
+                _ => "INV"
+            };
+            var prefix = numberingSetting?.Prefix ?? "{YEAR}-{TYPE}-";
+            var suffix = numberingSetting?.Suffix ?? string.Empty;
+            var digits = Math.Clamp(numberingSetting?.PaddingLength ?? 5, 1, 12);
+            invoice.DisplayNumber = prefix
+                .Replace("{YEAR}", yearToken.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                .Replace("{TYPE}", typeToken)
+                + invoice.Number.ToString("D" + digits, System.Globalization.CultureInfo.InvariantCulture)
+                + suffix;
 
             _context.Invoices.Add(invoice);
-
             try
             {
                 await _context.SaveChangesAsync();

@@ -177,7 +177,7 @@ public class InvoicesController : Controller
         var model = new InvoiceFormViewModel
         {
             // فقط نمایشی؛ شماره‌ی نهایی هنگام ذخیره تعیین می‌شود
-            Number = await _invoiceService.GetNextNumberAsync(tenantId.Value, invoiceType),
+            Number = await _invoiceService.GetNextNumberAsync(tenantId.Value, invoiceType, _timeProvider.Today()),
             Date = PersianDate.Format(_timeProvider.Today()),
             InvoiceType = invoiceType,
             ContactOptions = await GetContactOptionsAsync(),

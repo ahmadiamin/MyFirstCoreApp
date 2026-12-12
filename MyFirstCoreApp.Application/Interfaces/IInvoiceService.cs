@@ -17,6 +17,7 @@ public interface IInvoiceService
 
     /// <summary>شماره‌ی پیشنهادی (فقط نمایشی؛ شماره‌ی نهایی هنگام ثبت تعیین می‌شود).</summary>
     Task<int> GetNextNumberAsync(int tenantId, InvoiceType invoiceType);
+    Task<int> GetNextNumberAsync(int tenantId, InvoiceType invoiceType, DateOnly date);
 
     /// <summary>
     /// ثبت فاکتور (پیش‌نویس). مبالغ و شماره سمت سرویس محاسبه می‌شود.

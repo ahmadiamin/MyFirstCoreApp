@@ -528,6 +528,14 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<string>("DisplayNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FiscalYearId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
@@ -3452,7 +3460,7 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[InvoiceType] = 3 AND [SupplierInvoiceNumber] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "InvoiceType", "Number")
+                    b.HasIndex("TenantId", "FiscalYearId", "InvoiceType", "Number")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
@@ -5085,6 +5093,12 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.FiscalYear", "FiscalYear")
+                        .WithMany()
+                        .HasForeignKey("FiscalYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Transaction", "Transaction")
                         .WithMany()
                         .HasForeignKey("TransactionId")
@@ -5573,6 +5587,8 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Contact");
+
+                    b.Navigation("FiscalYear");
 
                     b.Navigation("Project");
 
