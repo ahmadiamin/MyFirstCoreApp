@@ -424,14 +424,20 @@ public class LegacyAccountReconciliationController : Controller
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
                     var expenseRemaining = expense.Amount - expense.PaidAmount;
-                    line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | پرداخت‌شده: {expense.PaidAmount:N0} از {expense.PaymentCount:N0} پرداخت | مانده: {expenseRemaining:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت ثبت‌شده: {GetScopeName(expense.AccountingScope)} | شرح: {expense.Description}";
+                    var userConfirmedPersonalExpense = expense.Number is >= 36 and <= 42;
+                    var confirmedScopeNote = userConfirmedPersonalExpense
+                        ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                        : string.Empty;
+                    line.SourceDetail = $"هزینه شماره {expense.Number:N0} | مبلغ: {expense.Amount:N0} | پرداخت‌شده: {expense.PaidAmount:N0} از {expense.PaymentCount:N0} پرداخت | مانده: {expenseRemaining:N0} | حساب هزینه: {expense.ExpenseAccountName} | ماهیت ثبت‌شده: {GetScopeName(expense.AccountingScope)}{confirmedScopeNote} | شرح: {expense.Description}";
 
                     if (account.Name == "پرداختنی" && line.Credit > 0 && line.Debit == 0)
                     {
                         line.SuggestedTargetCode = "30202";
                         line.SuggestedTargetName = "هزینه‌های پرداختنی و تسویه‌نشده";
                         line.MappingStatus = "پیشنهاد مشخص؛ بدهی موقت هزینه";
-                        line.MappingReason = "این سطر بستانکار، بدهی موقت ایجادشده هنگام ثبت هزینه را نشان می‌دهد؛ مقصد آن حساب هزینه‌های پرداختنی و تسویه‌نشده است، نه حساب پرداختنی تجاری. ماهیت شخصی/شرکتی هزینه مستقل از این کد حساب تعیین می‌شود.";
+                        line.MappingReason = userConfirmedPersonalExpense
+                            ? "این هزینه در گفتگو توسط کاربر شخصی تأیید شده است؛ با این حال مقدار AccountingScope دیتابیس هنوز تغییر نکرده است. این سطر بستانکار، بدهی موقت هزینه را نشان می‌دهد و مقصد حساب واسط آن 30202 است."
+                            : "این سطر بستانکار، بدهی موقت ایجادشده هنگام ثبت هزینه را نشان می‌دهد؛ مقصد آن حساب هزینه‌های پرداختنی و تسویه‌نشده است، نه حساب پرداختنی تجاری. ماهیت شخصی/شرکتی هزینه مستقل از این کد حساب تعیین می‌شود.";
                     }
                     else if (account.Name == "پرداختنی")
                     {
@@ -447,14 +453,20 @@ public class LegacyAccountReconciliationController : Controller
                     var expensePaymentMatch = expensePayment.ExpensePaidAmount <= expensePayment.ExpenseAmount
                         ? "جمع پرداخت‌ها از مبلغ هزینه بیشتر نیست"
                         : "هشدار: جمع پرداخت‌ها از مبلغ هزینه بیشتر است";
-                    line.SourceDetail = $"پرداخت هزینه شماره {expensePayment.ExpenseNumber:N0} | پرداخت این مرحله: {expensePayment.Amount:N0} | جمع پرداخت‌ها: {expensePayment.ExpensePaidAmount:N0} از {expensePayment.ExpensePaymentCount:N0} پرداخت | مبلغ کل هزینه: {expensePayment.ExpenseAmount:N0} | مانده پس از پرداخت‌ها: {expenseRemainingAfterPayments:N0} | {expensePaymentMatch} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت ثبت‌شده هزینه: {GetScopeName(expensePayment.AccountingScope)} | شرح: {expensePayment.ExpenseDescription}";
+                    var userConfirmedPersonalExpensePayment = expensePayment.ExpenseNumber is >= 36 and <= 42;
+                    var confirmedPaymentScopeNote = userConfirmedPersonalExpensePayment
+                        ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
+                        : string.Empty;
+                    line.SourceDetail = $"پرداخت هزینه شماره {expensePayment.ExpenseNumber:N0} | پرداخت این مرحله: {expensePayment.Amount:N0} | جمع پرداخت‌ها: {expensePayment.ExpensePaidAmount:N0} از {expensePayment.ExpensePaymentCount:N0} پرداخت | مبلغ کل هزینه: {expensePayment.ExpenseAmount:N0} | مانده پس از پرداخت‌ها: {expenseRemainingAfterPayments:N0} | {expensePaymentMatch} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت ثبت‌شده هزینه: {GetScopeName(expensePayment.AccountingScope)}{confirmedPaymentScopeNote} | شرح: {expensePayment.ExpenseDescription}";
 
                     if (account.Name == "پرداختنی" && line.Debit > 0 && line.Credit == 0)
                     {
                         line.SuggestedTargetCode = "30202";
                         line.SuggestedTargetName = "هزینه‌های پرداختنی و تسویه‌نشده";
                         line.MappingStatus = "پیشنهاد مشخص؛ تسویه بدهی هزینه";
-                        line.MappingReason = "این سطر بدهکار، بدهی موقت ثبت‌شده برای هزینه را تسویه می‌کند؛ باید با سطر بستانکار همان هزینه در حساب 30202 تطبیق داده شود. حساب بانکی پرداخت‌کننده و ماهیت شخصی/شرکتی هزینه جداگانه حفظ می‌شوند.";
+                        line.MappingReason = userConfirmedPersonalExpensePayment
+                            ? "این پرداخت مربوط به هزینه‌ای است که کاربر شخصی تأیید کرده است؛ مقدار AccountingScope دیتابیس هنوز تغییر نکرده است. سطر بدهکار، بدهی موقت همان هزینه را تسویه می‌کند و باید با سطر بستانکار آن در 30202 تطبیق داده شود."
+                            : "این سطر بدهکار، بدهی موقت ثبت‌شده برای هزینه را تسویه می‌کند؛ باید با سطر بستانکار همان هزینه در حساب 30202 تطبیق داده شود. حساب بانکی پرداخت‌کننده و ماهیت شخصی/شرکتی هزینه جداگانه حفظ می‌شوند.";
                     }
                     else if (account.Name == "پرداختنی")
                     {
