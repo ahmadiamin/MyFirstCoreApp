@@ -598,7 +598,7 @@ public class LegacyAccountReconciliationController : Controller
                     else if (account.Name == "پرداختنی" && (invoice.InvoiceType is "Purchase" or "PurchaseReturn"))
                     {
                         line.SuggestedTargetCode = "3010301";
-                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.SuggestedTargetName = "ریالی";
                         line.MappingStatus = "پیشنهاد مشخص؛ فاکتور خرید";
                         line.MappingReason = "نوع رکورد مرجع، خرید یا برگشت از خرید است؛ مقصد استاندارد این سطر حساب پرداختنی تجاری است.";
                     }
@@ -620,7 +620,7 @@ public class LegacyAccountReconciliationController : Controller
                         && line.Credit == 0)
                     {
                         line.SuggestedTargetCode = "3010301";
-                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.SuggestedTargetName = "ریالی";
                         line.MappingStatus = "پیشنهاد مشخص؛ کاهش بدهی با صدور چک";
                         line.MappingReason = "این سطر بدهکارِ حساب پرداختنی است و با صدور چک، بدهی فروشنده را کاهش می‌دهد؛ بنابراین در حساب پرداختنی تجاری باقی می‌ماند. سطر بستانکارِ حساب قدیمی «چک‌های پرداختنی» جداگانه به 30101 نگاشت می‌شود.";
                     }
@@ -674,7 +674,7 @@ public class LegacyAccountReconciliationController : Controller
                         && line.Credit == 0)
                     {
                         line.SuggestedTargetCode = "3010301";
-                        line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
+                        line.SuggestedTargetName = "ریالی";
                         line.MappingStatus = "تطبیق مبلغ با تخصیص فاکتور خرید";
                         line.MappingReason = "تمام مبلغ پرداخت با مجموع تخصیص‌های ثبت‌شده به فاکتورهای خرید/برگشت خرید برابر است و این سطر بدهکارِ حساب پرداختنی است؛ قبل از انتقال، مانده هر فاکتور و طرف حساب نیز کنترل شود.";
                     }
@@ -863,20 +863,16 @@ public class LegacyAccountReconciliationController : Controller
             }
         }
 
-        // وجود کد مقصد به‌تنهایی به معنی تأیید انتقال نیست.
-        // تا زمانی که ماهیت تاریخی و تطبیق منبع/مقصد تأیید نشده باشد، همه پیشنهادها مشروط می‌مانند.
+        // پیشنهاد کد حساب از ماهیت شخصی/شرکتی مستقل است.
+        // در این مرحله فقط مقصد حساب مشخص می‌شود؛ AccountingScope تاریخی عمداً تغییر نمی‌کند.
         foreach (var line in lines.Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
         {
-            if (line.AccountingScopeName == "تعیین‌نشده")
-            {
-                line.MappingStatus = "مشروط؛ ماهیت تاریخی تعیین‌نشده";
-                line.MappingReason += " ماهیت این سطر در دیتابیس هنوز تعیین‌نشده است؛ کد مقصد صرفاً پیشنهاد است و انتقال مجاز نیست.";
-            }
-            else
-            {
-                line.MappingStatus = "مشروط؛ نیازمند تأیید تطبیق";
-                line.MappingReason += " پیش از انتقال، تطبیق سند مرجع، حساب مقابل و ماهیت سطر باید تأیید شود.";
-            }
+            line.MappingStatus = line.AccountingScopeName == "تعیین‌نشده"
+                ? "مقصد حساب مشخص؛ ماهیت تاریخی حفظ می‌شود"
+                : "مقصد حساب مشخص؛ ماهیت ثبت‌شده حفظ می‌شود";
+            line.MappingReason += line.AccountingScopeName == "تعیین‌نشده"
+                ? " کدینگ حساب از تفکیک شخصی/شرکتی مستقل است؛ مقدار ماهیت تاریخی تعیین‌نشده باقی می‌ماند و در این مرحله تغییر نمی‌کند."
+                : " مقدار ماهیت شخصی/شرکتی این سطر بدون تغییر حفظ می‌شود.";
         }
 
         var suggestedMappings = lines
