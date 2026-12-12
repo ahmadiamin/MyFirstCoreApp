@@ -329,6 +329,7 @@ public class LegacyAccountReconciliationController : Controller
                     ExpenseAmount = x.ProjectExpense.Amount,
                     ExpensePaidAmount = x.ProjectExpense.Payments.Sum(p => (decimal?)p.Amount) ?? 0,
                     ExpensePaymentCount = x.ProjectExpense.Payments.Count,
+                    BankFee = x.BankFee,
                     ExpenseDescription = x.ProjectExpense.Description,
                     BankAccountName = x.Account.Name,
                     BankOwnershipScope = x.Account.BankOwnershipScope.ToString(),
@@ -336,6 +337,31 @@ public class LegacyAccountReconciliationController : Controller
                 })
                 .ToListAsync();
         var expensePaymentSourceById = expensePaymentSources.ToDictionary(x => x.Id);
+
+        var transferIds = lines
+            .Where(x => x.ReferenceType == "BankAccountTransfer" && x.ReferenceId.HasValue)
+            .Select(x => x.ReferenceId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var transferSources = transferIds.Length == 0
+            ? new List<BankTransferSourceInfo>()
+            : await _context.BankAccountTransfers
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && transferIds.Contains(x.Id))
+                .Select(x => new BankTransferSourceInfo
+                {
+                    Id = x.Id,
+                    Number = x.Number,
+                    Date = x.Date,
+                    Amount = x.Amount,
+                    BankFee = x.BankFee,
+                    FromAccountName = x.FromBankAccount.Name,
+                    ToAccountName = x.ToBankAccount.Name,
+                    Status = x.Status.ToString()
+                })
+                .ToListAsync();
+        var transferSourceById = transferSources.ToDictionary(x => x.Id);
 
         // اطلاعات تسهیلات و اصل پرداخت‌های واقعاً تسویه‌شده؛ طبق تصمیم کاربر تمام مانده تسهیلات کوتاه‌مدت است.
         var financingPaymentIds = lines
@@ -483,6 +509,20 @@ public class LegacyAccountReconciliationController : Controller
                         line.MappingReason = $"فقط سطر بدهکارِ حساب پرداختنی با تخصیص کامل به فاکتورهای خرید/برگشت خرید قابل نگاشت است. جهت سطر: بدهکار {line.Debit:N0}، بستانکار {line.Credit:N0}؛ مبلغ پرداخت: {payment.Amount:N0}، مبلغ تخصیص‌یافته: {payment.AllocatedAmount:N0}، جمع ریز تخصیص‌ها: {allocationTotal:N0}. تا رفع اختلاف/تأیید جهت منتقل نشود.";
                     }
                 }
+                else if (line.ReferenceType == "BankAccountTransfer" && transferSourceById.TryGetValue(line.ReferenceId.Value, out var transfer))
+                {
+                    line.SourceDetail = $"انتقال بانکی شماره {transfer.Number:N0} | تاریخ: {transfer.Date:yyyy/MM/dd} | مبلغ انتقال: {transfer.Amount:N0} | کارمزد: {transfer.BankFee:N0} | از: {transfer.FromAccountName} | به: {transfer.ToAccountName} | وضعیت: {transfer.Status}";
+                    if (account.Name == "سود بانکی"
+                        && transfer.BankFee > 0
+                        && line.Debit == transfer.BankFee
+                        && line.Credit == 0)
+                    {
+                        line.SuggestedTargetCode = "80402";
+                        line.SuggestedTargetName = "کارمزد خدمات بانکی و انتقال وجه";
+                        line.MappingStatus = "تطبیق دقیق کارمزد انتقال";
+                        line.MappingReason = "مبلغ این سطر دقیقاً با کارمزد ثبت‌شده در رکورد انتقال بانکی برابر است؛ مقصد آن هزینه کارمزد خدمات بانکی 80402 است.";
+                    }
+                }
                 else if (line.ReferenceType == "BankFinancing" && financingSourceById.TryGetValue(line.ReferenceId.Value, out var financing))
                 {
                     var settledPrincipal = financing.Installments.Sum(i => i.SettledPrincipal);
@@ -507,7 +547,29 @@ public class LegacyAccountReconciliationController : Controller
                     && financingSourceById.TryGetValue(financingPayment.FinancingId, out var paymentFinancing))
                 {
                     line.SourceDetail = $"پرداخت قسط تسهیلات: {paymentFinancing.Title} | تاریخ: {financingPayment.Date:yyyy/MM/dd} | مبلغ پرداخت: {financingPayment.Amount:N0} | اصل تخصیص‌یافته: {financingPayment.PrincipalPaid:N0} | سود: {financingPayment.InterestPaid:N0} | جریمه: {financingPayment.LateFeePaid:N0} | کارمزد بانکی: {financingPayment.BankFee:N0} | حساب پرداخت‌کننده: {financingPayment.BankAccountName ?? "مشخص‌نشده"} | وضعیت: {financingPayment.Status}";
-                    if (financingPayment.Status == "Settled"
+                    if (account.Name == "سود بانکی"
+                        && financingPayment.Status == "Settled"
+                        && financingPayment.InterestPaid > 0
+                        && line.Debit == financingPayment.InterestPaid
+                        && line.Credit == 0)
+                    {
+                        line.SuggestedTargetCode = "80401";
+                        line.SuggestedTargetName = "هزینه سود تسهیلات و وام";
+                        line.MappingStatus = "تطبیق دقیق سود تسهیلات";
+                        line.MappingReason = "مبلغ این سطر دقیقاً با سود تخصیص‌یافته در پرداخت تسویه‌شده برابر است؛ اصل بدهی، جریمه و کارمزد به این حساب منتقل نمی‌شوند.";
+                    }
+                    else if (account.Name == "سود بانکی"
+                        && financingPayment.Status == "Settled"
+                        && financingPayment.LateFeePaid > 0
+                        && line.Debit == financingPayment.LateFeePaid
+                        && line.Credit == 0)
+                    {
+                        line.SuggestedTargetCode = "80403";
+                        line.SuggestedTargetName = "جرائم و دیرکرد تسهیلات";
+                        line.MappingStatus = "تطبیق دقیق جریمه تسهیلات";
+                        line.MappingReason = "مبلغ این سطر دقیقاً با جریمه تخصیص‌یافته در پرداخت تسویه‌شده برابر است.";
+                    }
+                    else if (financingPayment.Status == "Settled"
                         && line.Debit > 0
                         && line.Credit == 0
                         && financingPayment.PrincipalPaid > 0
@@ -566,6 +628,17 @@ public class LegacyAccountReconciliationController : Controller
                     var confirmedPaymentScopeNote = userConfirmedPersonalExpensePayment
                         ? " | تأیید کاربر: هزینه شخصی (ثبت دیتابیس هنوز تعیین‌نشده است)"
                         : string.Empty;
+                    if (account.Name == "سود بانکی"
+                        && expensePayment.BankFee > 0
+                        && line.Debit == expensePayment.BankFee
+                        && line.Credit == 0)
+                    {
+                        line.SuggestedTargetCode = "80402";
+                        line.SuggestedTargetName = "کارمزد خدمات بانکی و انتقال وجه";
+                        line.MappingStatus = "تطبیق دقیق کارمزد پرداخت هزینه";
+                        line.MappingReason = "مبلغ این سطر دقیقاً با کارمزد بانکی ثبت‌شده برای پرداخت هزینه برابر است؛ مقصد آن 80402 است.";
+                    }
+
                     line.SourceDetail = $"پرداخت هزینه شماره {expensePayment.ExpenseNumber:N0} | پرداخت این مرحله: {expensePayment.Amount:N0} | جمع پرداخت‌ها: {expensePayment.ExpensePaidAmount:N0} از {expensePayment.ExpensePaymentCount:N0} پرداخت | مبلغ کل هزینه: {expensePayment.ExpenseAmount:N0} | مانده پس از پرداخت‌ها: {expenseRemainingAfterPayments:N0} | {expensePaymentMatch} | حساب پرداخت‌کننده: {expensePayment.BankAccountName} ({GetScopeName(expensePayment.BankOwnershipScope)}) | ماهیت ثبت‌شده هزینه: {GetScopeName(expensePayment.AccountingScope)}{confirmedPaymentScopeNote} | شرح: {expensePayment.ExpenseDescription}";
 
                     if (account.Name == "پرداختنی" && line.Debit > 0 && line.Credit == 0)
@@ -813,12 +886,25 @@ public class LegacyAccountReconciliationController : Controller
         public string AccountingScope { get; set; } = string.Empty;
     }
 
+    private sealed class BankTransferSourceInfo
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public DateOnly Date { get; set; }
+        public decimal Amount { get; set; }
+        public decimal BankFee { get; set; }
+        public string FromAccountName { get; set; } = string.Empty;
+        public string ToAccountName { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+    }
+
     private sealed class ProjectExpensePaymentSourceInfo
     {
         public int Id { get; set; }
         public int ExpenseId { get; set; }
         public int ExpenseNumber { get; set; }
         public decimal Amount { get; set; }
+        public decimal BankFee { get; set; }
         public decimal ExpenseAmount { get; set; }
         public decimal ExpensePaidAmount { get; set; }
         public int ExpensePaymentCount { get; set; }
