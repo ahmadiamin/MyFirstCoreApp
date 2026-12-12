@@ -1,6 +1,14 @@
 @model IEnumerable<MyFirstCoreApp.Domain.Entities.Accounting.Account>
 @{
     ViewData["Title"] = "کدگذاری حساب‌های بانکی شخصی";
+    var suffixes = new Dictionary<string, string>
+    {
+        ["بانک"] = "01",
+        ["بانک پاسارگاد امین احمدی"] = "02",
+        ["بانک تجارت حساب حقوق شرکت یلدا"] = "03",
+        ["بانک سپه امین احمدی"] = "04",
+        ["بلو بانک امین احمدی"] = "05"
+    };
 }
 
 <div class="card card-primary">
@@ -29,6 +37,7 @@
                     <tr>
                         <th>حساب بانکی</th>
                         <th>کد فعلی</th>
+                        <th>کد پیشنهادی</th>
                         <th>سطح فعلی</th>
                         <th>مالکیت</th>
                     </tr>
@@ -39,8 +48,9 @@
                         <tr>
                             <td>@account.Name</td>
                             <td><bdi dir="ltr">@(account.Code ?? "بدون کد")</bdi></td>
+                            <td><bdi dir="ltr">@(suffixes.TryGetValue(account.Name, out var suffix) ? "1010101" + suffix : "—")</bdi></td>
                             <td>@(account.LevelNumber == 0 ? "قدیمی" : account.LevelNumber.ToString())</td>
-                            <td>@account.BankOwnershipScope</td>
+                            <td>@(account.BankOwnershipScope == MyFirstCoreApp.Domain.Enums.AccountingScope.Personal ? "شخصی" : account.BankOwnershipScope.ToString())</td>
                         </tr>
                     }
                 </tbody>
