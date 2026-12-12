@@ -1206,18 +1206,20 @@ public class LegacyAccountReconciliationController : Controller
                         && string.Equals(x.ContactName?.Trim(), normalizedContact, StringComparison.Ordinal))
                     .ToList();
 
-                var discountMarker = $"تسویه با تخفیف فاکتور فروش شماره {invoiceNumber}";
+                // نوع تسویه را از حساب مقابل تشخیص می‌دهیم، نه متن شرح؛
+                // شرح‌ها در اسناد قدیمی ممکن است قالب‌های متفاوت داشته باشند.
                 var discountLines = customerManualLines
-                    .Where(x => $"{x.TransactionDescription} {x.Description}".Contains(discountMarker, StringComparison.Ordinal))
                     .Where(x => x.Counterparts != null
-                        && x.Counterparts.Any(c => c.AccountName == "تخفیف فروش" && c.Debit == x.Credit))
+                        && x.Counterparts.Any(c => c.AccountName == "تخفیف فروش"
+                            && c.Debit == x.Credit
+                            && c.Credit == 0))
                     .ToList();
 
                 var receiptLines = customerManualLines
-                    .Where(x => $"{x.TransactionDescription} {x.Description}".Contains("دریافت شماره", StringComparison.Ordinal))
                     .Where(x => x.Counterparts != null
                         && x.Counterparts.Any(c => c.AccountName.Contains("بانک", StringComparison.Ordinal)
-                            && c.Debit == x.Credit))
+                            && c.Debit == x.Credit
+                            && c.Credit == 0))
                     .ToList();
 
                 var settlementLines = receiptLines.Concat(discountLines).DistinctBy(x => x.TransactionLineId).ToList();
