@@ -226,7 +226,7 @@
                     width: 140,
                     cellStyle: { textAlign: 'left', direction: 'ltr' },
                     valueFormatter: function (p) {
-                        return p.value != null ? toPersianDigits(Number(p.value).toLocaleString('en-US')) : '';
+                        return p.value != null ? toPersianDigits(String(p.value)) : '';
                     }
                 },
                 {

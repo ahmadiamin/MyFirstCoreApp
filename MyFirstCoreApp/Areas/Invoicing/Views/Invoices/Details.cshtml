@@ -3,7 +3,7 @@
 @model MyFirstCoreApp.Domain.Entities.Invoicing.Invoice
 @inject TimeProvider Clock
 @{
-    ViewData["Title"] = $"مشاهده فاکتور شماره {Model.Number}";
+    ViewData["Title"] = $"مشاهده فاکتور شماره {(string.IsNullOrWhiteSpace(Model.DisplayNumber) ? Model.Number.ToString() : Model.DisplayNumber)}";
     var isPreInvoice = Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.PreInvoice;
     var canCreateReturn = Model.Status == MyFirstCoreApp.Domain.Enums.InvoiceStatus.Posted
         && (Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.Sale
@@ -90,7 +90,7 @@
     <div class="card-header">
         <h3 class="card-title">
             <i class="fa fa-file-invoice"></i>
-            فاکتور شماره @Model.Number
+            فاکتور شماره @(string.IsNullOrWhiteSpace(Model.DisplayNumber) ? Model.Number.ToString() : Model.DisplayNumber)
         </h3>
         <div class="card-tools">
             @if (Model.Status == MyFirstCoreApp.Domain.Enums.InvoiceStatus.Posted)
@@ -135,7 +135,7 @@
             <div class="col-md-3 col-6 mb-2">
                 <div class="info-box">
                     <div class="label">شماره</div>
-                    <div class="value persian-number">@Model.Number</div>
+                    <div class="value persian-number">@@(string.IsNullOrWhiteSpace(Model.DisplayNumber) ? Model.Number.ToString() : Model.DisplayNumber)</div>
                 </div>
             </div>
             <div class="col-md-3 col-6 mb-2">
@@ -238,7 +238,7 @@
                 <i class="fa fa-link"></i>
                 این فاکتور برگشتی مربوط به فاکتور
                 <a asp-action="Details" asp-route-id="@Model.ReferenceInvoice.Id" class="font-weight-bold">
-                    شماره @Model.ReferenceInvoice.Number
+                    شماره @(string.IsNullOrWhiteSpace(Model.ReferenceInvoice.DisplayNumber) ? Model.ReferenceInvoice.Number.ToString() : Model.ReferenceInvoice.DisplayNumber)
                 </a>
                 (@(Model.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn
                     ? "فروش"
@@ -280,7 +280,7 @@
                                 @foreach (var returnInvoice in relatedReturnInvoices)
                                 {
                                     <tr>
-                                        <td class="persian-number">@returnInvoice.Number</td>
+                                        <td class="persian-number">@(string.IsNullOrWhiteSpace(returnInvoice.DisplayNumber) ? returnInvoice.Number.ToString() : returnInvoice.DisplayNumber)</td>
                                         <td>
                                             @(returnInvoice.InvoiceType == MyFirstCoreApp.Domain.Enums.InvoiceType.SalesReturn
                                                 ? "برگشت از فروش"
@@ -318,7 +318,7 @@
                                 <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
                                     <strong>
                                         <span class="text-muted">شماره</span>
-                                        <span class="persian-number">@returnInvoice.Number</span>
+                                        <span class="persian-number">@(string.IsNullOrWhiteSpace(returnInvoice.DisplayNumber) ? returnInvoice.Number.ToString() : returnInvoice.DisplayNumber)</span>
                                     </strong>
                                     @if (returnInvoice.Status == MyFirstCoreApp.Domain.Enums.InvoiceStatus.Posted)
                                     {
@@ -531,7 +531,7 @@
                                 @foreach (var allocation in creditAllocations)
                                 {
                                     <tr>
-                                        <td>@allocation.CreditInvoice.Number</td>
+                                        <td>@(string.IsNullOrWhiteSpace(allocation.CreditInvoice.DisplayNumber) ? allocation.CreditInvoice.Number.ToString() : allocation.CreditInvoice.DisplayNumber)</td>
                                         <td>@PersianDate.Format(allocation.CreditInvoice.Date)</td>
                                         <td class="text-left">
                                             @allocation.Amount.ToString("N0")

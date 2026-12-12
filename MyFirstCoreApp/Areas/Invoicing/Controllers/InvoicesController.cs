@@ -85,6 +85,7 @@ public class InvoicesController : Controller
             var s = PersianDate.NormalizeDigits(request.Search.Trim());
             query = query.Where(x =>
                 x.Number.ToString().Contains(s) ||
+                x.DisplayNumber.Contains(s) ||
                 (x.Description != null && x.Description.Contains(s)) ||
                 (x.Contact != null && x.Contact.Name.Contains(s)));
         }
@@ -109,6 +110,7 @@ public class InvoicesController : Controller
             {
                 x.Id,
                 x.Number,
+                x.DisplayNumber,
                 x.Date,
                 x.DueDate,
                 x.InvoiceType,
@@ -130,7 +132,7 @@ public class InvoicesController : Controller
         var items = rows.Select(x => new
         {
             id = x.Id,
-            number = x.Number,
+            number = string.IsNullOrWhiteSpace(x.DisplayNumber) ? x.Number.ToString() : x.DisplayNumber,
             date = PersianDate.Format(x.Date),
             dueDate = PersianDate.Format(x.DueDate),
             // معوق = قطعی + دارای باقی‌مانده + سررسید قبل از امروز (بدون سررسید هیچ‌وقت معوق نیست)
