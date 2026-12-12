@@ -76,7 +76,7 @@
         <PageHeaderBand1 Ref="4" type="PageHeaderBand" isKey="true">
           <Brush>Transparent</Brush>
           <ClientRectangle>0,0.4,29.7,5.2</ClientRectangle>
-          <Components isList="true" count="10">
+          <Components isList="true" count="11">
             <Panel1 Ref="5" type="Panel" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
@@ -187,10 +187,11 @@
                 <Text4 Ref="12" type="Text" isKey="true">
                   <Border>All;Black;1;Solid;False;4;Black</Border>
                   <Brush>Transparent</Brush>
-                  <ClientRectangle>28.4,0,0.8,1.22</ClientRectangle>
+                  <ClientRectangle>28.4,0,0.8,1.2</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,12</Font>
                   <Guid>a032754d590a4ed7aeac690b68d390a8</Guid>
+                  <HorAlignment>Center</HorAlignment>
                   <Margins>0,0,0,0</Margins>
                   <Name>Text4</Name>
                   <Page isRef="3" />
@@ -198,6 +199,7 @@
                   <Text>فروشنده</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,,,,Angle=90</TextOptions>
+                  <VertAlignment>Center</VertAlignment>
                 </Text4>
                 <SellerRegistrationNumberText Ref="13" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
@@ -225,7 +227,7 @@
             </Panel1>
             <ImgLogo Ref="14" type="Image" isKey="true">
               <Brush>Transparent</Brush>
-              <ClientRectangle>25.8,0.2,3.6,1.8</ClientRectangle>
+              <ClientRectangle>25.8,0.2,3.6,2</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Guid>840271b7e7c243eeabff238c30458c8d</Guid>
               <HorAlignment>Center</HorAlignment>
@@ -240,9 +242,9 @@
             <txtDate Ref="15" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>0.4,0.6,4,0.6</ClientRectangle>
+              <ClientRectangle>0.4,0.4,4,0.6</ClientRectangle>
               <Conditions isList="true" count="0" />
-              <Font>Yalda Nazanin,13,Bold</Font>
+              <Font>Yalda Nazanin,11,Bold</Font>
               <Guid>a2c112225cf340c68a5f67ee46d87ff5</Guid>
               <HorAlignment>Right</HorAlignment>
               <Margins>0,0,0,0</Margins>
@@ -253,45 +255,45 @@
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
-              <VertAlignment>Bottom</VertAlignment>
+              <VertAlignment>Center</VertAlignment>
             </txtDate>
             <txtNumber Ref="16" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>0.4,1.2,4,0.35</ClientRectangle>
+              <ClientRectangle>0.4,1,4,0.55</ClientRectangle>
               <Conditions isList="true" count="0" />
-              <Font>Yalda Nazanin,13,Bold</Font>
+              <Font>Yalda Nazanin,11,Bold</Font>
               <Guid>edd76f586c964234ab51812629735a30</Guid>
               <HorAlignment>Right</HorAlignment>
               <Margins>0,0,0,0</Margins>
               <Name>txtNumber</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
-              <Text> شماره : {InvoiceNumber}</Text>
+              <Text>شماره فاکتور : {InvoiceNumber}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
-              <VertAlignment>Bottom</VertAlignment>
+              <VertAlignment>Center</VertAlignment>
             </txtNumber>
-            <txtAccountingNumber Ref="9001" type="Text" isKey="true">
+            <txtAccountingNumber Ref="17" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>0.4,1.6,4,0.35</ClientRectangle>
+              <ClientRectangle>0.4,1.6,4,0.55</ClientRectangle>
               <Conditions isList="true" count="0" />
-              <Font>Yalda Nazanin,11,Bold</Font>
+              <Font>Yalda Nazanin,10,Bold</Font>
               <Guid>a7e44e4a5a684a19a5e0c3f5b932f601</Guid>
               <HorAlignment>Right</HorAlignment>
               <Margins>0,0,0,0</Margins>
               <Name>txtAccountingNumber</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
-              <Text>{AccountingDocumentNumber}</Text>
+              <Text>شماره سند : {AccountingDocumentNumber}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
-              <VertAlignment>Bottom</VertAlignment>
+              <VertAlignment>Center</VertAlignment>
             </txtAccountingNumber>
-            <txtSubject Ref="17" type="Text" isKey="true">
+            <txtSubject Ref="18" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <ClientRectangle>4.6,1.2,20.8,0.8</ClientRectangle>
               <Conditions isList="true" count="0" />
@@ -308,7 +310,7 @@
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </txtSubject>
-            <TxtTenantName Ref="18" type="Text" isKey="true">
+            <TxtTenantName Ref="19" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <ClientRectangle>4.6,0.4,20.8,0.8</ClientRectangle>
               <Conditions isList="true" count="0" />
@@ -325,26 +327,11 @@
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </TxtTenantName>
-            <Panel2 Ref="19" type="Panel" isKey="true">
+            <Panel2 Ref="20" type="Panel" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
-              <ClientRectangle>0.2,3.8,29.2,1.2</ClientRectangle>
-              <Components isList="true" count="8">
-                <Text5 Ref="20" type="Text" isKey="true">
-                  <Border>All;Black;1;Solid;False;4;Black</Border>
-                  <Brush>Transparent</Brush>
-                  <ClientRectangle>28.4,0.01,0.8,1.21</ClientRectangle>
-                  <Conditions isList="true" count="0" />
-                  <Font>Yalda Nazanin,12</Font>
-                  <Guid>9d68555433d44f6197bbafcfaceb44e3</Guid>
-                  <Margins>0,0,0,0</Margins>
-                  <Name>Text5</Name>
-                  <Page isRef="3" />
-                  <Parent isRef="19" />
-                  <Text>خریدار</Text>
-                  <TextBrush>Black</TextBrush>
-                  <TextOptions>,,,,,Angle=90</TextOptions>
-                </Text5>
+              <ClientRectangle>0.2,3.8,28.4,1.2</ClientRectangle>
+              <Components isList="true" count="7">
                 <BuyerNameText Ref="21" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
@@ -355,7 +342,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerNameText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>نام: {BuyerName}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -372,7 +359,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerAddressText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>نشانی: {BuyerAddress}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -389,7 +376,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerEconomicCodeText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>شماره اقتصادی: {BuyerEconomicCode}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -406,7 +393,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerPostalCodeText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>کد پستی: {BuyerPostalCode}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -423,7 +410,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerPhoneText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>تلفن: {BuyerPhone}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -440,7 +427,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerNationalIdText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>شناسه ملی: {BuyerNationalId}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -457,7 +444,7 @@
                   <Margins>0,0,0,0</Margins>
                   <Name>BuyerRegistrationNumberText</Name>
                   <Page isRef="3" />
-                  <Parent isRef="19" />
+                  <Parent isRef="20" />
                   <Text>شماره ثبت: {BuyerRegistrationNumber}</Text>
                   <TextBrush>Black</TextBrush>
                   <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -471,30 +458,32 @@
               <Page isRef="3" />
               <Parent isRef="4" />
             </Panel2>
-            <HorizontalLinePrimitive2 Ref="28" type="HorizontalLinePrimitive" isKey="true">
-              <ClientRectangle>0.2,2.2,29.2,0.0254</ClientRectangle>
-              <Color>Black</Color>
-              <EndCap Ref="29" type="Cap" isKey="true">
-                <Color>Black</Color>
-              </EndCap>
-              <Guid>c0e8db8d70c24c89924c76f1a4d377ad</Guid>
-              <Name>HorizontalLinePrimitive2</Name>
+            <Text5 Ref="28" type="Text" isKey="true">
+              <Border>All;Black;1;Solid;False;4;Black</Border>
+              <Brush>Transparent</Brush>
+              <ClientRectangle>28.6,3.8,0.8,1.2</ClientRectangle>
+              <Conditions isList="true" count="0" />
+              <Font>Yalda Nazanin,12</Font>
+              <Guid>9d68555433d44f6197bbafcfaceb44e3</Guid>
+              <HorAlignment>Center</HorAlignment>
+              <Margins>0,0,0,0</Margins>
+              <Name>Text5</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
-              <StartCap Ref="30" type="Cap" isKey="true">
-                <Color>Black</Color>
-              </StartCap>
-              <Style>Double</Style>
-            </HorizontalLinePrimitive2>
-            <StartPointPrimitive1 Ref="31" type="Stimulsoft.Report.Components.StiStartPointPrimitive" isKey="true">
+              <Text>خریدار</Text>
+              <TextBrush>Black</TextBrush>
+              <TextOptions>,,,,,Angle=90</TextOptions>
+              <VertAlignment>Center</VertAlignment>
+            </Text5>
+            <StartPointPrimitive1 Ref="29" type="Stimulsoft.Report.Components.StiStartPointPrimitive" isKey="true">
               <ClientRectangle>0.2,0.2,0,0</ClientRectangle>
               <Name>StartPointPrimitive1</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
               <ReferenceToGuid>aa459728c2574b739cea5dbbb3e22a7c</ReferenceToGuid>
             </StartPointPrimitive1>
-            <EndPointPrimitive1 Ref="32" type="Stimulsoft.Report.Components.StiEndPointPrimitive" isKey="true">
-              <ClientRectangle>29.4,2,0,0</ClientRectangle>
+            <EndPointPrimitive1 Ref="30" type="Stimulsoft.Report.Components.StiEndPointPrimitive" isKey="true">
+              <ClientRectangle>29.4,2.2,0,0</ClientRectangle>
               <Name>EndPointPrimitive1</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
@@ -506,11 +495,11 @@
           <Page isRef="3" />
           <Parent isRef="3" />
         </PageHeaderBand1>
-        <PageFooterBand1 Ref="33" type="PageFooterBand" isKey="true">
+        <PageFooterBand1 Ref="31" type="PageFooterBand" isKey="true">
           <Brush>Transparent</Brush>
           <ClientRectangle>0,20.2,29.7,0.8</ClientRectangle>
           <Components isList="true" count="4">
-            <txtTenantAddress Ref="34" type="Text" isKey="true">
+            <txtTenantAddress Ref="32" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <ClientRectangle>6.6,0.5,14,0.8</ClientRectangle>
               <Conditions isList="true" count="0" />
@@ -520,13 +509,13 @@
               <Margins>0,0,0,0</Margins>
               <Name>txtTenantAddress</Name>
               <Page isRef="3" />
-              <Parent isRef="33" />
+              <Parent isRef="31" />
               <Text>{CompanyAddress}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
             </txtTenantAddress>
-            <txtTenantPhone Ref="35" type="Text" isKey="true">
+            <txtTenantPhone Ref="33" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <ClientRectangle>0.4,0.5,6.2,0.8</ClientRectangle>
               <Conditions isList="true" count="0" />
@@ -537,13 +526,13 @@
               <Margins>0,0,0,0</Margins>
               <Name>txtTenantPhone</Name>
               <Page isRef="3" />
-              <Parent isRef="33" />
+              <Parent isRef="31" />
               <Text>{CompanyPhone}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
             </txtTenantPhone>
-            <Text3 Ref="36" type="Text" isKey="true">
+            <Text3 Ref="34" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
               <ClientRectangle>0.4,0.1,29,0.6</ClientRectangle>
@@ -554,24 +543,24 @@
               <Margins>0,0,0,0</Margins>
               <Name>Text3</Name>
               <Page isRef="3" />
-              <Parent isRef="33" />
+              <Parent isRef="31" />
               <Text>{ACouplet}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Text3>
-            <HorizontalLinePrimitive1 Ref="37" type="HorizontalLinePrimitive" isKey="true">
+            <HorizontalLinePrimitive1 Ref="35" type="HorizontalLinePrimitive" isKey="true">
               <ClientRectangle>0.4,0.7,29,0.0254</ClientRectangle>
               <Color>Black</Color>
-              <EndCap Ref="38" type="Cap" isKey="true">
+              <EndCap Ref="36" type="Cap" isKey="true">
                 <Color>Black</Color>
               </EndCap>
               <Guid>7c8cd51d79504a6aaa35c96cb8d887dd</Guid>
               <Name>HorizontalLinePrimitive1</Name>
               <Page isRef="3" />
-              <Parent isRef="33" />
-              <StartCap Ref="39" type="Cap" isKey="true">
+              <Parent isRef="31" />
+              <StartCap Ref="37" type="Cap" isKey="true">
                 <Color>Black</Color>
               </StartCap>
               <Style>Double</Style>
@@ -582,11 +571,11 @@
           <Page isRef="3" />
           <Parent isRef="3" />
         </PageFooterBand1>
-        <Header Ref="40" type="HeaderBand" isKey="true">
+        <Header Ref="38" type="HeaderBand" isKey="true">
           <Brush>Transparent</Brush>
           <ClientRectangle>0,6.4,29.7,1.3</ClientRectangle>
           <Components isList="true" count="11">
-            <Header_TotalWithTax Ref="41" type="Text" isKey="true">
+            <Header_TotalWithTax Ref="39" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -597,14 +586,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_TotalWithTax</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>جمع مبلغ کل بعلاوه جمع مالیات و عوارض (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_TotalWithTax>
-            <Header_TaxAmount Ref="42" type="Text" isKey="true">
+            <Header_TaxAmount Ref="40" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -615,14 +604,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_TaxAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>جمع مالیات و عوارض (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_TaxAmount>
-            <Header_NetAmount Ref="43" type="Text" isKey="true">
+            <Header_NetAmount Ref="41" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -633,14 +622,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_NetAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>مبلغ کل پس از تخفیف (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_NetAmount>
-            <Header_DiscountAmount Ref="44" type="Text" isKey="true">
+            <Header_DiscountAmount Ref="42" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -651,14 +640,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_DiscountAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>مبلغ تخفیف (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_DiscountAmount>
-            <Header_GrossAmount Ref="45" type="Text" isKey="true">
+            <Header_GrossAmount Ref="43" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -669,14 +658,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_GrossAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>مبلغ کل (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_GrossAmount>
-            <Header_UnitPrice Ref="46" type="Text" isKey="true">
+            <Header_UnitPrice Ref="44" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -687,14 +676,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_UnitPrice</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>مبلغ واحد (ریال)</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_UnitPrice>
-            <Header_UnitName Ref="47" type="Text" isKey="true">
+            <Header_UnitName Ref="45" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -705,14 +694,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_UnitName</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>واحد اندازه گیری</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_UnitName>
-            <Header_Quantity Ref="48" type="Text" isKey="true">
+            <Header_Quantity Ref="46" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -723,14 +712,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_Quantity</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>تعداد / مقدار</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_Quantity>
-            <Header_Description Ref="49" type="Text" isKey="true">
+            <Header_Description Ref="47" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -741,14 +730,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_Description</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>شرح کالا یا خدمات</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_Description>
-            <Header_ProductCode Ref="50" type="Text" isKey="true">
+            <Header_ProductCode Ref="48" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -759,14 +748,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_ProductCode</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>کد کالا</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Header_ProductCode>
-            <Header_RowNumber Ref="51" type="Text" isKey="true">
+            <Header_RowNumber Ref="49" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>[242:242:242]</Brush>
               <CanGrow>True</CanGrow>
@@ -777,7 +766,7 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Header_RowNumber</Name>
               <Page isRef="3" />
-              <Parent isRef="40" />
+              <Parent isRef="38" />
               <Text>ردیف</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -790,12 +779,12 @@
           <Page isRef="3" />
           <Parent isRef="3" />
         </Header>
-        <Data Ref="52" type="DataBand" isKey="true">
+        <Data Ref="50" type="DataBand" isKey="true">
           <Brush>Transparent</Brush>
           <BusinessObjectGuid>5e962d1b9ce14203a27b88f0aa43bc64</BusinessObjectGuid>
           <ClientRectangle>0,8.5,29.7,0.63</ClientRectangle>
           <Components isList="true" count="11">
-            <Data_TotalWithTax Ref="53" type="Text" isKey="true">
+            <Data_TotalWithTax Ref="51" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -807,8 +796,35 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_TotalWithTax</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.TotalWithTax}</Text>
+              <TextBrush>Black</TextBrush>
+              <TextFormat Ref="52" type="CurrencyFormat" isKey="true">
+                <DecimalDigits>0</DecimalDigits>
+                <GroupSeparator>,</GroupSeparator>
+                <NegativePattern>0</NegativePattern>
+                <PositivePattern>0</PositivePattern>
+                <Symbol />
+                <UseLocalSetting>False</UseLocalSetting>
+              </TextFormat>
+              <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
+              <Type>DataColumn</Type>
+              <VertAlignment>Center</VertAlignment>
+            </Data_TotalWithTax>
+            <Data_TaxAmount Ref="53" type="Text" isKey="true">
+              <Border>All;Black;1;Solid;False;4;Black</Border>
+              <Brush>Transparent</Brush>
+              <CanGrow>True</CanGrow>
+              <ClientRectangle>3.8,0.01,2.5,0.62</ClientRectangle>
+              <Conditions isList="true" count="0" />
+              <Font>Yalda Nazanin,10</Font>
+              <GrowToHeight>True</GrowToHeight>
+              <HorAlignment>Center</HorAlignment>
+              <Margins>0.03,0.02,0.03,0.02</Margins>
+              <Name>Data_TaxAmount</Name>
+              <Page isRef="3" />
+              <Parent isRef="50" />
+              <Text>{Invoices.TaxAmount}</Text>
               <TextBrush>Black</TextBrush>
               <TextFormat Ref="54" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
@@ -821,21 +837,21 @@
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
-            </Data_TotalWithTax>
-            <Data_TaxAmount Ref="55" type="Text" isKey="true">
+            </Data_TaxAmount>
+            <Data_NetAmount Ref="55" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>3.8,0.01,2.5,0.62</ClientRectangle>
+              <ClientRectangle>6.3,0.01,2.5,0.62</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Font>Yalda Nazanin,10</Font>
               <GrowToHeight>True</GrowToHeight>
               <HorAlignment>Center</HorAlignment>
               <Margins>0.03,0.02,0.03,0.02</Margins>
-              <Name>Data_TaxAmount</Name>
+              <Name>Data_NetAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
-              <Text>{Invoices.TaxAmount}</Text>
+              <Parent isRef="50" />
+              <Text>{Invoices.NetAmount}</Text>
               <TextBrush>Black</TextBrush>
               <TextFormat Ref="56" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
@@ -848,21 +864,21 @@
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
-            </Data_TaxAmount>
-            <Data_NetAmount Ref="57" type="Text" isKey="true">
+            </Data_NetAmount>
+            <Data_DiscountAmount Ref="57" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>6.3,0.01,2.5,0.62</ClientRectangle>
+              <ClientRectangle>8.8,0.01,2.4,0.62</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Font>Yalda Nazanin,10</Font>
               <GrowToHeight>True</GrowToHeight>
               <HorAlignment>Center</HorAlignment>
               <Margins>0.03,0.02,0.03,0.02</Margins>
-              <Name>Data_NetAmount</Name>
+              <Name>Data_DiscountAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
-              <Text>{Invoices.NetAmount}</Text>
+              <Parent isRef="50" />
+              <Text>{Invoices.DiscountAmount}</Text>
               <TextBrush>Black</TextBrush>
               <TextFormat Ref="58" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
@@ -875,21 +891,21 @@
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
-            </Data_NetAmount>
-            <Data_DiscountAmount Ref="59" type="Text" isKey="true">
+            </Data_DiscountAmount>
+            <Data_GrossAmount Ref="59" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>8.8,0.01,2.4,0.62</ClientRectangle>
+              <ClientRectangle>11.2,0.01,2.5,0.62</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Font>Yalda Nazanin,10</Font>
               <GrowToHeight>True</GrowToHeight>
               <HorAlignment>Center</HorAlignment>
               <Margins>0.03,0.02,0.03,0.02</Margins>
-              <Name>Data_DiscountAmount</Name>
+              <Name>Data_GrossAmount</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
-              <Text>{Invoices.DiscountAmount}</Text>
+              <Parent isRef="50" />
+              <Text>{Invoices.GrossAmount}</Text>
               <TextBrush>Black</TextBrush>
               <TextFormat Ref="60" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
@@ -902,21 +918,21 @@
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
-            </Data_DiscountAmount>
-            <Data_GrossAmount Ref="61" type="Text" isKey="true">
+            </Data_GrossAmount>
+            <Data_UnitPrice Ref="61" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
-              <ClientRectangle>11.2,0.01,2.5,0.62</ClientRectangle>
+              <ClientRectangle>13.7,0.01,2.4,0.62</ClientRectangle>
               <Conditions isList="true" count="0" />
               <Font>Yalda Nazanin,10</Font>
               <GrowToHeight>True</GrowToHeight>
               <HorAlignment>Center</HorAlignment>
               <Margins>0.03,0.02,0.03,0.02</Margins>
-              <Name>Data_GrossAmount</Name>
+              <Name>Data_UnitPrice</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
-              <Text>{Invoices.GrossAmount}</Text>
+              <Parent isRef="50" />
+              <Text>{Invoices.UnitPrice}</Text>
               <TextBrush>Black</TextBrush>
               <TextFormat Ref="62" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
@@ -929,35 +945,8 @@
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
-            </Data_GrossAmount>
-            <Data_UnitPrice Ref="63" type="Text" isKey="true">
-              <Border>All;Black;1;Solid;False;4;Black</Border>
-              <Brush>Transparent</Brush>
-              <CanGrow>True</CanGrow>
-              <ClientRectangle>13.7,0.01,2.4,0.62</ClientRectangle>
-              <Conditions isList="true" count="0" />
-              <Font>Yalda Nazanin,10</Font>
-              <GrowToHeight>True</GrowToHeight>
-              <HorAlignment>Center</HorAlignment>
-              <Margins>0.03,0.02,0.03,0.02</Margins>
-              <Name>Data_UnitPrice</Name>
-              <Page isRef="3" />
-              <Parent isRef="52" />
-              <Text>{Invoices.UnitPrice}</Text>
-              <TextBrush>Black</TextBrush>
-              <TextFormat Ref="64" type="CurrencyFormat" isKey="true">
-                <DecimalDigits>0</DecimalDigits>
-                <GroupSeparator>,</GroupSeparator>
-                <NegativePattern>0</NegativePattern>
-                <PositivePattern>0</PositivePattern>
-                <Symbol />
-                <UseLocalSetting>False</UseLocalSetting>
-              </TextFormat>
-              <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
-              <Type>DataColumn</Type>
-              <VertAlignment>Center</VertAlignment>
             </Data_UnitPrice>
-            <Data_UnitName Ref="65" type="Text" isKey="true">
+            <Data_UnitName Ref="63" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -969,14 +958,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_UnitName</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.UnitName}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
             </Data_UnitName>
-            <Data_Quantity Ref="66" type="Text" isKey="true">
+            <Data_Quantity Ref="64" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -988,10 +977,10 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_Quantity</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.Quantity}</Text>
               <TextBrush>Black</TextBrush>
-              <TextFormat Ref="67" type="NumberFormat" isKey="true">
+              <TextFormat Ref="65" type="NumberFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
                 <GroupSeparator>,</GroupSeparator>
                 <NegativePattern>1</NegativePattern>
@@ -1002,7 +991,7 @@
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
             </Data_Quantity>
-            <Data_Description Ref="68" type="Text" isKey="true">
+            <Data_Description Ref="66" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -1013,14 +1002,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_Description</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.Description}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
             </Data_Description>
-            <Data_ProductCode Ref="69" type="Text" isKey="true">
+            <Data_ProductCode Ref="67" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -1032,14 +1021,14 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_ProductCode</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.ProductCode}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>DataColumn</Type>
               <VertAlignment>Center</VertAlignment>
             </Data_ProductCode>
-            <Data_RowNumber Ref="70" type="Text" isKey="true">
+            <Data_RowNumber Ref="68" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -1051,7 +1040,7 @@
               <Margins>0.03,0.02,0.03,0.02</Margins>
               <Name>Data_RowNumber</Name>
               <Page isRef="3" />
-              <Parent isRef="52" />
+              <Parent isRef="50" />
               <Text>{Invoices.RowNumber}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -1067,11 +1056,11 @@
           <Parent isRef="3" />
           <Sort isList="true" count="0" />
         </Data>
-        <ColumnFooterBand1 Ref="71" type="Stimulsoft.Report.Components.StiColumnFooterBand" isKey="true">
+        <ColumnFooterBand1 Ref="69" type="Stimulsoft.Report.Components.StiColumnFooterBand" isKey="true">
           <Brush>Transparent</Brush>
           <ClientRectangle>0,9.93,29.7,4</ClientRectangle>
           <Components isList="true" count="7">
-            <txtDescription Ref="72" type="Text" isKey="true">
+            <txtDescription Ref="70" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
               <ClientRectangle>0.2,1.2,29.2,1.8</ClientRectangle>
@@ -1081,13 +1070,13 @@
               <Margins>0,0,0,0</Margins>
               <Name>txtDescription</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>{Description}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
             </txtDescription>
-            <FooterInvoices_LineTotal Ref="73" type="Text" isKey="true">
+            <FooterInvoices_LineTotal Ref="71" type="Text" isKey="true">
               <Border>Top, Left, Bottom;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
@@ -1099,10 +1088,10 @@
               <Margins>0,0,0,0</Margins>
               <Name>FooterInvoices_LineTotal</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>{TotalAmount}</Text>
               <TextBrush>Black</TextBrush>
-              <TextFormat Ref="74" type="CurrencyFormat" isKey="true">
+              <TextFormat Ref="72" type="CurrencyFormat" isKey="true">
                 <DecimalDigits>0</DecimalDigits>
                 <GroupSeparator>,</GroupSeparator>
                 <NegativePattern>0</NegativePattern>
@@ -1114,7 +1103,7 @@
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </FooterInvoices_LineTotal>
-            <FooterInvoices_LineTotalLabel Ref="75" type="Text" isKey="true">
+            <FooterInvoices_LineTotalLabel Ref="73" type="Text" isKey="true">
               <Border>Top, Right, Bottom;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <ClientRectangle>5.82,0.2,2.93,0.8</ClientRectangle>
@@ -1125,13 +1114,13 @@
               <Margins>0,0,0,0</Margins>
               <Name>FooterInvoices_LineTotalLabel</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>جمع کل</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,,,WordWrap=True,A=0</TextOptions>
               <VertAlignment>Center</VertAlignment>
             </FooterInvoices_LineTotalLabel>
-            <txtContactBalance Ref="76" type="Text" isKey="true">
+            <txtContactBalance Ref="74" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
               <ClientRectangle>0.2,1,8.6,0.6</ClientRectangle>
@@ -1142,14 +1131,14 @@
               <Margins>0,0,0,0</Margins>
               <Name>txtContactBalance</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>{IIF(ShowBalance, ContactBalanceTitle + ": " + Math.Abs(ContactBalance).ToString("N0"), "")}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </txtContactBalance>
-            <Text1 Ref="77" type="Text" isKey="true">
+            <Text1 Ref="75" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
               <ClientRectangle>15.6,3.2,13.8,0.6</ClientRectangle>
@@ -1160,14 +1149,14 @@
               <Margins>0,0,0,0</Margins>
               <Name>Text1</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>امضا خریدار :</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Text1>
-            <Text2 Ref="78" type="Text" isKey="true">
+            <Text2 Ref="76" type="Text" isKey="true">
               <Brush>Transparent</Brush>
               <CanGrow>True</CanGrow>
               <ClientRectangle>0.2,3.2,13.6,0.6</ClientRectangle>
@@ -1178,14 +1167,14 @@
               <Margins>0,0,0,0</Margins>
               <Name>Text2</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>امضا فروشنده :</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
               <VertAlignment>Center</VertAlignment>
             </Text2>
-            <txtAmountInWords Ref="79" type="Text" isKey="true">
+            <txtAmountInWords Ref="77" type="Text" isKey="true">
               <Border>All;Black;1;Solid;False;4;Black</Border>
               <Brush>Transparent</Brush>
               <ClientRectangle>8.8,0.2,20.6,0.8</ClientRectangle>
@@ -1196,7 +1185,7 @@
               <Margins>0,0,0,0</Margins>
               <Name>txtAmountInWords</Name>
               <Page isRef="3" />
-              <Parent isRef="71" />
+              <Parent isRef="69" />
               <Text>{AmountInWords}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,WordWrap=True,A=0</TextOptions>
@@ -1210,8 +1199,8 @@
           <Parent isRef="3" />
           <PrintOn>OnlyLastPage</PrintOn>
         </ColumnFooterBand1>
-        <RectanglePrimitive1 Ref="80" type="RectanglePrimitive" isKey="true">
-          <ClientRectangle>0.2,0.6,29.2,1.8</ClientRectangle>
+        <RectanglePrimitive1 Ref="78" type="RectanglePrimitive" isKey="true">
+          <ClientRectangle>0.2,0.6,29.2,2</ClientRectangle>
           <Color>Black</Color>
           <Guid>aa459728c2574b739cea5dbbb3e22a7c</Guid>
           <Name>RectanglePrimitive1</Name>
@@ -1228,13 +1217,13 @@
       <PaperSize>A4</PaperSize>
       <Report isRef="0" />
       <RightToLeft>True</RightToLeft>
-      <Watermark Ref="81" type="Stimulsoft.Report.Components.StiWatermark" isKey="true">
+      <Watermark Ref="79" type="Stimulsoft.Report.Components.StiWatermark" isKey="true">
         <Font>Arial,100</Font>
         <TextBrush>[50:0:0:0]</TextBrush>
       </Watermark>
     </Page1>
   </Pages>
-  <PrinterSettings Ref="82" type="Stimulsoft.Report.Print.StiPrinterSettings" isKey="true" />
+  <PrinterSettings Ref="80" type="Stimulsoft.Report.Print.StiPrinterSettings" isKey="true" />
   <ReferencedAssemblies isList="true" count="8">
     <value>System.Dll</value>
     <value>System.Drawing.Dll</value>
@@ -1246,10 +1235,10 @@
     <value>Stimulsoft.Report.Dll</value>
   </ReferencedAssemblies>
   <ReportAlias>Report</ReportAlias>
-  <ReportChanged>11/17/2026 9:23:57 AM</ReportChanged>
+  <ReportChanged>12/12/2026 6:32:34 PM</ReportChanged>
   <ReportCreated>1/12/2016 6:02:05 PM</ReportCreated>
   <ReportFile>D:\Amin\Projects\MyFirstCoreApp\MyFirstCoreApp\Reports\Invoice.mrt</ReportFile>
-  <ReportGuid>e793a4b6caa748c4a817d3406bec7984</ReportGuid>
+  <ReportGuid>c19c5689aa814733be7110cbe018190c</ReportGuid>
   <ReportName>Report</ReportName>
   <ReportUnit>Centimeters</ReportUnit>
   <ReportVersion>2018.2.1.0</ReportVersion>
@@ -1278,7 +1267,7 @@ namespace Reports
 </Script>
   <ScriptLanguage>CSharp</ScriptLanguage>
   <Styles isList="true" count="1">
-    <Style1 Ref="83" type="Stimulsoft.Report.StiStyle" isKey="true">
+    <Style1 Ref="81" type="Stimulsoft.Report.StiStyle" isKey="true">
       <Brush>ControlLight</Brush>
       <Conditions isList="true" count="0" />
       <Font>Arial,8</Font>
