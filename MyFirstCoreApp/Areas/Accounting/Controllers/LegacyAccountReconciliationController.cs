@@ -769,26 +769,6 @@ public class LegacyAccountReconciliationController : Controller
                             : "این پرداخت هنوز تسویه قطعی نشده است؛ تا تسویه‌شدن، نباید از مانده اصل بدهی کسر شود.";
                     }
                 }
-                else if (line.ReferenceType == "LoanTaken")
-                {
-                    if (account.Name == "پرداختنی" && line.Credit > 0 && line.Debit == 0)
-                    {
-                        line.SuggestedTargetCode = "30201";
-                        line.SuggestedTargetName = "قرض‌ها و وام‌های دریافتی غیر بانکی";
-                        line.MappingStatus = "قرض شخصی غیر بانکی؛ دریافت";
-                        line.MappingReason = "این قرض از شخص حقیقی دریافت شده و طبق توضیح کاربر برای قرض‌دادن به شخص دیگری بوده است؛ بدهی آن در سرفصل قرض‌های دریافتی غیر بانکی 30201 ثبت می‌شود، نه پرداختنی تجاری یا تسهیلات بانکی.";
-                    }
-                }
-                else if (line.ReferenceType == "LoanTakenRepayment")
-                {
-                    if (account.Name == "پرداختنی" && line.Debit > 0 && line.Credit == 0)
-                    {
-                        line.SuggestedTargetCode = "30201";
-                        line.SuggestedTargetName = "قرض‌ها و وام‌های دریافتی غیر بانکی";
-                        line.MappingStatus = "قرض شخصی غیر بانکی؛ بازپرداخت";
-                        line.MappingReason = "این سطر بازپرداخت همان قرض غیر بانکی دریافتی از شخص حقیقی است و باید از مانده بدهی 30201 کسر شود.";
-                    }
-                }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
                 {
                     var expenseRemaining = expense.Amount - expense.PaidAmount;
