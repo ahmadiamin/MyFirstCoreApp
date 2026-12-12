@@ -40,50 +40,26 @@
         {
             <div class="alert alert-danger">@errorMessage</div>
         }
-        <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between">
-            <div class="mb-2 mb-md-0">
-                <strong>انتقال گروهی حساب‌های قدیمی</strong>
-                <div class="small">همه سطرهای قطعی و دارای مقصد معتبر یکجا منتقل می‌شوند؛ حساب‌های مبهم، بانکیِ شخصی و سطرهای پیش‌نویس بدون تغییر می‌مانند.</div>
-            </div>
-            <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="ApplyAllSuggestedMappings"
-                  method="post" onsubmit="return confirm('آیا انتقال گروهی تمام سطرهای دارای مقصد قطعی را اجرا می‌کنید؟ سطرهای مبهم و حساب‌های بانکی شخصی حفظ می‌شوند. در صورت بروز خطا کل عملیات برگشت می‌خورد.');">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa fa-check-double"></i> اعمال نگاشت همه حساب‌های قابل انتقال
-                </button>
-            </form>
-        </div>
-        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between">
-            <div class="mb-2 mb-md-0">
-                <strong>نهایی‌سازی حساب‌های قدیمیِ بدون گردش</strong>
-                <div class="small">حساب‌های غیر بانکیِ بدون سطر سند، پس از انتقال ارجاع‌های عملیاتی به سرفصل استاندارد، حذف نرم می‌شوند. حساب‌های بانکی شخصی دست‌نخورده می‌مانند.</div>
-            </div>
-            <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="FinalizeEmptyLegacyAccounts"
-                  method="post" onsubmit="return confirm('حساب‌های غیر بانکیِ بدون گردش با سرفصل‌های استاندارد ادغام شوند؟ اگر حتی یک حساب گردش یا ارجاع نامطمئن داشته باشد، کل عملیات بدون تغییر متوقف می‌شود.');">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-warning">
-                    <i class="fa fa-check"></i> نهایی‌سازی حساب‌های خالی
-                </button>
-            </form>
+        <div class="alert alert-info">
+            این صفحه گزارش ممیزیِ خواندنی است. حساب‌های سطح صفر و حساب‌های قدیمیِ حذف نرم‌شده، همراه با سطرهای سند فعال و حذف نرم‌شده و ارجاع‌های عملیاتی نمایش داده می‌شوند.
+            این گزارش هیچ حساب، سند یا ارجاعی را تغییر نمی‌دهد.
         </div>
 
         <div class="alert alert-info">
-            این صفحه حساب‌های قدیمیِ سطح صفر و گردش‌های باقی‌مانده آن‌ها را نمایش می‌دهد.
-            با اجرای انتقال گروهی، فقط سطرهای قطعی دارای مقصد معتبر منتقل می‌شوند؛ مبالغ، تاریخ، شرح، مرجع و ماهیت شخصی/شرکتی اسناد تغییر نمی‌کند.
-            حساب‌های بانکی شخصی و سطرهای مبهم بدون تغییر باقی می‌مانند.
+            وضعیت حذف نرم، سطح فعلی حساب، گردش‌های حذف نرم‌شده و ارجاع‌های عملیاتی در این گزارش قابل مشاهده است.
         </div>
 
         <div class="legacy-summary">
             <div class="legacy-summary-item">تعداد حساب‌های قدیمی<span class="value">@Model.TotalAccounts.ToString("N0")</span></div>
             <div class="legacy-summary-item">حساب دارای گردش<span class="value">@Model.AccountsWithActivity.ToString("N0")</span></div>
-            <div class="legacy-summary-item">تعداد سطرهای سند<span class="value">@Model.TotalLines.ToString("N0")</span></div>
+            <div class="legacy-summary-item">تعداد کل سطرهای مرتبط<span class="value">@Model.TotalLines.ToString("N0")</span></div>
             <div class="legacy-summary-item">جمع بدهکار اسناد قطعی<span class="value">@Model.PostedDebit.ToString("N0")</span></div>
             <div class="legacy-summary-item">جمع بستانکار اسناد قطعی<span class="value">@Model.PostedCredit.ToString("N0")</span></div>
         </div>
 
         @if (Model.Rows.Count == 0)
         {
-            <div class="alert alert-success">حساب قدیمیِ سطح صفر برای این شرکت پیدا نشد.</div>
+            <div class="alert alert-info">حساب قدیمیِ فعال یا حذف نرم‌شده‌ای برای ممیزی پیدا نشد.</div>
         }
         else
         {
@@ -95,15 +71,20 @@
                         <span>@row.Name</span>
                         <span class="muted"> | کد: @(string.IsNullOrWhiteSpace(row.Code) ? "بدون کد" : row.Code)</span>
                         <span class="muted"> | سطر سند: @row.TotalLineCount.ToString("N0")</span>
-                        <span class="muted"> | مانده قطعی: @row.NetBalance.ToString("N0")</span>
+                        <span class="muted"> | مانده قطعی فعال: @row.NetBalance.ToString("N0")</span>
+                        <span class="muted"> | وضعیت: @row.AccountStatusName</span>
+                        <span class="muted"> | سطح: @row.LevelNumber</span>
                     </summary>
-                    <div class="mt-2">
-                        <a asp-area="Accounting" asp-controller="LegacyAccountReconciliation"
-                           asp-action="Details" asp-route-id="@row.Id"
-                           class="btn btn-outline-primary btn-sm">
-                            <i class="fa fa-list"></i> مشاهده سطر اسناد و حساب‌های مقابل
-                        </a>
-                    </div>
+                    @if (!row.IsDeleted && row.LevelNumber == 0)
+                    {
+                        <div class="mt-2">
+                            <a asp-area="Accounting" asp-controller="LegacyAccountReconciliation"
+                               asp-action="Details" asp-route-id="@row.Id"
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fa fa-list"></i> مشاهده جزئیات سطرها و حساب‌های مقابل
+                            </a>
+                        </div>
+                    }
                     <div class="alert alert-light border mt-2 mb-2">
                         <strong>پیشنهاد کدینگ:</strong>
                         @if (!string.IsNullOrWhiteSpace(row.SuggestedCode))
@@ -120,7 +101,12 @@
                         <div class="col-md-3"><span class="muted">نوع حساب:</span> @row.AccountTypeName</div>
                         <div class="col-md-3"><span class="muted">سطر قطعی:</span> @row.PostedLineCount.ToString("N0")</div>
                         <div class="col-md-3"><span class="muted">سطر پیش‌نویس:</span> @row.DraftLineCount.ToString("N0")</div>
-                        <div class="col-md-3"><span class="muted">مانده بدهکار منهای بستانکار:</span> @row.NetBalance.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">سطح فعلی:</span> @row.LevelNumber</div>
+                        <div class="col-md-3"><span class="muted">سطر حذف نرم:</span> @row.DeletedLineCount.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">سطر سند حذف نرم:</span> @row.DeletedTransactionLineCount.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">ارجاع عملیاتی:</span> @row.OperationalReferenceCount.ToString("N0")</div>
+                        <div class="col-md-3"><span class="muted">مانده بدهکار منهای بستانکار فعال:</span> @row.NetBalance.ToString("N0")</div>
+                        <div class="col-12 mt-1"><span class="muted">جزئیات ارجاع‌ها:</span> @row.OperationalReferenceSummary</div>
                     </div>
                     @if (row.Movements.Count == 0)
                     {
@@ -134,6 +120,8 @@
                                     <tr>
                                         <th>نوع مرجع</th>
                                         <th>وضعیت سند</th>
+                                        <th>حذف نرم سطر</th>
+                                        <th>حذف نرم سند</th>
                                         <th>تعداد سطر</th>
                                         <th class="text-left">بدهکار</th>
                                         <th class="text-left">بستانکار</th>
@@ -145,6 +133,8 @@
                                         <tr>
                                             <td>@movement.ReferenceTypeName</td>
                                             <td>@(movement.IsPosted ? "قطعی" : "پیش‌نویس")</td>
+                                            <td>@(movement.IsLineDeleted ? "بله" : "خیر")</td>
+                                            <td>@(movement.IsTransactionDeleted ? "بله" : "خیر")</td>
                                             <td>@movement.LineCount.ToString("N0")</td>
                                             <td class="amount">@movement.Debit.ToString("N0")</td>
                                             <td class="amount">@movement.Credit.ToString("N0")</td>
