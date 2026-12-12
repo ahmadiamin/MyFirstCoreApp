@@ -1400,8 +1400,15 @@ public class LegacyAccountReconciliationController : Controller
                     && x.ParentId == source.Id && !x.IsDeleted))
                     throw new InvalidOperationException($"حساب «{source.Name}» زیرحساب دارد و قابل ادغام خودکار نیست.");
 
-                if (await _context.TransactionLines.AnyAsync(x => x.TenantId == tenantId.Value && x.AccountId == source.Id))
-                    throw new InvalidOperationException($"حساب «{source.Name}» هنوز سطر سند دارد؛ ابتدا گردش‌های آن باید تعیین تکلیف شوند.");
+                // همان دامنه‌ای که گزارش تطبیق نمایش می‌دهد: فقط سطرهای فعالِ همین مستأجر
+                // و اسناد متعلق به همان مستأجر مانع ادغام هستند. سطرهای حذف نرم‌شده
+                // نباید باعث مغایرت کاذب بین گزارش «بدون گردش» و عملیات نهایی‌سازی شوند.
+                if (await _context.TransactionLines.AnyAsync(x =>
+                    x.TenantId == tenantId.Value
+                    && x.AccountId == source.Id
+                    && !x.IsDeleted
+                    && x.Transaction.TenantId == tenantId.Value))
+                    throw new InvalidOperationException($"حساب «{source.Name}» هنوز سطر سند فعال دارد؛ ابتدا گردش‌های آن باید تعیین تکلیف شوند.");
 
                 if (await _context.Payments.AnyAsync(x => x.TenantId == tenantId.Value && x.BankAccountId == source.Id)
                     || await _context.Cheques.AnyAsync(x => x.TenantId == tenantId.Value && x.BankAccountId == source.Id)
