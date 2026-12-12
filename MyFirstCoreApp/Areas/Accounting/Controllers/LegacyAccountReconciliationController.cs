@@ -33,11 +33,11 @@ public class LegacyAccountReconciliationController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
-        // گزارش ممیزی: حساب‌های سطح صفر و حساب‌های قدیمیِ حذف نرم‌شده؛ فقط شرکت فعال.
+        // گزارش ممیزی: تمام حساب‌های سطح صفر، همه حساب‌های حذف نرم‌شده و نام‌های شناخته‌شده قدیمی؛ فقط شرکت فعال.
         var accounts = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
             .AsNoTracking()
             .Where(x => x.TenantId == tenantId.Value
-                && (x.LevelNumber == 0 || (x.IsDeleted && LegacyAuditAccountNames.Contains(x.Name))))
+                && (x.LevelNumber == 0 || x.IsDeleted || LegacyAuditAccountNames.Contains(x.Name)))
             .OrderBy(x => x.IsDeleted)
             .ThenBy(x => x.LevelNumber)
             .ThenBy(x => x.Code)
@@ -169,7 +169,7 @@ public class LegacyAccountReconciliationController : Controller
         var accounts = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.Account>()
             .AsNoTracking()
             .Where(x => x.TenantId == tenantId.Value
-                && (x.LevelNumber == 0 || (x.IsDeleted && LegacyAuditAccountNames.Contains(x.Name))))
+                && (x.LevelNumber == 0 || x.IsDeleted || LegacyAuditAccountNames.Contains(x.Name)))
             .OrderBy(x => x.IsDeleted)
             .ThenBy(x => x.LevelNumber)
             .ThenBy(x => x.Code)
