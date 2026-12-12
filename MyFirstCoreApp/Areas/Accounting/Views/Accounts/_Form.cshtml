@@ -222,16 +222,24 @@
             }
 
             const allowedOptions = allParentOptions.filter(function (option) {
-                return level > 1
-                    && option.level === requiredParentLevel
-                    && !option.isPostingAllowed;
+                return level > 1 && option.level === requiredParentLevel;
             });
 
             allowedOptions.forEach(function (option) {
-                parentSelect.add(new Option(option.text, option.value, false, option.value === currentValue));
+                const label = option.isPostingAllowed
+                    ? option.text + ' (ثبت مستقیم فعال؛ ابتدا غیرفعال شود)'
+                    : option.text;
+                const element = new Option(label, option.value, false,
+                    option.value === currentValue && !option.isPostingAllowed);
+
+                // حسابی که ثبت مستقیم روی آن مجاز است، طبق قواعد کدینگ
+                // نمی‌تواند والد حساب دیگری باشد؛ آن را نمایش می‌دهیم اما انتخاب‌پذیر نیست.
+                element.disabled = option.isPostingAllowed;
+                parentSelect.add(element);
             });
 
-            if (currentValue && !allowedOptions.some(x => x.value === currentValue)) {
+            const currentOption = allowedOptions.find(x => x.value === currentValue);
+            if (currentValue && (!currentOption || currentOption.isPostingAllowed)) {
                 parentSelect.value = '';
             }
 
@@ -240,7 +248,7 @@
             }
 
             if (window.jQuery) {
-                $(parentSelect).val(parentSelect.value).trigger('change.select2');
+                $(parentSelect).val(parentSelect.value).trigger('change');
             }
         }
 
