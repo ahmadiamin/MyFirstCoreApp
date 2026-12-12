@@ -122,6 +122,135 @@ public class LegacyAccountReconciliationController : Controller
 
     [HttpGet]
     [Authorize(Policy = "Account.View")]
+    public async Task<IActionResult> ExportAll()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        // یک خروجی یکپارچه از تمام حساب‌های قدیمی و تمام سطرهای مرتبط؛ فقط خواندنی.
+        var accounts = await _context.Accounts
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId.Value && x.LevelNumber == 0)
+            .OrderBy(x => x.Code)
+            .ThenBy(x => x.Name)
+            .Select(x => new { x.Id, x.Code, x.Name, AccountType = x.AccountType.ToString() })
+            .ToListAsync();
+
+        var accountIds = accounts.Select(x => x.Id).ToArray();
+        var lines = accountIds.Length == 0
+            ? new List<LegacyExportLine>()
+            : await _context.TransactionLines
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value
+                    && accountIds.Contains(x.AccountId)
+                    && x.Transaction.TenantId == tenantId.Value)
+                .OrderBy(x => x.AccountId)
+                .ThenBy(x => x.Transaction.Date)
+                .ThenBy(x => x.Transaction.Number)
+                .ThenBy(x => x.LineNumber)
+                .Select(x => new LegacyExportLine
+                {
+                    AccountId = x.AccountId,
+                    TransactionId = x.TransactionId,
+                    TransactionNumber = x.Transaction.Number,
+                    TransactionDate = x.Transaction.Date,
+                    IsPosted = x.Transaction.IsPosted,
+                    ReferenceType = x.Transaction.ReferenceType,
+                    ReferenceId = x.Transaction.ReferenceId,
+                    TransactionDescription = x.Transaction.Description,
+                    LineNumber = x.LineNumber,
+                    LineId = x.Id,
+                    Scope = x.AccountingScope.ToString(),
+                    Debit = x.Debit,
+                    Credit = x.Credit,
+                    LineDescription = x.Description,
+                    ContactName = x.Contact != null ? x.Contact.Name : null
+                })
+                .ToListAsync();
+
+        var transactionIds = lines.Select(x => x.TransactionId).Distinct().ToArray();
+        var counterpartRows = transactionIds.Length == 0
+            ? new List<LegacyExportCounterpart>()
+            : await _context.TransactionLines
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value
+                    && transactionIds.Contains(x.TransactionId)
+                    && !accountIds.Contains(x.AccountId)
+                    && x.Transaction.TenantId == tenantId.Value)
+                .Select(x => new LegacyExportCounterpart
+                {
+                    TransactionId = x.TransactionId,
+                    AccountCode = x.Account.Code,
+                    AccountName = x.Account.Name,
+                    Debit = x.Debit,
+                    Credit = x.Credit
+                })
+                .ToListAsync();
+
+        var counterpartsByTransaction = counterpartRows
+            .GroupBy(x => x.TransactionId)
+            .ToDictionary(x => x.Key, x => x.ToList());
+        var linesByAccount = lines.GroupBy(x => x.AccountId)
+            .ToDictionary(x => x.Key, x => x.ToList());
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("خروجی یکپارچه بررسی حساب‌های قدیمی");
+        sb.AppendLine($"تاریخ تهیه: {DateTime.Now:yyyy/MM/dd HH:mm}");
+        sb.AppendLine("این فایل فقط شامل اطلاعات خواندنی است و هیچ حساب یا سندی را تغییر نمی‌دهد.");
+        sb.AppendLine($"تعداد حساب‌ها: {accounts.Count:N0} | تعداد سطرهای سند: {lines.Count:N0}");
+        sb.AppendLine();
+
+        foreach (var account in accounts)
+        {
+            var accountLines = linesByAccount.TryGetValue(account.Id, out var found)
+                ? found
+                : new List<LegacyExportLine>();
+            var posted = accountLines.Where(x => x.IsPosted).ToList();
+            var suggestion = GetMappingSuggestion(account.Name, account.AccountType);
+
+            sb.AppendLine(new string('=', 72));
+            sb.AppendLine($"حساب: {account.Name} | کد قدیمی: {account.Code ?? "بدون کد"} | شناسه حساب: {account.Id} | نوع: {account.AccountType}");
+            sb.AppendLine($"تعداد سطر: {accountLines.Count:N0} | قطعی: {posted.Count:N0} | پیش‌نویس: {accountLines.Count - posted.Count:N0} | بدهکار قطعی: {posted.Sum(x => x.Debit):N0} | بستانکار قطعی: {posted.Sum(x => x.Credit):N0}");
+            sb.AppendLine($"پیشنهاد کلی: {(suggestion.Code == null ? suggestion.Status : suggestion.Code + " - " + suggestion.Name)}");
+            sb.AppendLine($"توضیح: {suggestion.Reason}");
+
+            if (accountLines.Count == 0)
+            {
+                sb.AppendLine("بدون گردش");
+                sb.AppendLine();
+                continue;
+            }
+
+            sb.AppendLine("-- سطرها: شماره سند حسابداری؛ تاریخ؛ شماره سطر؛ شناسه سطر؛ وضعیت؛ مرجع و شناسه رکورد؛ ماهیت؛ بدهکار؛ بستانکار؛ طرف حساب؛ شرح سند/سطر؛ حساب‌های مقابل");
+            foreach (var line in accountLines)
+            {
+                var reference = string.IsNullOrWhiteSpace(line.ReferenceType)
+                    ? "Manual"
+                    : line.ReferenceType;
+                var counterpartText = counterpartsByTransaction.TryGetValue(line.TransactionId, out var related)
+                    ? string.Join(" ؛ ", related.Select(x =>
+                        $"{x.AccountName}{(string.IsNullOrWhiteSpace(x.AccountCode) ? "" : " (" + x.AccountCode + ")")} [بدهکار {x.Debit:N0}، بستانکار {x.Credit:N0}]"))
+                    : "ندارد";
+                var description = string.Join(" | ", new[] { line.TransactionDescription, line.LineDescription }
+                    .Where(x => !string.IsNullOrWhiteSpace(x)));
+                sb.AppendLine(
+                    $"سند {line.TransactionNumber}؛ {line.TransactionDate:yyyy/MM/dd}؛ سطر {line.LineNumber}؛ شناسه سطر {line.LineId}؛ " +
+                    $"{(line.IsPosted ? "قطعی" : "پیش‌نویس")}؛ مرجع {reference}#{line.ReferenceId?.ToString() ?? "-"}؛ " +
+                    $"ماهیت {GetScopeName(line.Scope)}؛ بدهکار {line.Debit:N0}؛ بستانکار {line.Credit:N0}؛ " +
+                    $"طرف حساب {line.ContactName ?? "-"}؛ شرح {description}؛ مقابل: {counterpartText}");
+            }
+
+            sb.AppendLine();
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetPreamble()
+            .Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))
+            .ToArray();
+        return File(bytes, "text/plain; charset=utf-8", $"LegacyAccountReconciliation_{DateTime.Now:yyyyMMdd_HHmm}.txt");
+    }
+
+    [HttpGet]
+    [Authorize(Policy = "Account.View")]
     public async Task<IActionResult> Details(int id)
     {
         var tenantId = _currentTenant.TenantId;
@@ -852,6 +981,34 @@ public class LegacyAccountReconciliationController : Controller
             _ => (null, null, "نیازمند بررسی",
                 "نوع مرجع برای تعیین حساب مقصد کافی نیست؛ شرح سند و حساب‌های مقابل باید بررسی شوند.")
         };
+    }
+
+    private sealed class LegacyExportLine
+    {
+        public int AccountId { get; set; }
+        public int TransactionId { get; set; }
+        public int TransactionNumber { get; set; }
+        public DateOnly TransactionDate { get; set; }
+        public bool IsPosted { get; set; }
+        public string? ReferenceType { get; set; }
+        public int? ReferenceId { get; set; }
+        public string? TransactionDescription { get; set; }
+        public int LineNumber { get; set; }
+        public int LineId { get; set; }
+        public string Scope { get; set; } = string.Empty;
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
+        public string? LineDescription { get; set; }
+        public string? ContactName { get; set; }
+    }
+
+    private sealed class LegacyExportCounterpart
+    {
+        public int TransactionId { get; set; }
+        public string? AccountCode { get; set; }
+        public string AccountName { get; set; } = string.Empty;
+        public decimal Debit { get; set; }
+        public decimal Credit { get; set; }
     }
 
     private sealed class InvoiceSourceInfo
