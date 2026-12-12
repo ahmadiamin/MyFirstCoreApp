@@ -401,6 +401,154 @@ public class LegacyAccountReconciliationController : Controller
         }
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Account.Edit")]
+    public async Task<IActionResult> ApplyAllSuggestedMappings()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        try
+        {
+            var legacyAccountIds = await _context.Accounts
+                .AsNoTracking()
+                .Where(x => x.TenantId == tenantId.Value && x.LevelNumber == 0)
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            var movedLines = 0;
+            var processedAccounts = 0;
+            var skippedAccounts = 0;
+            var auditRows = new List<object>();
+
+            foreach (var accountId in legacyAccountIds)
+            {
+                var detailsResult = await Details(accountId);
+                if (detailsResult is not ViewResult detailsView
+                    || detailsView.Model is not LegacyAccountReconciliationDetailsViewModel model)
+                {
+                    skippedAccounts++;
+                    continue;
+                }
+
+                var mappings = model.Lines
+                    .Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode))
+                    .ToList();
+
+                if (mappings.Count == 0
+                    || mappings.Any(x => !x.IsPosted)
+                    || mappings.Select(x => x.TransactionLineId).Distinct().Count() != mappings.Count)
+                {
+                    skippedAccounts++;
+                    continue;
+                }
+
+                // دریافتنی می‌تواند بخشی از سطرهای قطعی و روشن را منتقل کند؛
+                // سایر حساب‌ها فقط وقتی منتقل می‌شوند که تمام سطرها مقصد قطعی داشته باشند.
+                if (model.AccountName != "دریافتنی"
+                    && (model.UnmappedLineCount != 0
+                        || model.NoChangeLineCount != 0
+                        || mappings.Count != model.Lines.Count))
+                {
+                    skippedAccounts++;
+                    continue;
+                }
+
+                var targetCodes = mappings.Select(x => x.SuggestedTargetCode!)
+                    .Distinct(StringComparer.Ordinal).ToArray();
+                var targetCandidates = await _context.Accounts
+                    .Where(x => x.TenantId == tenantId.Value && targetCodes.Contains(x.Code!))
+                    .ToListAsync();
+
+                var targetByCode = new Dictionary<string, MyFirstCoreApp.Domain.Entities.Accounting.Account>(StringComparer.Ordinal);
+                var targetsValid = true;
+                foreach (var code in targetCodes)
+                {
+                    var matches = targetCandidates.Where(x => x.Code == code).ToList();
+                    if (matches.Count != 1 || !matches[0].IsActive
+                        || matches[0].LevelNumber <= 0 || !matches[0].IsPostingAllowed)
+                    {
+                        targetsValid = false;
+                        break;
+                    }
+                    targetByCode.Add(code, matches[0]);
+                }
+
+                if (!targetsValid)
+                {
+                    skippedAccounts++;
+                    continue;
+                }
+
+                var lineIds = mappings.Select(x => x.TransactionLineId).ToArray();
+                var ledgerLines = await _context.TransactionLines
+                    .Where(x => x.TenantId == tenantId.Value
+                        && x.AccountId == accountId
+                        && lineIds.Contains(x.Id)
+                        && x.Transaction.TenantId == tenantId.Value
+                        && x.Transaction.IsPosted)
+                    .ToListAsync();
+
+                if (ledgerLines.Count != mappings.Count)
+                {
+                    skippedAccounts++;
+                    continue;
+                }
+
+                var mappingByLineId = mappings.ToDictionary(x => x.TransactionLineId);
+                foreach (var ledgerLine in ledgerLines)
+                {
+                    var mapping = mappingByLineId[ledgerLine.Id];
+                    var target = targetByCode[mapping.SuggestedTargetCode!];
+                    auditRows.Add(new
+                    {
+                        AccountId = accountId,
+                        AccountName = model.AccountName,
+                        TransactionLineId = ledgerLine.Id,
+                        TransactionId = ledgerLine.TransactionId,
+                        TransactionNumber = mapping.TransactionNumber,
+                        LineNumber = mapping.LineNumber,
+                        OldAccountId = ledgerLine.AccountId,
+                        NewAccountId = target.Id,
+                        TargetCode = target.Code
+                    });
+                    ledgerLine.AccountId = target.Id;
+                }
+
+                movedLines += ledgerLines.Count;
+                processedAccounts++;
+            }
+
+            if (movedLines == 0)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "هیچ حسابی شرایط انتقال امن و خودکار را نداشت؛ هیچ تغییری اعمال نشد.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            _logger.LogInformation(
+                "Bulk legacy account mapping completed for tenant {TenantId}. Accounts: {AccountCount}, lines: {LineCount}, skipped: {SkippedCount}. Details: {@LineMappings}",
+                tenantId.Value, processedAccounts, movedLines, skippedAccounts, auditRows);
+
+            TempData["Success"] = $"انتقال گروهی انجام شد: {movedLines:N0} سطر از {processedAccounts:N0} حساب منتقل شد؛ {skippedAccounts:N0} حساب به دلیل ابهام، سطر غیرقطعی یا نبود مقصد معتبر بدون تغییر ماند.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogError(ex, "Bulk legacy account mapping failed for tenant {TenantId}.", tenantId.Value);
+            TempData["Error"] = "انتقال گروهی انجام نشد؛ تمام تغییرات این عملیات برگشت داده شد.";
+            return RedirectToAction(nameof(Index));
+        }
+    }
+
     [HttpGet]
     [Authorize(Policy = "Account.View")]
     public async Task<IActionResult> Details(int id)
