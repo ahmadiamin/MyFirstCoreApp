@@ -39,7 +39,8 @@
                         <th>کد فعلی</th>
                         <th>کد پیشنهادی</th>
                         <th>سطح فعلی</th>
-                        <th>مالکیت</th>
+                        <th>مالکیت فعلی</th>
+                        <th>مالکیت پس از کدگذاری</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -51,6 +52,7 @@
                             <td><bdi dir="ltr">@(suffixes.TryGetValue(account.Name, out var suffix) ? "1010101" + suffix : "—")</bdi></td>
                             <td>@(account.LevelNumber == 0 ? "قدیمی" : account.LevelNumber.ToString())</td>
                             <td>@(account.BankOwnershipScope == MyFirstCoreApp.Domain.Enums.AccountingScope.Personal ? "شخصی" : account.BankOwnershipScope.ToString())</td>
+                            <td><span class="badge badge-success">شخصی</span></td>
                         </tr>
                     }
                 </tbody>
