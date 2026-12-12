@@ -30,7 +30,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="ParentId"></label>
-            <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control account-parent-select" id="ParentId">
+            <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control select2 account-select2 account-parent-select" id="ParentId">
                 <option value="">-- بدون حساب والد --</option>
             </select>
             <span asp-validation-for="ParentId" class="text-danger"></span>
@@ -203,25 +203,35 @@
 
         if (!levelSelect || !parentSelect || !postingCheckbox) return;
 
+        const allParentOptions = Array.from(parentSelect.options)
+            .filter(option => option.value)
+            .map(option => ({
+                value: option.value,
+                text: option.text,
+                level: Number(parentLevels[option.value]?.levelNumber ?? parentLevels[option.value]?.LevelNumber),
+                isPostingAllowed: Boolean(parentLevels[option.value]?.isPostingAllowed ?? parentLevels[option.value]?.IsPostingAllowed)
+            }));
+
         function refreshLevelOptions(updatePostingDefault) {
             const level = parseInt(levelSelect.value || '0', 10);
             const requiredParentLevel = level - 1;
+            const currentValue = parentSelect.value;
 
-            Array.from(parentSelect.options).forEach(function (option) {
-                if (!option.value) {
-                    option.hidden = false;
-                    option.disabled = false;
-                    return;
-                }
+            while (parentSelect.options.length > 1) {
+                parentSelect.remove(1);
+            }
 
-                const parentLevel = parentLevels[option.value];
-                const allowed = level <= 0 || (level > 1 && Number(parentLevel) === requiredParentLevel);
-                option.hidden = !allowed;
-                option.disabled = !allowed;
+            const allowedOptions = allParentOptions.filter(function (option) {
+                return level > 1
+                    && option.level === requiredParentLevel
+                    && !option.isPostingAllowed;
             });
 
-            const selected = parentSelect.options[parentSelect.selectedIndex];
-            if (selected && selected.value && selected.disabled) {
+            allowedOptions.forEach(function (option) {
+                parentSelect.add(new Option(option.text, option.value, false, option.value === currentValue));
+            });
+
+            if (currentValue && !allowedOptions.some(x => x.value === currentValue)) {
                 parentSelect.value = '';
             }
 
@@ -229,7 +239,9 @@
                 postingCheckbox.checked = postingDefaults[level];
             }
 
-            if (window.jQuery) $(parentSelect).trigger('change');
+            if (window.jQuery) {
+                $(parentSelect).val(parentSelect.value).trigger('change.select2');
+            }
         }
 
         levelSelect.addEventListener('change', function () {
