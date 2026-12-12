@@ -26,8 +26,7 @@
     </div>
     <div class="card-body">
         <div class="alert alert-info">
-            این صفحه فقط سطرهای اسناد مرتبط با حساب را به همراه حساب‌های طرف مقابل و شناسه مرجع نشان می‌دهد؛ هیچ اطلاعاتی تغییر نمی‌کند.
-            تفکیک شخصی/شرکتی در جمع‌بندی، ماهیت ذخیره‌شده روی سطر سند را نشان می‌دهد؛ تأییدهای انجام‌شده در گفتگو تا زمان اجرای اصلاح کنترل‌شده، اطلاعات تاریخی را تغییر نمی‌دهند.
+            این صفحه مقصد پیشنهادی هر سطر را بر اساس نوع سند و اطلاعات رکورد مرجع نشان می‌دهد. تعیین کد حساب مستقل از ماهیت شخصی/شرکتی است؛ مقدار ماهیت تاریخی حفظ می‌شود و هیچ سطر یا حسابی در این صفحه تغییر نمی‌کند.
         </div>
         <div class="legacy-detail-summary">
             <div class="legacy-detail-box">نام حساب<strong class="d-block mt-1">@Model.AccountName</strong></div>
@@ -50,11 +49,11 @@
                 <div class="card-body">
                     <div class="legacy-detail-summary">
                         <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">پیشنهاد مشروط<strong class="d-block mt-1">@Model.ConditionalLineCount.ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.ConditionalLineCount.ToString("N0")</strong></div>
                         <div class="legacy-detail-box">تأییدشده برای انتقال<strong class="d-block mt-1">@Model.ConfirmedLineCount.ToString("N0")</strong></div>
                         <div class="legacy-detail-box">بدون مقصد؛ نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
                         <div class="alert alert-warning mt-2 mb-0">
-                            داشتن کد مقصد به معنی تأیید انتقال نیست. پیشنهادهای مشروط تا زمان تأیید ماهیت، تطبیق سند مرجع و کنترل حساب مقابل قابل اجرا نیستند.
+                            پیشنهادهای دارای مقصد بر اساس اطلاعات واقعی سند و رکورد مرجع تعیین شده‌اند. ماهیت شخصی/شرکتی تاریخی جداگانه حفظ می‌شود و به‌صورت خودکار تغییر نمی‌کند؛ سطرهای بدون مقصد همچنان نیازمند بررسی هستند.
                         </div>
                     </div>
                     @if (Model.SuggestedMappings.Count == 0)
