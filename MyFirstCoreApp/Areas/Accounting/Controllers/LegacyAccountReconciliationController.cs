@@ -406,19 +406,22 @@ public class LegacyAccountReconciliationController : Controller
                         && allocationTotal == payment.AllocatedAmount
                         && payment.AllocatedAmount == payment.Amount;
 
-                    if (account.Name == "پرداختنی" && allocationsFullyReconcile)
+                    if (account.Name == "پرداختنی"
+                        && allocationsFullyReconcile
+                        && line.Debit > 0
+                        && line.Credit == 0)
                     {
                         line.SuggestedTargetCode = "3010301";
                         line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
                         line.MappingStatus = "تطبیق مبلغ با تخصیص فاکتور خرید";
-                        line.MappingReason = "تمام مبلغ پرداخت با مجموع تخصیص‌های ثبت‌شده به فاکتورهای خرید/برگشت خرید برابر است؛ قبل از انتقال، مانده هر فاکتور و طرف حساب نیز کنترل شود.";
+                        line.MappingReason = "تمام مبلغ پرداخت با مجموع تخصیص‌های ثبت‌شده به فاکتورهای خرید/برگشت خرید برابر است و این سطر بدهکارِ حساب پرداختنی است؛ قبل از انتقال، مانده هر فاکتور و طرف حساب نیز کنترل شود.";
                     }
                     else if (account.Name == "پرداختنی" && payment.Allocations.Count > 0)
                     {
                         line.SuggestedTargetCode = null;
                         line.SuggestedTargetName = null;
-                        line.MappingStatus = "نیازمند بررسی مبلغ تخصیص";
-                        line.MappingReason = $"تخصیص‌ها به‌طور کامل با مبلغ پرداخت تطبیق ندارند (مبلغ پرداخت: {payment.Amount:N0}، مبلغ تخصیص‌یافته: {payment.AllocatedAmount:N0}، جمع ریز تخصیص‌ها: {allocationTotal:N0})؛ تا رفع اختلاف به پرداختنی تجاری منتقل نشود.";
+                        line.MappingStatus = "نیازمند بررسی جهت یا مبلغ تخصیص";
+                        line.MappingReason = $"فقط سطر بدهکارِ حساب پرداختنی با تخصیص کامل به فاکتورهای خرید/برگشت خرید قابل نگاشت است. جهت سطر: بدهکار {line.Debit:N0}، بستانکار {line.Credit:N0}؛ مبلغ پرداخت: {payment.Amount:N0}، مبلغ تخصیص‌یافته: {payment.AllocatedAmount:N0}، جمع ریز تخصیص‌ها: {allocationTotal:N0}. تا رفع اختلاف/تأیید جهت منتقل نشود.";
                     }
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
