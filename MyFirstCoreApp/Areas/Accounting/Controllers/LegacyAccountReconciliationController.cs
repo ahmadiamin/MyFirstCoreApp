@@ -1177,7 +1177,9 @@ public class LegacyAccountReconciliationController : Controller
 
             foreach (var invoiceLine in unreferencedSalesInvoices)
             {
-                var invoiceText = invoiceLine.TransactionDescription ?? invoiceLine.Description ?? string.Empty;
+                // شرح سند و شرح سطر ممکن است هرکدام بخشی از عبارت شماره فاکتور را داشته باشند؛
+                // هر دو با هم بررسی می‌شوند تا وجود شرح غیرخالی، شرح دیگر را پنهان نکند.
+                var invoiceText = $"{invoiceLine.TransactionDescription} {invoiceLine.Description}";
                 const string invoiceMarker = "فاکتور فروش شماره ";
                 var markerIndex = invoiceText.IndexOf(invoiceMarker, StringComparison.Ordinal);
                 if (markerIndex < 0) continue;
