@@ -120,6 +120,36 @@ public class AccountsController : Controller
         });
     }
 
+    // پیش‌نمایش کد بعدی؛ کد نهایی هنگام ذخیره مجدداً در سرور تولید می‌شود.
+    [HttpGet]
+    [Authorize(Policy = "Account.Create")]
+    public async Task<IActionResult> GetNextCode(int levelNumber, int? parentId)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+        if (levelNumber is < 1 or > 5)
+            return BadRequest(new { success = false, message = "فقط پنج سطح اصلی کدینگ قابل ایجاد است." });
+
+        var configured = await _context.AccountCodingLevels.AnyAsync(x =>
+            x.TenantId == tenantId.Value && x.LevelNumber == levelNumber);
+        if (!configured)
+            return BadRequest(new { success = false, message = "این سطح در تنظیمات کدینگ تعریف نشده است." });
+
+        var parentError = await ValidateSelectedParentAsync(parentId, levelNumber, tenantId.Value);
+        if (!string.IsNullOrWhiteSpace(parentError))
+            return BadRequest(new { success = false, message = parentError });
+
+        try
+        {
+            var code = await _accountCodingService.GenerateNextCodeAsync(levelNumber, parentId);
+            return Json(new { success = true, code });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
     // GET: /Accounting/Accounts/Create
     [Authorize(Policy = "Account.Create")]
     public async Task<IActionResult> Create(int? parentId = null)
@@ -502,8 +532,10 @@ public class AccountsController : Controller
 
         if (tenantId.HasValue)
         {
+            // برای حساب‌های جدید فقط پنج سطح اصلی در دسترس است؛ سطح‌های قدیمی‌تر فقط در ویرایش همان حساب حفظ می‌شوند.
             var levels = await _context.AccountCodingLevels
-                .Where(x => x.TenantId == tenantId.Value)
+                .Where(x => x.TenantId == tenantId.Value
+                    && (x.LevelNumber <= 5 || (model.Id > 0 && x.LevelNumber == model.LevelNumber)))
                 .OrderBy(x => x.LevelNumber)
                 .ToListAsync();
 
@@ -588,46 +620,34 @@ public class AccountsController : Controller
             return;
         }
 
-        if (!setting.AutoGenerateCodes && !setting.AllowManualCodeEdit)
+        var isNewAccount = account.Id == 0;
+        var hierarchyChanged = !isNewAccount
+            && (originalLevelNumber != model.LevelNumber || originalParentId != model.ParentId);
+
+        if (hierarchyChanged && await _context.Accounts.AnyAsync(x =>
+                x.TenantId == tenantId.Value && x.ParentId == account.Id && x.Id != account.Id && !x.IsDeleted))
         {
-            ModelState.AddModelError(nameof(model.Code), "در تنظیمات کدینگ، نه تولید خودکار و نه ورود دستی کد فعال نیست.");
+            ModelState.AddModelError(nameof(model.ParentId),
+                "حسابی که زیرحساب دارد، قابل انتقال به سطح یا حساب والد دیگری نیست.");
             return;
         }
 
-        if (setting.AutoGenerateCodes)
+        // کد حساب جدید همیشه در سرور ساخته می‌شود؛ در ویرایش عادی کد قبلی حفظ می‌شود.
+        if (isNewAccount || hierarchyChanged)
         {
-            var isNewAccount = account.Id == 0;
-            var hierarchyChanged = !isNewAccount
-                && (originalLevelNumber != model.LevelNumber || originalParentId != model.ParentId);
-            var codeUnchanged = !isNewAccount
-                && string.Equals(model.Code?.Trim(), originalCode, StringComparison.Ordinal);
-
-            if (hierarchyChanged && await _context.Accounts.AnyAsync(x => x.ParentId == account.Id && x.Id != account.Id))
+            try
             {
-                ModelState.AddModelError(nameof(model.ParentId),
-                    "حسابی که زیرحساب دارد، قابل انتقال به سطح یا حساب والد دیگری نیست.");
+                model.Code = await _accountCodingService.GenerateNextCodeAsync(model.LevelNumber, model.ParentId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(model.ParentId), ex.Message);
                 return;
             }
-
-            if (!setting.AllowManualCodeEdit && !hierarchyChanged && !isNewAccount)
-                model.Code = originalCode;
-
-            var shouldGenerate = string.IsNullOrWhiteSpace(model.Code)
-                || (!setting.AllowManualCodeEdit && (isNewAccount || hierarchyChanged))
-                || (hierarchyChanged && codeUnchanged);
-
-            if (shouldGenerate)
-            {
-                try
-                {
-                    model.Code = await _accountCodingService.GenerateNextCodeAsync(model.LevelNumber, model.ParentId);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    ModelState.AddModelError(nameof(model.Code), ex.Message);
-                    return;
-                }
-            }
+        }
+        else
+        {
+            model.Code = originalCode ?? account.Code;
         }
 
         account.Code = model.Code?.Trim();
