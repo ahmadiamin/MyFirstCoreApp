@@ -287,7 +287,7 @@
               <Name>txtAccountingNumber</Name>
               <Page isRef="3" />
               <Parent isRef="4" />
-              <Text>شماره سند : {AccountingDocumentNumber}</Text>
+              <Text>{AccountingDocumentNumber}</Text>
               <TextBrush>Black</TextBrush>
               <TextOptions>,,RightToLeft=True,,,A=0</TextOptions>
               <Type>Expression</Type>
