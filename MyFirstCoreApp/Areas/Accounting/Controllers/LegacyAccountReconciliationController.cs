@@ -191,7 +191,6 @@ public class LegacyAccountReconciliationController : Controller
         var accountIds = accounts.Select(x => x.Id).ToArray();
         var referencesByAccount = await GetOperationalReferenceSummaryAsync(tenantId.Value, accountIds);
         var operationalAuditRows = await GetOperationalReferenceAuditAsync(tenantId.Value, accountIds);
-        var operationalAuditRows = await GetOperationalReferenceAuditAsync(tenantId.Value, accountIds);
         var lines = accountIds.Length == 0
             ? new List<LegacyExportLine>()
             : await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
