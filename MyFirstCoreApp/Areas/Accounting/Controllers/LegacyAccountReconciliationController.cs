@@ -1480,6 +1480,26 @@ public class LegacyAccountReconciliationController : Controller
                         target.Name = "هزینه خودرو";
                 }
 
+                var hasRemainingExpenseReference = await _context.ProjectExpenses.AnyAsync(
+                    x => x.TenantId == tenantId.Value && x.ExpenseAccountId == source.Id);
+                var hasRemainingFinancingReference = await _context.BankFinancings.AnyAsync(x =>
+                    x.TenantId == tenantId.Value
+                    && (x.DisbursementAccountId == source.Id
+                        || x.LiabilityAccountId == source.Id
+                        || x.InterestExpenseAccountId == source.Id
+                        || x.LateFeeExpenseAccountId == source.Id));
+                var hasRemainingFeeReference = await _context.TenantPaymentSettings.AnyAsync(x =>
+                    x.TenantId == tenantId.Value
+                    && (x.CashFeeExpenseAccountId == source.Id
+                        || x.BankTransferFeeExpenseAccountId == source.Id
+                        || x.CardFeeExpenseAccountId == source.Id
+                        || x.PosFeeExpenseAccountId == source.Id
+                        || x.InternetFeeExpenseAccountId == source.Id
+                        || x.OtherFeeExpenseAccountId == source.Id));
+
+                if (hasRemainingExpenseReference || hasRemainingFinancingReference || hasRemainingFeeReference)
+                    throw new InvalidOperationException($"پس از تعیین مقصد، هنوز ارجاع عملیاتی به حساب «{source.Name}» باقی مانده است؛ هیچ حسابی حذف نرم نمی‌شود.");
+
                 source.IsDeleted = true;
                 source.DeletedAt = DateTime.UtcNow;
                 source.UpdatedAt = DateTime.UtcNow;
