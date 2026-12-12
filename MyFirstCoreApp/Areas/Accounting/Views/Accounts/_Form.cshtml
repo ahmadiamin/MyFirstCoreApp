@@ -30,7 +30,7 @@
     <div class="col-md-6">
         <div class="form-group">
             <label asp-for="ParentId"></label>
-            <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control select2 account-select2" id="ParentId">
+            <select asp-for="ParentId" asp-items="Model.ParentOptions" class="form-control account-parent-select" id="ParentId">
                 <option value="">-- بدون حساب والد --</option>
             </select>
             <span asp-validation-for="ParentId" class="text-danger"></span>
