@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -224,15 +225,17 @@ public class AccountsController : Controller
             IsPostingAllowed = model.IsPostingAllowed
         };
 
-        await PrepareCodingAsync(entity, model);
-        if (!ModelState.IsValid)
+        // شماره‌گذاری و ثبت حساب در یک تراکنش سریالی انجام می‌شود تا دو ثبت هم‌زمان کد یکسان نگیرند.
+        await using (var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable))
         {
-            await PopulateFormOptionsAsync(model);
-            return View(model);
-        }
+            await PrepareCodingAsync(entity, model);
+            if (!ModelState.IsValid)
+            {
+                await transaction.RollbackAsync();
+                await PopulateFormOptionsAsync(model);
+                return View(model);
+            }
 
-        await using (var transaction = await _context.Database.BeginTransactionAsync())
-        {
             var parentError = await ConvertSelectedParentToNonPostingAsync(model.ParentId, tenantId.Value);
             if (!string.IsNullOrWhiteSpace(parentError))
             {
