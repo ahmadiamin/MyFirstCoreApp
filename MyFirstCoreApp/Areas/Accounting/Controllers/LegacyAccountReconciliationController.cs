@@ -400,14 +400,25 @@ public class LegacyAccountReconciliationController : Controller
                             $"فاکتور {GetInvoiceTypeName(a.InvoiceType)} شماره {a.InvoiceNumber}: {a.Amount:N0}"));
                     line.SourceDetail = $"پرداخت شماره {payment.Number:N0} | طرف حساب: {payment.ContactName ?? "بدون طرف حساب"} | حساب بانکی: {payment.BankAccountName ?? "مشخص‌نشده"} ({GetScopeName(payment.BankOwnershipScope)}) | مبلغ: {payment.Amount:N0} | تخصیص‌یافته: {payment.AllocatedAmount:N0} | {allocations}";
 
-                    if (account.Name == "پرداختنی"
-                        && payment.Allocations.Count > 0
-                        && payment.Allocations.All(a => a.InvoiceType is "Purchase" or "PurchaseReturn"))
+                    var allocationTotal = payment.Allocations.Sum(a => a.Amount);
+                    var allocationsFullyReconcile = payment.Allocations.Count > 0
+                        && payment.Allocations.All(a => a.Amount > 0 && a.InvoiceType is "Purchase" or "PurchaseReturn")
+                        && allocationTotal == payment.AllocatedAmount
+                        && payment.AllocatedAmount == payment.Amount;
+
+                    if (account.Name == "پرداختنی" && allocationsFullyReconcile)
                     {
                         line.SuggestedTargetCode = "3010301";
                         line.SuggestedTargetName = "حساب‌های پرداختنی تجاری";
-                        line.MappingStatus = "تطبیق‌شده با تخصیص فاکتور خرید";
-                        line.MappingReason = "تخصیص‌های ثبت‌شده این پرداخت فقط به فاکتور خرید یا برگشت از خرید هستند. ارتباط مبلغ و مانده هر فاکتور پیش از انتقال نهایی کنترل شود.";
+                        line.MappingStatus = "تطبیق مبلغ با تخصیص فاکتور خرید";
+                        line.MappingReason = "تمام مبلغ پرداخت با مجموع تخصیص‌های ثبت‌شده به فاکتورهای خرید/برگشت خرید برابر است؛ قبل از انتقال، مانده هر فاکتور و طرف حساب نیز کنترل شود.";
+                    }
+                    else if (account.Name == "پرداختنی" && payment.Allocations.Count > 0)
+                    {
+                        line.SuggestedTargetCode = null;
+                        line.SuggestedTargetName = null;
+                        line.MappingStatus = "نیازمند بررسی مبلغ تخصیص";
+                        line.MappingReason = $"تخصیص‌ها به‌طور کامل با مبلغ پرداخت تطبیق ندارند (مبلغ پرداخت: {payment.Amount:N0}، مبلغ تخصیص‌یافته: {payment.AllocatedAmount:N0}، جمع ریز تخصیص‌ها: {allocationTotal:N0})؛ تا رفع اختلاف به پرداختنی تجاری منتقل نشود.";
                     }
                 }
                 else if (line.ReferenceType == "ProjectExpense" && expenseSourceById.TryGetValue(line.ReferenceId.Value, out var expense))
