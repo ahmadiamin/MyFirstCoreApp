@@ -45,10 +45,6 @@
             این گزارش هیچ حساب، سند یا ارجاعی را تغییر نمی‌دهد.
         </div>
 
-        <div class="alert alert-info">
-            وضعیت حذف نرم، سطح فعلی حساب، گردش‌های حذف نرم‌شده و ارجاع‌های عملیاتی در این گزارش قابل مشاهده است.
-        </div>
-
         <div class="legacy-summary">
             <div class="legacy-summary-item">تعداد حساب‌های قدیمی<span class="value">@Model.TotalAccounts.ToString("N0")</span></div>
             <div class="legacy-summary-item">حساب دارای گردش<span class="value">@Model.AccountsWithActivity.ToString("N0")</span></div>
@@ -75,16 +71,6 @@
                         <span class="muted"> | وضعیت: @row.AccountStatusName</span>
                         <span class="muted"> | سطح: @row.LevelNumber</span>
                     </summary>
-                    @if (!row.IsDeleted && row.LevelNumber == 0)
-                    {
-                        <div class="mt-2">
-                            <a asp-area="Accounting" asp-controller="LegacyAccountReconciliation"
-                               asp-action="Details" asp-route-id="@row.Id"
-                               class="btn btn-outline-primary btn-sm">
-                                <i class="fa fa-list"></i> مشاهده جزئیات سطرها و حساب‌های مقابل
-                            </a>
-                        </div>
-                    }
                     <div class="alert alert-light border mt-2 mb-2">
                         <strong>پیشنهاد کدینگ:</strong>
                         @if (!string.IsNullOrWhiteSpace(row.SuggestedCode))
