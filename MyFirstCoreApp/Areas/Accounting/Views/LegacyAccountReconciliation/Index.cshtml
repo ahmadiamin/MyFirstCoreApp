@@ -29,6 +29,27 @@
         </div>
     </div>
     <div class="card-body">
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="alert alert-success">@successMessage</div>
+        }
+        @if (TempData["Error"] is string errorMessage)
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+        <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between">
+            <div class="mb-2 mb-md-0">
+                <strong>انتقال گروهی حساب‌های قدیمی</strong>
+                <div class="small">همه سطرهای قطعی و دارای مقصد معتبر یکجا منتقل می‌شوند؛ حساب‌های مبهم، بانکیِ شخصی و سطرهای پیش‌نویس بدون تغییر می‌مانند.</div>
+            </div>
+            <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="ApplyAllSuggestedMappings"
+                  method="post" onsubmit="return confirm('آیا انتقال گروهی تمام سطرهای دارای مقصد قطعی را اجرا می‌کنید؟ سطرهای مبهم و حساب‌های بانکی شخصی حفظ می‌شوند. در صورت بروز خطا کل عملیات برگشت می‌خورد.');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-check-double"></i> اعمال نگاشت همه حساب‌های قابل انتقال
+                </button>
+            </form>
+        </div>
         <div class="alert alert-info">
             این صفحه فقط گزارش‌گیری می‌کند. هیچ حساب، سند، گردش یا مانده‌ای در این مرحله تغییر نمی‌کند.
             حساب‌های سطح صفر به‌عنوان حساب‌های قدیمیِ خارج از کدینگ جدید نمایش داده شده‌اند.
