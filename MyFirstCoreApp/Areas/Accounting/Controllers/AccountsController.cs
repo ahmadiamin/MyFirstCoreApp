@@ -488,10 +488,9 @@ public class AccountsController : Controller
             var parents = await _context.Accounts
                 .Where(x => x.TenantId == tenantId.Value
                     && x.LevelNumber > 0
-                    && !x.IsPostingAllowed
                     && (!excludeAccountId.HasValue || x.Id != excludeAccountId.Value))
                 .OrderBy(x => x.Code)
-                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber })
+                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber, x.IsPostingAllowed })
                 .ToListAsync();
 
             model.ParentOptions = parents.Select(x => new SelectListItem
@@ -499,7 +498,7 @@ public class AccountsController : Controller
                 Value = x.Id.ToString(),
                 Text = (x.Code ?? "") + " - " + x.Name
             }).ToList();
-            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => x.LevelNumber);
+            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => new { x.LevelNumber, x.IsPostingAllowed });
         }
         else
         {
