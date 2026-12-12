@@ -50,6 +50,20 @@
                 </button>
             </form>
         </div>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between">
+            <div class="mb-2 mb-md-0">
+                <strong>نهایی‌سازی حساب‌های قدیمیِ بدون گردش</strong>
+                <div class="small">حساب‌های غیر بانکیِ بدون سطر سند، پس از انتقال ارجاع‌های عملیاتی به سرفصل استاندارد، حذف نرم می‌شوند. حساب‌های بانکی شخصی دست‌نخورده می‌مانند.</div>
+            </div>
+            <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="FinalizeEmptyLegacyAccounts"
+                  method="post" onsubmit="return confirm('حساب‌های غیر بانکیِ بدون گردش با سرفصل‌های استاندارد ادغام شوند؟ اگر حتی یک حساب گردش یا ارجاع نامطمئن داشته باشد، کل عملیات بدون تغییر متوقف می‌شود.');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-warning">
+                    <i class="fa fa-check"></i> نهایی‌سازی حساب‌های خالی
+                </button>
+            </form>
+        </div>
+
         <div class="alert alert-info">
             این صفحه حساب‌های قدیمیِ سطح صفر و گردش‌های باقی‌مانده آن‌ها را نمایش می‌دهد.
             با اجرای انتقال گروهی، فقط سطرهای قطعی دارای مقصد معتبر منتقل می‌شوند؛ مبالغ، تاریخ، شرح، مرجع و ماهیت شخصی/شرکتی اسناد تغییر نمی‌کند.
