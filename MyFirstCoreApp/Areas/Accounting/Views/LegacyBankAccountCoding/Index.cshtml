@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "کدگذاری حساب‌های بانکی شخصی";
+    var accounts = ViewBag.Accounts as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+}
+
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-sitemap"></i> تبدیل حساب‌های بانکی قدیمی به تفصیلی سطح پنجم</h3>
+    </div>
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <p>
+            پنج حساب بانکی شخصی زیر، بدون تغییر شناسه حساب و بدون جابه‌جایی گردش‌ها،
+            به‌عنوان تفصیلی مستقل زیر حساب <bdi dir="ltr">1010101 - ریالی</bdi> قرار می‌گیرند.
+            مالکیت همه آن‌ها شخصی باقی می‌ماند.
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>حساب بانکی</th>
+                        <th>کد فعلی</th>
+                        <th>سطح فعلی</th>
+                        <th>مالکیت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var account in accounts)
+                    {
+                        <tr>
+                            <td>@account.Name</td>
+                            <td><bdi dir="ltr">@(account.Code ?? "بدون کد")</bdi></td>
+                            <td>@(account.LevelNumber == 0 ? "قدیمی" : account.LevelNumber.ToString())</td>
+                            <td>@account.BankOwnershipScope</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="alert alert-warning">
+            این عملیات فقط زمانی انجام می‌شود که حساب والد 1010101 گردش مستقیم نداشته باشد،
+            هر پنج حساب بانکی دقیقاً یک‌بار پیدا شوند و کدهای مقصد تکراری نباشند.
+            در صورت وجود هر تعارض، کل عملیات بدون تغییر دیتابیس متوقف می‌شود.
+        </div>
+
+        <form asp-action="Apply" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary"
+                    onclick="return confirm('کدگذاری پنج حساب بانکی شخصی و افزودن سطح پنجم انجام شود؟');">
+                <i class="fa fa-check"></i> اعمال کدگذاری سطح پنجم
+            </button>
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-secondary">بازگشت</a>
+        </form>
+    </div>
+</div>
