@@ -89,4 +89,7 @@ public class ParentLevelInfo
     public bool IsPostingAllowed { get; set; }
     public bool CanBeParent { get; set; }
     public string? ParentBlockReason { get; set; }
+    public int AccountCategoryId { get; set; }
+    public int AccountType { get; set; }
+    public int Nature { get; set; }
 }
