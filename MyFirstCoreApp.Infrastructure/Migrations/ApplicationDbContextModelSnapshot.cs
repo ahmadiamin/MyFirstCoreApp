@@ -3364,6 +3364,14 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("DisplayNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FiscalYearId")
+                        .HasColumnType("int");
+
                     b.Property<int>("InvoiceType")
                         .HasColumnType("int");
 
@@ -5648,6 +5656,12 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Invoicing.Invoice", b =>
                 {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.FiscalYear", "FiscalYear")
+                        .WithMany()
+                        .HasForeignKey("FiscalYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Contacts.Contact", "Contact")
                         .WithMany()
                         .HasForeignKey("ContactId")
