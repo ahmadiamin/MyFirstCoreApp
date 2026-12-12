@@ -103,7 +103,7 @@
                 <section class="legacy-document">
                     <div class="legacy-document-header">
                         <div>
-                            <strong>سند شماره @line.TransactionNumber.ToString("N0")</strong>
+                            <strong>شماره سند حسابداری: @line.TransactionNumber.ToString("N0")</strong>
                             <span class="legacy-muted"> | تاریخ: @line.TransactionDate.ToString("yyyy/MM/dd")</span>
                             <span class="legacy-muted"> | سطر: @line.LineNumber (شناسه: @line.TransactionLineId)</span>
                             <span class="badge @(line.IsPosted ? "badge-success" : "badge-warning")">
@@ -131,7 +131,7 @@
                     @if (!string.IsNullOrWhiteSpace(line.SourceDetail))
                     {
                         <div class="alert alert-info py-2 mb-2">
-                            <strong>اطلاعات رکورد مرجع:</strong> @line.SourceDetail
+                            <strong>اطلاعات رکورد مرجع (مستقل از شماره سند حسابداری):</strong> @line.SourceDetail
                         </div>
                     }
                     <div class="table-responsive">
