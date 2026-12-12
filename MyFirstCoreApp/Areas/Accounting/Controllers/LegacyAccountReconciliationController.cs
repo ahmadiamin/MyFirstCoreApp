@@ -182,12 +182,16 @@ public class LegacyAccountReconciliationController : Controller
                 AccountType = x.AccountType.ToString(),
                 x.LevelNumber,
                 x.IsDeleted,
-                x.IsActive
+                x.IsActive,
+                x.DeletedAt,
+                x.DeletedBy
             })
             .ToListAsync();
 
         var accountIds = accounts.Select(x => x.Id).ToArray();
         var referencesByAccount = await GetOperationalReferenceSummaryAsync(tenantId.Value, accountIds);
+        var operationalAuditRows = await GetOperationalReferenceAuditAsync(tenantId.Value, accountIds);
+        var operationalAuditRows = await GetOperationalReferenceAuditAsync(tenantId.Value, accountIds);
         var lines = accountIds.Length == 0
             ? new List<LegacyExportLine>()
             : await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Accounting.TransactionLine>()
@@ -217,7 +221,11 @@ public class LegacyAccountReconciliationController : Controller
                         LineDescription = line.Description,
                         ContactName = line.Contact != null ? line.Contact.Name : null,
                         IsLineDeleted = line.IsDeleted,
-                        IsTransactionDeleted = transaction.IsDeleted
+                        IsTransactionDeleted = transaction.IsDeleted,
+                        LineDeletedAt = line.DeletedAt,
+                        LineDeletedBy = line.DeletedBy,
+                        TransactionDeletedAt = transaction.DeletedAt,
+                        TransactionDeletedBy = transaction.DeletedBy
                     })
                 .OrderBy(x => x.AccountId)
                 .ThenBy(x => x.TransactionDate)
@@ -285,8 +293,12 @@ public class LegacyAccountReconciliationController : Controller
             var referenceInfo = referencesByAccount.TryGetValue(account.Id, out var refs)
                 ? refs
                 : (Count: 0, Summary: "ارجاع عملیاتی پیدا نشد");
-            sb.AppendLine($"وضعیت حساب: {(account.IsDeleted ? "حذف نرم‌شده" : account.IsActive ? "فعال" : "غیرفعال")} | سطح فعلی: {account.LevelNumber}");
+            sb.AppendLine($"وضعیت حساب: {(account.IsDeleted ? "حذف نرم‌شده" : account.IsActive ? "فعال" : "غیرفعال")} | سطح فعلی: {account.LevelNumber} | زمان حذف: {account.DeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} | حذف‌کننده: {account.DeletedBy ?? "-"}");
             sb.AppendLine($"ارجاع‌های عملیاتی: {referenceInfo.Count:N0} | {referenceInfo.Summary}");
+            var accountOperationalRows = operationalAuditRows.Where(x => x.AccountId == account.Id).ToList();
+            sb.AppendLine($"وضعیت ارجاع‌های عملیاتی: فعال {accountOperationalRows.Count(x => !x.IsDeleted):N0} | حذف نرم‌شده {accountOperationalRows.Count(x => x.IsDeleted):N0}");
+            foreach (var operationalRow in accountOperationalRows)
+                sb.AppendLine($"  ارجاع {operationalRow.Kind} | شناسه: {operationalRow.RecordId} | وضعیت: {(operationalRow.IsDeleted ? "حذف نرم‌شده" : "فعال")} | زمان حذف: {operationalRow.DeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} | حذف‌کننده: {operationalRow.DeletedBy ?? "-"} | شرح: {operationalRow.Description}");
             sb.AppendLine($"کل سطرهای مرتبط: {accountLines.Count:N0} | سطر فعال قطعی: {posted.Count(x => x.IsPosted):N0} | سطر فعال پیش‌نویس: {activeLines.Count(x => !x.IsPosted):N0} | سطر حذف نرم: {accountLines.Count(x => x.IsLineDeleted):N0} | سطر متعلق به سند حذف نرم: {accountLines.Count(x => x.IsTransactionDeleted && !x.IsLineDeleted):N0}");
             sb.AppendLine($"بدهکار قطعی فعال: {posted.Sum(x => x.Debit):N0} | بستانکار قطعی فعال: {posted.Sum(x => x.Credit):N0}");
             sb.AppendLine($"پیشنهاد کلی: {(suggestion.Code == null ? suggestion.Status : suggestion.Code + " - " + suggestion.Name)}");
@@ -299,7 +311,7 @@ public class LegacyAccountReconciliationController : Controller
                 continue;
             }
 
-            sb.AppendLine("-- سطرها: سند؛ تاریخ؛ شماره سطر؛ شناسه سطر؛ وضعیت سند؛ وضعیت حذف سطر/سند؛ مرجع؛ ماهیت؛ بدهکار؛ بستانکار؛ طرف حساب؛ شرح؛ حساب‌های مقابل");
+            sb.AppendLine("-- سطرها: سند؛ تاریخ؛ شماره سطر؛ شناسه سطر؛ وضعیت سند؛ وضعیت حذف سطر/سند؛ زمان و عامل حذف؛ مرجع؛ ماهیت؛ بدهکار؛ بستانکار؛ طرف حساب؛ شرح؛ حساب‌های مقابل");
             foreach (var line in accountLines)
             {
                 var reference = string.IsNullOrWhiteSpace(line.ReferenceType) ? "Manual" : line.ReferenceType;
@@ -321,7 +333,7 @@ public class LegacyAccountReconciliationController : Controller
 
                 sb.AppendLine(
                     $"سند {line.TransactionNumber}؛ {line.TransactionDate:yyyy/MM/dd}؛ سطر {line.LineNumber}؛ شناسه سطر {line.LineId}؛ " +
-                    $"{(line.IsPosted ? "قطعی" : "پیش‌نویس")}؛ {deletionStatus}؛ مرجع {reference}#{line.ReferenceId?.ToString() ?? "-"}؛ " +
+                    $"{(line.IsPosted ? "قطعی" : "پیش‌نویس")}؛ {deletionStatus}؛ حذف سطر: {line.LineDeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} توسط {line.LineDeletedBy ?? "-"}؛ حذف سند: {line.TransactionDeletedAt?.ToString("yyyy/MM/dd HH:mm:ss") ?? "-"} توسط {line.TransactionDeletedBy ?? "-"}؛ مرجع {reference}#{line.ReferenceId?.ToString() ?? "-"}؛ " +
                     $"ماهیت {GetScopeName(line.Scope)}؛ بدهکار {line.Debit:N0}؛ بستانکار {line.Credit:N0}؛ " +
                     $"طرف حساب {line.ContactName ?? "-"}؛ شرح {description}؛ مقابل: {counterpartText}");
             }
@@ -1851,6 +1863,58 @@ public class LegacyAccountReconciliationController : Controller
                 });
     }
 
+    private async Task<List<LegacyOperationalReferenceAudit>> GetOperationalReferenceAuditAsync(int tenantId, int[] accountIds)
+    {
+        var rows = new List<LegacyOperationalReferenceAudit>();
+        if (accountIds.Length == 0) return rows;
+
+        rows.AddRange(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Payment>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => new LegacyOperationalReferenceAudit { AccountId = x.BankAccountId!.Value, RecordId = x.Id, Kind = "پرداخت/دریافت", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"شماره {x.Number} | مبلغ {x.Amount}" }).ToListAsync());
+
+        rows.AddRange(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.Cheque>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => new LegacyOperationalReferenceAudit { AccountId = x.BankAccountId!.Value, RecordId = x.Id, Kind = "چک", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"شماره چک {x.ChequeNumber} | مبلغ {x.Amount}" }).ToListAsync());
+
+        rows.AddRange(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancingPayment>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue && accountIds.Contains(x.BankAccountId.Value))
+            .Select(x => new LegacyOperationalReferenceAudit { AccountId = x.BankAccountId!.Value, RecordId = x.Id, Kind = "پرداخت تسهیلات", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"تسهیلات {x.BankFinancingId} | مبلغ {x.Amount}" }).ToListAsync());
+
+        var transfers = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankAccountTransfer>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && (accountIds.Contains(x.FromBankAccountId) || accountIds.Contains(x.ToBankAccountId)))
+            .Select(x => new { x.Id, x.FromBankAccountId, x.ToBankAccountId, x.Number, x.Amount, x.IsDeleted, x.DeletedAt, x.DeletedBy }).ToListAsync();
+        foreach (var x in transfers)
+        {
+            if (accountIds.Contains(x.FromBankAccountId)) rows.Add(new LegacyOperationalReferenceAudit { AccountId = x.FromBankAccountId, RecordId = x.Id, Kind = "انتقال بانکی (مبدأ)", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"شماره {x.Number} | مبلغ {x.Amount}" });
+            if (accountIds.Contains(x.ToBankAccountId)) rows.Add(new LegacyOperationalReferenceAudit { AccountId = x.ToBankAccountId, RecordId = x.Id, Kind = "انتقال بانکی (مقصد)", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"شماره {x.Number} | مبلغ {x.Amount}" });
+        }
+
+        rows.AddRange(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpensePayment>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && accountIds.Contains(x.AccountId))
+            .Select(x => new LegacyOperationalReferenceAudit { AccountId = x.AccountId, RecordId = x.Id, Kind = "پرداخت هزینه پروژه", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"هزینه {x.ProjectExpenseId} | تاریخ {x.Date} | مبلغ {x.Amount}" }).ToListAsync());
+
+        rows.AddRange(await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Projects.ProjectExpense>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && accountIds.Contains(x.ExpenseAccountId))
+            .Select(x => new LegacyOperationalReferenceAudit { AccountId = x.ExpenseAccountId, RecordId = x.Id, Kind = "حساب هزینه پروژه", IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = $"هزینه شماره {x.Number} | تاریخ {x.Date} | مبلغ {x.Amount} | ماهیت {x.AccountingScope}" }).ToListAsync());
+
+        var financings = await _context.SetIncludingDeleted<MyFirstCoreApp.Domain.Entities.Banking.BankFinancing>()
+            .AsNoTracking().Where(x => x.TenantId == tenantId && (accountIds.Contains(x.DisbursementAccountId) || accountIds.Contains(x.LiabilityAccountId) || (x.InterestExpenseAccountId.HasValue && accountIds.Contains(x.InterestExpenseAccountId.Value)) || (x.LateFeeExpenseAccountId.HasValue && accountIds.Contains(x.LateFeeExpenseAccountId.Value))))
+            .Select(x => new { x.Id, x.Title, x.DisbursementAccountId, x.LiabilityAccountId, x.InterestExpenseAccountId, x.LateFeeExpenseAccountId, x.IsDeleted, x.DeletedAt, x.DeletedBy }).ToListAsync();
+        foreach (var x in financings)
+        {
+            void AddReference(int? id, string kind)
+            {
+                if (id.HasValue && accountIds.Contains(id.Value))
+                    rows.Add(new LegacyOperationalReferenceAudit { AccountId = id.Value, RecordId = x.Id, Kind = kind, IsDeleted = x.IsDeleted, DeletedAt = x.DeletedAt, DeletedBy = x.DeletedBy, Description = x.Title });
+            }
+            AddReference(x.DisbursementAccountId, "حساب پرداخت تسهیلات");
+            AddReference(x.LiabilityAccountId, "حساب بدهی تسهیلات");
+            AddReference(x.InterestExpenseAccountId, "حساب سود تسهیلات");
+            AddReference(x.LateFeeExpenseAccountId, "حساب جریمه تسهیلات");
+        }
+        return rows.OrderBy(x => x.AccountId).ThenBy(x => x.Kind).ThenBy(x => x.RecordId).ToList();
+    }
+
     private static readonly string[] LegacyAuditAccountNames =
     {
         "خرید کالا", "چک‌های دریافتنی", "هزینه‌های عمومی", "هزینه سوخت (بنزین)",
@@ -1860,6 +1924,17 @@ public class LegacyAccountReconciliationController : Controller
         "درآمد فروش", "تخفیف فروش", "برگشت از فروش", "برگشت از خرید",
         "تخفیف خرید", "تراز افتتاحیه", "بانک", "بانک تجارت حساب حقوق شرکت یلدا"
     };
+
+    private sealed class LegacyOperationalReferenceAudit
+    {
+        public int AccountId { get; set; }
+        public int RecordId { get; set; }
+        public string Kind { get; set; } = string.Empty;
+        public bool IsDeleted { get; set; }
+        public DateTime? DeletedAt { get; set; }
+        public string? DeletedBy { get; set; }
+        public string Description { get; set; } = string.Empty;
+    }
 
     private sealed class LegacyExportLine
     {
@@ -1880,6 +1955,10 @@ public class LegacyAccountReconciliationController : Controller
         public string? ContactName { get; set; }
         public bool IsLineDeleted { get; set; }
         public bool IsTransactionDeleted { get; set; }
+        public DateTime? LineDeletedAt { get; set; }
+        public string? LineDeletedBy { get; set; }
+        public DateTime? TransactionDeletedAt { get; set; }
+        public string? TransactionDeletedBy { get; set; }
     }
 
     private sealed class LegacyExportCounterpart
