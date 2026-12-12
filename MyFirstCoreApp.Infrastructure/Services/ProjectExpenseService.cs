@@ -58,7 +58,10 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         Account? selectedExpenseAccount = null;
         if (r.ExpenseAccountId > 0)
         {
-            selectedExpenseAccount = await _db.Accounts.FirstOrDefaultAsync(a => a.Id == r.ExpenseAccountId && a.TenantId == tenantId && a.IsActive && a.AccountType == AccountType.Expense);
+            selectedExpenseAccount = await _db.Accounts.FirstOrDefaultAsync(a =>
+                a.Id == r.ExpenseAccountId && a.TenantId == tenantId && a.IsActive &&
+                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
+                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)));
             if (selectedExpenseAccount == null || IsInvoiceSystemExpense(selectedExpenseAccount.Name))
                 throw new InvalidOperationException("حساب انتخاب‌شده برای ثبت هزینه عمومی معتبر نیست.");
         }
@@ -281,7 +284,9 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را در تنظیمات پرداخت شرکت مشخص کنید.");
 
         var valid = await _db.Accounts.AnyAsync(a => a.Id == accountId.Value &&
-            a.TenantId == tenantId && a.IsActive && a.AccountType == AccountType.Expense);
+            a.TenantId == tenantId && a.IsActive &&
+            ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
+             (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)));
         if (!valid)
             throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
 
