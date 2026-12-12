@@ -49,11 +49,10 @@
                 <div class="card-body">
                     <div class="legacy-detail-summary">
                         <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">منتقل‌شده<strong class="d-block mt-1">@Model.ConfirmedLineCount.ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">حفظ بدون انتقال<strong class="d-block mt-1">@Model.NoChangeLineCount.ToString("N0")</strong></div>
+                                                <div class="legacy-detail-box">حفظ بدون انتقال<strong class="d-block mt-1">@Model.NoChangeLineCount.ToString("N0")</strong></div>
                         <div class="legacy-detail-box">بدون مقصد؛ نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
                         <div class="alert alert-warning mt-2 mb-0">
-                            حساب‌های بانکی شخصی عمداً بدون انتقال حفظ می‌شوند. سایر مقصدها از نوع حساب یا رکورد مرجع استخراج شده‌اند؛ ماهیت شخصی/شرکتی تاریخی تغییر نمی‌کند. فقط سطرهای بدون مقصد نیازمند بررسی هستند.
+                            این صفحه فقط سطرهای واقعاً مبهم را در ادامه نشان می‌دهد؛ سطرهای دارای مقصد مشخص یا حساب بانکی شخصیِ حفظ‌شده نیازی به بازبینی دستی ندارند. این پیشنهادها هنوز در دیتابیس اجرا نشده‌اند و ماهیت تاریخی هم تغییر نمی‌کند.
                         </div>
                     </div>
                     @if (Model.SuggestedMappings.Count == 0)
@@ -97,9 +96,18 @@
                 </div>
             </div>
 
-            @foreach (var line in Model.Lines)
+            @if (Model.UnmappedLineCount == 0)
             {
-                <section class="legacy-document">
+                <div class="alert alert-success mt-3 mb-0">
+                    تمام سطرهای این حساب مقصد مشخص دارند یا طبق مالکیت تأییدشده بدون انتقال حفظ می‌شوند؛ موردی برای بررسی دستی باقی نمانده است.
+                </div>
+            }
+            else
+            {
+                <h5 class="mt-3">فقط سطرهای نیازمند بررسی (@Model.UnmappedLineCount.ToString("N0"))</h5>
+                @foreach (var line in Model.Lines.Where(x => string.IsNullOrWhiteSpace(x.SuggestedTargetCode) && x.MappingStatus != "حفظ؛ حساب بانکی شخصی"))
+                {
+                    <section class="legacy-document">
                     <div class="legacy-document-header">
                         <div>
                             <strong>شماره سند حسابداری: @line.TransactionNumber.ToString("N0")</strong>
@@ -183,6 +191,7 @@
                         </table>
                     </div>
                 </section>
+                }
             }
         }
     </div>
