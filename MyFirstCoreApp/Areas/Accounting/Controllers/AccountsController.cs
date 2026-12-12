@@ -773,8 +773,8 @@ public class AccountsController : Controller
         }
 
         var expenseIds = await _context.ProjectExpenses
-            .Where(x => x.TenantId == tenantId && !x.IsDeleted && x.ExpenseAccountId.HasValue)
-            .Select(x => x.ExpenseAccountId!.Value).Distinct().ToListAsync();
+            .Where(x => x.TenantId == tenantId && !x.IsDeleted && accountIds.Contains(x.ExpenseAccountId))
+            .Select(x => x.ExpenseAccountId).Distinct().ToListAsync();
         AddMany(expenseIds, "هزینه پروژه");
 
         var expensePaymentIds = await _context.ProjectExpensePayments
