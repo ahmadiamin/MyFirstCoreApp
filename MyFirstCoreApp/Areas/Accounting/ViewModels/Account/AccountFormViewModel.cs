@@ -87,4 +87,6 @@ public class ParentLevelInfo
 {
     public int LevelNumber { get; set; }
     public bool IsPostingAllowed { get; set; }
+    public bool CanBeParent { get; set; }
+    public string? ParentBlockReason { get; set; }
 }
