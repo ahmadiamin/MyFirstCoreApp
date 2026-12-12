@@ -199,7 +199,7 @@ public class AccountBalancesController : Controller
             openingDifference = Math.Abs(totalOpeningDebit - totalOpeningCredit),
             movementDifference = Math.Abs(totalDebit - totalCredit),
             closingDifference = Math.Abs(totalClosingDebit - totalClosingCredit),
-            isBalanced = totalDebit == totalCredit && totalClosingDebit == totalClosingCredit,
+            isBalanced = totalOpeningDebit == totalOpeningCredit && totalDebit == totalCredit && totalClosingDebit == totalClosingCredit,
             asOf = PersianDate.Format(reportDate),
             fromDate = PersianDate.Format(fiscalYearStart),
             scope = scope.HasValue ? (int?)scope.Value : null
