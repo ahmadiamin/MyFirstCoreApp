@@ -663,7 +663,7 @@ namespace MyFirstCoreApp.Infrastructure.Persistence.Seed
 
                 // گزارشات
                 new Menu { Title = "گزارش معین", Url = "/Accounting/Reports/Ledger", Icon = "fa-solid fa-book", Permission = "Report.Ledger", ParentId = reportsParent.Id, SortOrder = 1, IsActive = true },
-                new Menu { Title = "گزارش موجودی حساب‌ها", Url = "/Accounting/AccountBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Report.Ledger", ParentId = reportsParent.Id, SortOrder = 8, IsActive = true },
+                new Menu { Title = "تراز آزمایشی", Url = "/Accounting/AccountBalances", Icon = "fa-solid fa-scale-balanced", Permission = "Report.Ledger", ParentId = reportsParent.Id, SortOrder = 0, IsActive = true },
                 new Menu { Title = "گزارش تفصیلی", Url = "/Accounting/Reports/Detailed", Icon = "fa-solid fa-list-ul",    Permission = "Report.Ledger", ParentId = reportsParent.Id,  SortOrder = 2,    IsActive = true},
                 new Menu { Title = "گزارش طرف حساب", Url = "/Accounting/Reports/Contact", Icon = "fa-solid fa-address-book",    Permission = "Report.Ledger",    ParentId = reportsParent.Id,    SortOrder = 3,    IsActive = true},
                 new Menu { Title = "گزارش فاکتورها", Url = "/Accounting/Reports/Invoices", Icon = "fa-solid fa-file-invoice-dollar", Permission = "Report.Invoice", ParentId = reportsParent.Id, SortOrder = 4, IsActive = true },
