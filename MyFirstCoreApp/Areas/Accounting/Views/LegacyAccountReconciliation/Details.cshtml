@@ -62,21 +62,37 @@
                         <div class="alert alert-warning mt-2 mb-0">
                             این صفحه فقط سطرهای واقعاً مبهم را در ادامه نشان می‌دهد؛ سطرهای دارای مقصد مشخص یا حساب بانکی شخصیِ حفظ‌شده نیازی به بازبینی دستی ندارند. این پیشنهادها هنوز در دیتابیس اجرا نشده‌اند و ماهیت تاریخی هم تغییر نمی‌کند.
                         </div>
-                        @if (Model.AccountName == "پرداختنی"
-                            && Model.Lines.Count > 0
-                            && Model.UnmappedLineCount == 0
-                            && Model.NoChangeLineCount == 0
-                            && Model.Lines.All(x => x.IsPosted && !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
+                        @{
+                            var mappedLineCount = Model.SuggestedMappings.Sum(x => x.LineCount);
+                            var canApplyPayables = Model.AccountName == "پرداختنی"
+                                && Model.Lines.Count > 0
+                                && Model.UnmappedLineCount == 0
+                                && Model.NoChangeLineCount == 0
+                                && mappedLineCount == Model.Lines.Count
+                                && Model.Lines.All(x => x.IsPosted && !string.IsNullOrWhiteSpace(x.SuggestedTargetCode));
+                            var canApplyReceivables = Model.AccountName == "دریافتنی"
+                                && mappedLineCount > 0
+                                && Model.SuggestedMappings.Sum(x => x.PostedLineCount) == mappedLineCount
+                                && Model.Lines.Where(x => !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)).All(x => x.IsPosted);
+                        }
+                        @if (canApplyPayables || canApplyReceivables)
                         {
                             <div class="alert alert-secondary mt-3 mb-0">
-                                با اعمال این عملیات فقط حساب مقصد @Model.Lines.Count.ToString("N0") سطر تغییر می‌کند؛ مبلغ، تاریخ، شماره و شرح سند، طرف حساب و ماهیت شخصی/شرکتی هر سطر حفظ می‌شود. حساب‌های بانکی شخصیِ مقابل نیز دست‌نخورده می‌مانند.
+                                @if (canApplyPayables)
+                                {
+                                    <span>با اعمال این عملیات فقط حساب مقصد @mappedLineCount.ToString("N0") سطر تغییر می‌کند؛ مبلغ، تاریخ، شماره و شرح سند، طرف حساب و ماهیت شخصی/شرکتی هر سطر حفظ می‌شود. حساب‌های بانکی شخصیِ مقابل نیز دست‌نخورده می‌مانند.</span>
+                                }
+                                else
+                                {
+                                    <span>فقط @mappedLineCount.ToString("N0") سطر قطعی و دارای مقصد روشن منتقل می‌شود. دریافت‌های دستی یا پرداخت‌های فاقد تخصیص کامل بدون تغییر باقی می‌مانند تا اشتباهاً به مطالبات تجاری تبدیل نشوند.</span>
+                                }
                                 <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="ApplySuggestedMappings"
                                       method="post" class="mt-2"
-                                      onsubmit="return confirm('آیا نگاشت تمام سطرهای حساب پرداختنی را اعمال می‌کنید؟ این عملیات فقط حساب مقصد سطرها را تغییر می‌دهد و در صورت خطا کامل برگشت می‌خورد.');">
+                                      onsubmit="return confirm('آیا نگاشت سطرهای دارای مقصد مشخص را اعمال می‌کنید؟ سطرهای مبهم بدون تغییر می‌مانند و در صورت خطا کل عملیات برگشت می‌خورد.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@Model.AccountId" />
                                     <button type="submit" class="btn btn-primary">
-                                        <i class="fa fa-check"></i> اعمال نگاشت @Model.Lines.Count.ToString("N0") سطر پرداختنی
+                                        <i class="fa fa-check"></i> اعمال نگاشت @mappedLineCount.ToString("N0") سطر @(canApplyPayables ? "پرداختنی" : "دریافتنی")
                                     </button>
                                 </form>
                             </div>
