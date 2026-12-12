@@ -190,8 +190,6 @@ public class AccountBalancesController : Controller
             postingAccountCount = rows.Count(x => !x.IsGroup),
             totalOpeningDebit,
             totalOpeningCredit,
-            totalOpeningDebit,
-            totalOpeningCredit,
             totalDebit,
             totalCredit,
             totalClosingDebit,
