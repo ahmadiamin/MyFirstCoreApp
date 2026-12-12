@@ -175,11 +175,11 @@ public class LegacyAccountReconciliationController : Controller
                 .AsNoTracking()
                 .Where(x => x.TenantId == tenantId.Value
                     && transactionIds.Contains(x.TransactionId)
-                    && !accountIds.Contains(x.AccountId)
                     && x.Transaction.TenantId == tenantId.Value)
                 .Select(x => new LegacyExportCounterpart
                 {
                     TransactionId = x.TransactionId,
+                    AccountId = x.AccountId,
                     AccountCode = x.Account.Code,
                     AccountName = x.Account.Name,
                     Debit = x.Debit,
@@ -228,7 +228,7 @@ public class LegacyAccountReconciliationController : Controller
                     ? "Manual"
                     : line.ReferenceType;
                 var counterpartText = counterpartsByTransaction.TryGetValue(line.TransactionId, out var related)
-                    ? string.Join(" ؛ ", related.Select(x =>
+                    ? string.Join(" ؛ ", related.Where(x => x.AccountId != account.Id).Select(x =>
                         $"{x.AccountName}{(string.IsNullOrWhiteSpace(x.AccountCode) ? "" : " (" + x.AccountCode + ")")} [بدهکار {x.Debit:N0}، بستانکار {x.Credit:N0}]"))
                     : "ندارد";
                 var description = string.Join(" | ", new[] { line.TransactionDescription, line.LineDescription }
@@ -1005,6 +1005,7 @@ public class LegacyAccountReconciliationController : Controller
     private sealed class LegacyExportCounterpart
     {
         public int TransactionId { get; set; }
+        public int AccountId { get; set; }
         public string? AccountCode { get; set; }
         public string AccountName { get; set; } = string.Empty;
         public decimal Debit { get; set; }
