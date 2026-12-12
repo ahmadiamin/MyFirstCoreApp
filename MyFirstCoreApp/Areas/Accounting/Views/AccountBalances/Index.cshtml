@@ -1,13 +1,14 @@
 @{
-    ViewData["Title"] = "گزارش موجودی حساب‌ها";
+    ViewData["Title"] = "تراز آزمایشی";
     var asOf = (string)(ViewBag.AsOf ?? "");
+    var selectedScope = ViewBag.Scope?.ToString() ?? "";
 }
 
 <div class="container-fluid">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
         <div>
-            <h4 class="mb-1">گزارش موجودی حساب‌ها</h4>
-            <div class="text-muted small">مانده حساب‌ها بر اساس اسناد قطعی تا تاریخ انتخاب‌شده</div>
+            <h4 class="mb-1">تراز آزمایشی</h4>
+            <div class="text-muted small">گردش و مانده حساب‌ها بر اساس اسناد قطعی از ابتدای سال مالی تا تاریخ انتخاب‌شده</div>
         </div>
         <a asp-area="Accounting" asp-controller="Reports" asp-action="Ledger" class="btn btn-outline-secondary">
             <i class="fa fa-book"></i> گزارش معین
@@ -16,40 +17,67 @@
 
     <form method="get" class="card card-body mb-3">
         <div class="row align-items-end">
-            <div class="col-md-4 col-lg-3">
+            <div class="col-md-3 col-6 mb-2">
                 <label for="asOf" class="form-label">تا تاریخ</label>
                 <input id="asOf" name="asOf" value="@asOf" class="form-control datepicker" autocomplete="off" />
             </div>
-            <div class="col-md-3 mt-2 mt-md-0">
+            <div class="col-md-3 col-6 mb-2">
+                <label for="scope" class="form-label">دامنه حسابداری</label>
+                <select id="scope" name="scope" class="form-control">
+                    <option value="" selected="@(selectedScope == "" ? "selected" : null)">همه (تجمیعی)</option>
+                    <option value="1" selected="@(selectedScope == "1" ? "selected" : null)">شخصی</option>
+                    <option value="2" selected="@(selectedScope == "2" ? "selected" : null)">شرکتی</option>
+                    <option value="0" selected="@(selectedScope == "0" ? "selected" : null)">تعیین‌نشده / سوابق قدیمی</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-12 mb-2">
                 <button type="submit" class="btn btn-primary">
-                    <i class="fa fa-search"></i> نمایش گزارش
+                    <i class="fa fa-search"></i> نمایش تراز
                 </button>
             </div>
         </div>
     </form>
 
-    <div class="row mb-3">
-        <div class="col-md-4 mb-2">
-            <div class="card card-body py-2">
-                <small class="text-muted">جمع بدهکار دوره</small>
+    <div class="row mb-2">
+        <div class="col-xl-3 col-6 mb-2">
+            <div class="card card-body py-2 h-100">
+                <small class="text-muted">گردش بدهکار</small>
                 <strong id="totalDebit" class="text-success">—</strong>
             </div>
         </div>
-        <div class="col-md-4 mb-2">
-            <div class="card card-body py-2">
-                <small class="text-muted">جمع بستانکار دوره</small>
+        <div class="col-xl-3 col-6 mb-2">
+            <div class="card card-body py-2 h-100">
+                <small class="text-muted">گردش بستانکار</small>
                 <strong id="totalCredit" class="text-danger">—</strong>
             </div>
         </div>
-        <div class="col-md-4 mb-2">
-            <div class="card card-body py-2">
-                <small class="text-muted">تعداد حساب‌ها</small>
-                <strong id="accountCount">—</strong>
+        <div class="col-xl-3 col-6 mb-2">
+            <div class="card card-body py-2 h-100">
+                <small class="text-muted">مانده پایان دوره بدهکار</small>
+                <strong id="totalClosingDebit">—</strong>
+            </div>
+        </div>
+        <div class="col-xl-3 col-6 mb-2">
+            <div class="card card-body py-2 h-100">
+                <small class="text-muted">مانده پایان دوره بستانکار</small>
+                <strong id="totalClosingCredit">—</strong>
             </div>
         </div>
     </div>
 
-    <div id="accountBalancesGrid" class="ag-theme-alpine d-none d-md-block" style="width:100%;height:620px;"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+        <div class="small text-muted">
+            دوره: <strong id="periodText">—</strong>
+            <span class="mx-1">|</span>
+            تعداد حساب‌ها: <strong id="accountCount">—</strong>
+            <span class="mx-1">|</span>
+            حساب‌های قابل ثبت: <strong id="postingAccountCount">—</strong>
+        </div>
+        <div id="balanceStatus" class="small font-weight-bold" aria-live="polite"></div>
+    </div>
+
+    <div id="reportError" class="alert alert-danger d-none"></div>
+    <div id="accountBalancesGrid" class="ag-theme-alpine d-none d-md-block" style="width:100%;height:650px;"></div>
     <div id="mobileAccountBalances" class="d-md-none"></div>
 </div>
 
@@ -71,6 +99,7 @@
             var rows = [];
             var gridApi = null;
             var dateValue = document.getElementById('asOf').value;
+            var scopeValue = document.getElementById('scope').value;
             var fromDateValue = dateValue;
 
             function money(value) {
@@ -83,8 +112,15 @@
                 });
             }
 
-            function mobile() {
+            function isMobile() {
                 return window.matchMedia('(max-width: 767.98px)').matches;
+            }
+
+            function ledgerLink(row) {
+                if (row.isGroup) return '';
+                return '<a class="btn btn-xs btn-outline-primary mt-2" href="/Accounting/Reports/Ledger?accountId=' +
+                    row.id + '&fromDate=' + encodeURIComponent(fromDateValue) +
+                    '&toDate=' + encodeURIComponent(dateValue) + '">گردش حساب</a>';
             }
 
             function renderMobile() {
@@ -95,15 +131,20 @@
                 }
 
                 target.innerHTML = rows.map(function (r) {
+                    var indent = Math.max(0, Number(r.levelNumber || 1) - 1) * 10;
                     return '<div class="card mb-2"><div class="card-body py-3">' +
-                        '<div class="d-flex justify-content-between align-items-start"><strong>' + html(r.name) + '</strong>' +
-                        '<span class="badge badge-light">' + html(r.accountTypeName) + '</span></div>' +
+                        '<div class="d-flex justify-content-between align-items-start">' +
+                            '<strong style="padding-right:' + indent + 'px">' + html(r.name) + '</strong>' +
+                            '<span class="badge ' + (r.isGroup ? 'badge-secondary' : 'badge-light') + '">' +
+                                (r.isGroup ? 'گروه' : 'قابل ثبت') + '</span></div>' +
                         (r.code ? '<div class="small text-muted mt-1">کد: ' + html(r.code) + '</div>' : '') +
-                        '<div class="small mt-2">مانده اول دوره: ' + money(r.openingBalance) + '</div>' +
-                        '<div class="small">بدهکار دوره: <span class="text-success">' + money(r.totalDebit) + '</span></div>' +
-                        '<div class="small">بستانکار دوره: <span class="text-danger">' + money(r.totalCredit) + '</span></div>' +
-                        '<div class="mt-2 font-weight-bold">مانده ' + html(r.balanceSide) + ': ' + money(r.balance) + '</div>' +
-                        '<a class="btn btn-sm btn-outline-primary mt-2" href="/Accounting/Reports/Ledger?accountId=' + r.id + '&fromDate=' + encodeURIComponent(fromDateValue) + '&toDate=' + encodeURIComponent(dateValue) + '">مشاهده گردش حساب</a>' +
+                        '<div class="small mt-2">اول دوره: بدهکار ' + money(r.openingDebit) +
+                            ' | بستانکار ' + money(r.openingCredit) + '</div>' +
+                        '<div class="small">گردش: بدهکار <span class="text-success">' + money(r.totalDebit) +
+                            '</span> | بستانکار <span class="text-danger">' + money(r.totalCredit) + '</span></div>' +
+                        '<div class="mt-2 font-weight-bold">پایان دوره: بدهکار ' + money(r.closingDebit) +
+                            ' | بستانکار ' + money(r.closingCredit) + '</div>' +
+                        ledgerLink(r) +
                         '</div></div>';
                 }).join('');
             }
@@ -112,17 +153,34 @@
                 if (gridApi) return;
                 var options = {
                     columnDefs: [
-                        { headerName: 'حساب', field: 'name', minWidth: 180, flex: 2 },
-                        { headerName: 'کد', field: 'code', minWidth: 90, width: 100 },
-                        { headerName: 'دسته', field: 'categoryName', minWidth: 120, flex: 1 },
-                        { headerName: 'نوع', field: 'accountTypeName', minWidth: 100, width: 110 },
-                        { headerName: 'مانده اول دوره', field: 'openingBalance', minWidth: 140, valueFormatter: p => money(p.value) },
-                        { headerName: 'جمع بدهکار دوره', field: 'totalDebit', minWidth: 140, valueFormatter: p => money(p.value) },
-                        { headerName: 'جمع بستانکار دوره', field: 'totalCredit', minWidth: 150, valueFormatter: p => money(p.value) },
-                        { headerName: 'مانده', field: 'balance', minWidth: 130, valueFormatter: p => money(p.value) },
-                        { headerName: 'ماهیت', field: 'balanceSide', minWidth: 90, width: 100 },
-                        { headerName: '', field: 'id', width: 115, sortable: false, cellRenderer: p =>
-                            '<a class="btn btn-xs btn-outline-primary" href="/Accounting/Reports/Ledger?accountId=' + p.value + '&fromDate=' + encodeURIComponent(fromDateValue) + '&toDate=' + encodeURIComponent(dateValue) + '">گردش حساب</a>' }
+                        {
+                            headerName: 'حساب',
+                            field: 'name',
+                            minWidth: 190,
+                            flex: 2,
+                            cellStyle: function (p) {
+                                return {
+                                    textAlign: 'right',
+                                    paddingRight: (Math.max(0, Number(p.data.levelNumber || 1) - 1) * 12 + 8) + 'px',
+                                    fontWeight: p.data.isGroup ? 'bold' : 'normal'
+                                };
+                            }
+                        },
+                        { headerName: 'کد', field: 'code', minWidth: 90, width: 105 },
+                        { headerName: 'اول دوره بدهکار', field: 'openingDebit', minWidth: 115, valueFormatter: p => money(p.value) },
+                        { headerName: 'اول دوره بستانکار', field: 'openingCredit', minWidth: 120, valueFormatter: p => money(p.value) },
+                        { headerName: 'گردش بدهکار', field: 'totalDebit', minWidth: 115, valueFormatter: p => money(p.value) },
+                        { headerName: 'گردش بستانکار', field: 'totalCredit', minWidth: 120, valueFormatter: p => money(p.value) },
+                        { headerName: 'پایان دوره بدهکار', field: 'closingDebit', minWidth: 120, valueFormatter: p => money(p.value) },
+                        { headerName: 'پایان دوره بستانکار', field: 'closingCredit', minWidth: 125, valueFormatter: p => money(p.value) },
+                        {
+                            headerName: '',
+                            field: 'id',
+                            width: 100,
+                            sortable: false,
+                            filter: false,
+                            cellRenderer: p => ledgerLink(p.data)
+                        }
                     ],
                     defaultColDef: { sortable: true, resizable: true, filter: true, cellStyle: { textAlign: 'right' } },
                     rowData: rows,
@@ -132,7 +190,7 @@
                     paginationPageSize: 25,
                     paginationPageSizeSelector: [10, 25, 50, 100],
                     localeText: {
-                        noRowsToShow: 'حسابی یافت نشد',
+                        noRowsToShow: 'حسابی برای نمایش وجود ندارد',
                         page: 'صفحه', to: 'تا', of: 'از', next: 'بعدی', last: 'آخر',
                         first: 'اول', previous: 'قبلی', loadingOoo: 'در حال بارگذاری...'
                     }
@@ -140,27 +198,62 @@
                 gridApi = AgGridHelper.createPersistent(document.getElementById('accountBalancesGrid'), options);
             }
 
-            fetch('/Accounting/AccountBalances/GetData?asOf=' + encodeURIComponent(dateValue))
-                .then(r => r.json())
-                .then(data => {
-                    if (!data.success) throw new Error(data.message || 'خطا در دریافت گزارش');
-                    rows = data.rows || [];
-                    fromDateValue = data.fromDate || dateValue;
-                    document.getElementById('totalDebit').textContent = money(data.totalDebit);
-                    document.getElementById('totalCredit').textContent = money(data.totalCredit);
-                    document.getElementById('accountCount').textContent = money(data.count);
-                    if (mobile()) renderMobile();
-                    else buildGrid();
-                    if (gridApi) gridApi.setGridOption('rowData', rows);
-                })
-                .catch(err => {
-                    document.getElementById('mobileAccountBalances').innerHTML =
-                        '<div class="alert alert-danger">' + err.message + '</div>';
-                });
+            function loadReport() {
+                dateValue = document.getElementById('asOf').value;
+                scopeValue = document.getElementById('scope').value;
+                var url = '/Accounting/AccountBalances/GetData?asOf=' + encodeURIComponent(dateValue);
+                if (scopeValue !== '') url += '&scope=' + encodeURIComponent(scopeValue);
+
+                document.getElementById('reportError').classList.add('d-none');
+                fetch(url)
+                    .then(function (response) {
+                        if (!response.ok) return response.json().then(function (data) { throw new Error(data.message || 'خطا در دریافت گزارش'); });
+                        return response.json();
+                    })
+                    .then(function (data) {
+                        if (!data.success) throw new Error(data.message || 'خطا در دریافت گزارش');
+                        rows = data.rows || [];
+                        fromDateValue = data.fromDate || dateValue;
+
+                        document.getElementById('totalDebit').textContent = money(data.totalDebit);
+                        document.getElementById('totalCredit').textContent = money(data.totalCredit);
+                        document.getElementById('totalClosingDebit').textContent = money(data.totalClosingDebit);
+                        document.getElementById('totalClosingCredit').textContent = money(data.totalClosingCredit);
+                        document.getElementById('accountCount').textContent = money(data.count);
+                        document.getElementById('postingAccountCount').textContent = money(data.postingAccountCount);
+                        document.getElementById('periodText').textContent = data.fromDate + ' تا ' + data.asOf;
+
+                        var status = document.getElementById('balanceStatus');
+                        if (data.isBalanced) {
+                            status.className = 'small font-weight-bold text-success';
+                            status.textContent = 'مانده کل بدهکار و بستانکار برابر است';
+                        } else {
+                            status.className = 'small font-weight-bold text-danger';
+                            status.textContent = 'اختلاف مانده: ' + money(data.closingDifference);
+                        }
+
+                        if (isMobile()) renderMobile();
+                        else buildGrid();
+                        if (gridApi) gridApi.setGridOption('rowData', rows);
+                    })
+                    .catch(function (error) {
+                        var target = document.getElementById('reportError');
+                        target.textContent = error.message || 'خطا در دریافت گزارش';
+                        target.classList.remove('d-none');
+                        document.getElementById('mobileAccountBalances').innerHTML = '';
+                    });
+            }
+
+            loadReport();
+
+            document.querySelector('form').addEventListener('submit', function (event) {
+                event.preventDefault();
+                loadReport();
+            });
 
             var media = window.matchMedia('(max-width: 767.98px)');
             media.addEventListener('change', function () {
-                if (mobile()) {
+                if (isMobile()) {
                     document.getElementById('accountBalancesGrid').classList.add('d-none');
                     document.getElementById('mobileAccountBalances').classList.remove('d-md-none');
                     renderMobile();
@@ -168,6 +261,7 @@
                     document.getElementById('accountBalancesGrid').classList.remove('d-none');
                     document.getElementById('mobileAccountBalances').classList.add('d-md-none');
                     buildGrid();
+                    if (gridApi) gridApi.setGridOption('rowData', rows);
                 }
             });
         });
