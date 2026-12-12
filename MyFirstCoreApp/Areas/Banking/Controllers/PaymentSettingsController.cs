@@ -80,7 +80,8 @@ public sealed class PaymentSettingsController : Controller
             var validCount = await _context.Accounts.CountAsync(a =>
                 a.TenantId == tenantId.Value &&
                 a.IsActive &&
-                a.AccountType == AccountType.Expense &&
+                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
+                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)) &&
                 accountIds.Contains(a.Id));
 
             if (validCount != accountIds.Count)
@@ -119,7 +120,9 @@ public sealed class PaymentSettingsController : Controller
     private async Task PopulateOptionsAsync(PaymentSettingsViewModel model, int tenantId)
     {
         model.ExpenseAccountOptions = await _context.Accounts
-            .Where(a => a.TenantId == tenantId && a.IsActive && a.AccountType == AccountType.Expense)
+            .Where(a => a.TenantId == tenantId && a.IsActive &&
+                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
+                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)))
             .OrderBy(a => a.Name)
             .Select(a => new SelectListItem
             {
