@@ -61,14 +61,14 @@
                             && Model.Lines.All(x => x.IsPosted && !string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
                         {
                             <div class="alert alert-secondary mt-3 mb-0">
-                                با اعمال این عملیات فقط حساب مقصد ۱۳۹ سطر تغییر می‌کند؛ مبلغ، تاریخ، شماره و شرح سند، طرف حساب و ماهیت شخصی/شرکتی هر سطر حفظ می‌شود. حساب‌های بانکی شخصیِ مقابل نیز دست‌نخورده می‌مانند.
+                                با اعمال این عملیات فقط حساب مقصد @Model.Lines.Count.ToString("N0") سطر تغییر می‌کند؛ مبلغ، تاریخ، شماره و شرح سند، طرف حساب و ماهیت شخصی/شرکتی هر سطر حفظ می‌شود. حساب‌های بانکی شخصیِ مقابل نیز دست‌نخورده می‌مانند.
                                 <form asp-area="Accounting" asp-controller="LegacyAccountReconciliation" asp-action="ApplySuggestedMappings"
                                       method="post" class="mt-2"
                                       onsubmit="return confirm('آیا نگاشت تمام سطرهای حساب پرداختنی را اعمال می‌کنید؟ این عملیات فقط حساب مقصد سطرها را تغییر می‌دهد و در صورت خطا کامل برگشت می‌خورد.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@Model.AccountId" />
                                     <button type="submit" class="btn btn-primary">
-                                        <i class="fa fa-check"></i> اعمال نگاشت همه سطرهای پرداختنی
+                                        <i class="fa fa-check"></i> اعمال نگاشت @Model.Lines.Count.ToString("N0") سطر پرداختنی
                                     </button>
                                 </form>
                             </div>
