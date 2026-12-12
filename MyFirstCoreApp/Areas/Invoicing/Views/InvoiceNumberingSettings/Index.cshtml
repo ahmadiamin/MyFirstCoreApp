@@ -85,5 +85,20 @@
             </button>
             <a asp-area="Invoicing" asp-controller="Invoices" asp-action="Index" class="btn btn-secondary">بازگشت</a>
         </form>
+
+        <div class="alert alert-warning mt-3">
+            <strong>اصلاح شماره فاکتورهای قبلی</strong>
+            <p class="mb-2">پس از ذخیره تنظیمات، با این گزینه شماره نمایشی تمام فاکتورهای سال مالی انتخاب‌شده بر اساس الگوی جدید بازسازی می‌شود. شماره عددی داخلی، پرداخت‌ها و اسناد حسابداری تغییر نمی‌کنند.</p>
+            <form asp-area="Invoicing" asp-controller="InvoiceNumberingSettings" asp-action="ApplyToExisting" method="post"
+                  onsubmit="return confirm('شماره نمایشی تمام فاکتورهای این سال مالی با الگوی فعلی بازسازی شود؟');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="fiscalYearId" value="@Model.FiscalYearId" />
+                <button type="submit" class="btn btn-warning">
+                    <i class="fa fa-refresh"></i>
+                    اصلاح شماره فاکتورهای قبلی این سال مالی
+                </button>
+            </form>
+        </div>
+        </form>
     </div>
 </div>
