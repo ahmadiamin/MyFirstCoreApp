@@ -21,19 +21,8 @@
         <div class="card-body">
             <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input asp-for="AutoGenerateCodes" class="custom-control-input" />
-                        <label asp-for="AutoGenerateCodes" class="custom-control-label"></label>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input asp-for="AllowManualCodeEdit" class="custom-control-input" />
-                        <label asp-for="AllowManualCodeEdit" class="custom-control-label"></label>
-                    </div>
-                </div>
+            <div class="alert alert-info">
+                کد حساب‌ها همیشه به‌صورت خودکار و بر اساس حساب والد تولید می‌شود؛ ورود یا تغییر دستی کد در فرم حساب‌ها لازم نیست.
             </div>
 
             <div class="d-flex align-items-center justify-content-between mb-2">
