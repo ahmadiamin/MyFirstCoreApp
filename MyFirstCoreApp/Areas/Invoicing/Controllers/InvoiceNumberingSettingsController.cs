@@ -144,6 +144,51 @@ public class InvoiceNumberingSettingsController : Controller
         return RedirectToAction(nameof(Index), new { fiscalYearId = model.FiscalYearId });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "InvoiceSetting.Edit")]
+    public async Task<IActionResult> ApplyToExisting(int fiscalYearId)
+    {
+        if (!_currentTenant.TenantId.HasValue) return Forbid();
+        var tenantId = _currentTenant.TenantId.Value;
+
+        var year = await _context.FiscalYears
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == fiscalYearId && x.TenantId == tenantId);
+        if (year == null) return NotFound();
+
+        var settings = await _context.InvoiceNumberingSettings
+            .AsNoTracking()
+            .Where(x => x.TenantId == tenantId && x.FiscalYearId == fiscalYearId)
+            .ToDictionaryAsync(x => x.InvoiceType);
+
+        var invoices = await _context.Invoices
+            .Where(x => x.TenantId == tenantId && x.FiscalYearId == fiscalYearId)
+            .ToListAsync();
+
+        var typeCodes = GetInvoiceTypes().ToDictionary(x => x.Type, x => x.Code);
+        var yearToken = PersianDate.ToParts(year.StartDate).Year;
+
+        foreach (var invoice in invoices)
+        {
+            settings.TryGetValue(invoice.InvoiceType, out var setting);
+            var prefix = (setting?.Prefix ?? "{YEAR}-{TYPE}-")
+                .Replace("{YEAR}", yearToken.ToString())
+                .Replace("{TYPE}", typeCodes[invoice.InvoiceType]);
+            var suffix = setting?.Suffix ?? string.Empty;
+            var padding = Math.Clamp(setting?.PaddingLength ?? 5, 1, 12);
+
+            // شماره عددی و تمام ارتباطات مالی دست‌نخورده می‌مانند؛ فقط شماره نمایشی اصلاح می‌شود.
+            invoice.DisplayNumber = prefix
+                + invoice.Number.ToString("D" + padding)
+                + suffix;
+        }
+
+        await _context.SaveChangesAsync();
+        TempData["Success"] = $"شماره نمایشی {invoices.Count} فاکتور قبلی بر اساس تنظیمات فعلی اصلاح شد. شماره عددی و اسناد حسابداری تغییر نکردند.";
+        return RedirectToAction(nameof(Index), new { fiscalYearId });
+    }
+
     private static (InvoiceType Type, string Title, string Code)[] GetInvoiceTypes() =>
     [
         (InvoiceType.PreInvoice, "پیش‌فاکتور", "PI"),
