@@ -1487,6 +1487,12 @@ public class LegacyAccountReconciliationController : Controller
                         target.Name = "هزینه خودرو";
                 }
 
+                // Persist reference changes inside the still-open transaction before verifying them.
+                // EF queries execute against the database; without this flush they see the old account IDs
+                // and falsely report that the source account is still referenced. Any later failure rolls
+                // the whole transaction back, so no partial cleanup is committed.
+                await _context.SaveChangesAsync();
+
                 var hasRemainingExpenseReference = await _context.ProjectExpenses.AnyAsync(
                     x => x.TenantId == tenantId.Value && x.ExpenseAccountId == source.Id);
                 var hasRemainingFinancingReference = await _context.BankFinancings.AnyAsync(x =>
