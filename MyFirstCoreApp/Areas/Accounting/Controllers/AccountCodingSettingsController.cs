@@ -37,8 +37,8 @@ public class AccountCodingSettingsController : Controller
 
         return View(new AccountCodingSettingsViewModel
         {
-            AutoGenerateCodes = setting.AutoGenerateCodes,
-            AllowManualCodeEdit = setting.AllowManualCodeEdit,
+            AutoGenerateCodes = true,
+            AllowManualCodeEdit = false,
             Levels = setting.Levels
                 .OrderBy(x => x.LevelNumber)
                 .Select(x => new AccountCodingLevelInputModel
@@ -64,9 +64,6 @@ public class AccountCodingSettingsController : Controller
 
         if (model.Levels.Count is < 2 or > 10)
             ModelState.AddModelError(nameof(model.Levels), "تعداد سطوح کدینگ باید بین ۲ تا ۱۰ سطح باشد.");
-
-        if (!model.AutoGenerateCodes && !model.AllowManualCodeEdit)
-            ModelState.AddModelError(nameof(model.AllowManualCodeEdit), "حداقل یکی از روش‌های تولید خودکار یا ورود دستی کد باید فعال باشد.");
 
         var orderedLevels = model.Levels.OrderBy(x => x.LevelNumber).ToList();
         if (orderedLevels.Select(x => x.LevelNumber).Distinct().Count() != orderedLevels.Count ||
@@ -120,15 +117,15 @@ public class AccountCodingSettingsController : Controller
             setting = new AccountCodingSetting
             {
                 TenantId = tenantId.Value,
-                AutoGenerateCodes = model.AutoGenerateCodes,
-                AllowManualCodeEdit = model.AllowManualCodeEdit
+                AutoGenerateCodes = true,
+                AllowManualCodeEdit = false
             };
             _context.AccountCodingSettings.Add(setting);
         }
         else
         {
-            setting.AutoGenerateCodes = model.AutoGenerateCodes;
-            setting.AllowManualCodeEdit = model.AllowManualCodeEdit;
+            setting.AutoGenerateCodes = true;
+            setting.AllowManualCodeEdit = false;
             setting.UpdatedAt = DateTime.UtcNow;
         }
 
