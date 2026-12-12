@@ -1322,6 +1322,189 @@ public class LegacyAccountReconciliationController : Controller
         return View(model);
     }
 
+    // ادغام حساب‌های قدیمیِ بدون گردش با سرفصل‌های استاندارد؛ حساب‌های بانکی در مسیر سطح پنجم جداگانه کدگذاری می‌شوند.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Account.Edit")]
+    public async Task<IActionResult> FinalizeEmptyLegacyAccounts()
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        try
+        {
+            var targetCodes = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["خرید کالا"] = "80201",
+                ["چک‌های دریافتنی"] = "10301",
+                ["هزینه‌های عمومی"] = "80212",
+                ["هزینه سوخت (بنزین)"] = "80205",
+                ["اتومبیل"] = "80202",
+                ["میوه فروشی"] = "80210",
+                ["خوار و بار فروشی"] = "80207",
+                ["رستوران و کافه"] = "80208",
+                ["قبض و اینترنت موبایل"] = "80209",
+                ["حمل و نقل عمومی"] = "80206",
+                ["نان"] = "80211",
+                ["هدیه و کادو"] = "80301"
+            };
+
+            var legacyNames = targetCodes.Keys
+                .Concat(new[] { "پرداختنی", "سود بانکی" })
+                .ToArray();
+
+            var legacyAccounts = await _context.Accounts
+                .Where(x => x.TenantId == tenantId.Value
+                    && x.LevelNumber == 0
+                    && legacyNames.Contains(x.Name))
+                .ToListAsync();
+
+            var targets = await _context.Accounts
+                .Where(x => x.TenantId == tenantId.Value
+                    && new[] { "80201", "10301", "80212", "80205", "80202", "80210", "80207",
+                        "80208", "80209", "80206", "80211", "80301", "30203", "80401", "80402", "80403" }
+                        .Contains(x.Code!))
+                .ToListAsync();
+
+            MyFirstCoreApp.Domain.Entities.Accounting.Account GetTarget(string code)
+            {
+                var matches = targets.Where(x => x.Code == code).ToList();
+                if (matches.Count != 1 || !matches[0].IsActive
+                    || matches[0].LevelNumber <= 0 || !matches[0].IsPostingAllowed)
+                    throw new InvalidOperationException($"حساب مقصد {code} وجود ندارد، تکراری است یا مجاز به ثبت نیست.");
+                return matches[0];
+            }
+
+            var targetByCode = targetCodes.Values
+                .Concat(new[] { "30203", "80401", "80402", "80403" })
+                .Distinct(StringComparer.Ordinal)
+                .ToDictionary(code => code, GetTarget, StringComparer.Ordinal);
+
+            var sourceIds = legacyAccounts.Select(x => x.Id).ToArray();
+            if (sourceIds.Length == 0)
+            {
+                await transaction.RollbackAsync();
+                TempData["Success"] = "حساب قدیمیِ غیر بانکی برای ادغام باقی نمانده است.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            foreach (var source in legacyAccounts)
+            {
+                if (source.IsDefault)
+                    throw new InvalidOperationException($"حساب «{source.Name}» پیش‌فرض است و باید جداگانه بررسی شود.");
+
+                if (await _context.Accounts.AnyAsync(x => x.TenantId == tenantId.Value
+                    && x.ParentId == source.Id && !x.IsDeleted))
+                    throw new InvalidOperationException($"حساب «{source.Name}» زیرحساب دارد و قابل ادغام خودکار نیست.");
+
+                if (await _context.TransactionLines.AnyAsync(x => x.TenantId == tenantId.Value && x.AccountId == source.Id))
+                    throw new InvalidOperationException($"حساب «{source.Name}» هنوز سطر سند دارد؛ ابتدا گردش‌های آن باید تعیین تکلیف شوند.");
+
+                if (await _context.Payments.AnyAsync(x => x.TenantId == tenantId.Value && x.BankAccountId == source.Id)
+                    || await _context.Cheques.AnyAsync(x => x.TenantId == tenantId.Value && x.BankAccountId == source.Id)
+                    || await _context.BankFinancingPayments.AnyAsync(x => x.TenantId == tenantId.Value && x.BankAccountId == source.Id)
+                    || await _context.BankAccountTransfers.AnyAsync(x => x.TenantId == tenantId.Value
+                        && (x.FromBankAccountId == source.Id || x.ToBankAccountId == source.Id))
+                    || await _context.ProjectExpensePayments.AnyAsync(x => x.TenantId == tenantId.Value && x.AccountId == source.Id))
+                    throw new InvalidOperationException($"حساب «{source.Name}» در پرداخت، چک، انتقال بانکی یا پرداخت هزینه به‌عنوان حساب بانکی استفاده شده است؛ ادغام خودکار متوقف شد.");
+
+                var financingRows = await _context.BankFinancings
+                    .Where(x => x.TenantId == tenantId.Value
+                        && (x.DisbursementAccountId == source.Id
+                            || x.LiabilityAccountId == source.Id
+                            || x.InterestExpenseAccountId == source.Id
+                            || x.LateFeeExpenseAccountId == source.Id))
+                    .ToListAsync();
+
+                var feeSettings = await _context.TenantPaymentSettings
+                    .Where(x => x.TenantId == tenantId.Value
+                        && (x.CashFeeExpenseAccountId == source.Id
+                            || x.BankTransferFeeExpenseAccountId == source.Id
+                            || x.CardFeeExpenseAccountId == source.Id
+                            || x.PosFeeExpenseAccountId == source.Id
+                            || x.InternetFeeExpenseAccountId == source.Id
+                            || x.OtherFeeExpenseAccountId == source.Id))
+                    .ToListAsync();
+
+                if (source.Name == "پرداختنی")
+                {
+                    if (financingRows.Any(x => x.DisbursementAccountId == source.Id
+                        || x.InterestExpenseAccountId == source.Id || x.LateFeeExpenseAccountId == source.Id)
+                        || feeSettings.Count > 0)
+                        throw new InvalidOperationException("حساب پرداختنی در جایگاهی غیر از بدهی تسهیلات استفاده شده است؛ ادغام خودکار متوقف شد.");
+
+                    foreach (var financing in financingRows)
+                        financing.LiabilityAccountId = targetByCode["30203"].Id;
+                }
+                else if (source.Name == "سود بانکی")
+                {
+                    if (financingRows.Any(x => x.DisbursementAccountId == source.Id
+                        || x.LiabilityAccountId == source.Id))
+                        throw new InvalidOperationException("حساب سود بانکی در جایگاه بانک یا بدهی تسهیلات استفاده شده است؛ ادغام خودکار متوقف شد.");
+
+                    foreach (var financing in financingRows)
+                    {
+                        if (financing.InterestExpenseAccountId == source.Id)
+                            financing.InterestExpenseAccountId = targetByCode["80401"].Id;
+                        if (financing.LateFeeExpenseAccountId == source.Id)
+                            financing.LateFeeExpenseAccountId = targetByCode["80403"].Id;
+                    }
+
+                    foreach (var settings in feeSettings)
+                    {
+                        if (settings.CashFeeExpenseAccountId == source.Id) settings.CashFeeExpenseAccountId = targetByCode["80402"].Id;
+                        if (settings.BankTransferFeeExpenseAccountId == source.Id) settings.BankTransferFeeExpenseAccountId = targetByCode["80402"].Id;
+                        if (settings.CardFeeExpenseAccountId == source.Id) settings.CardFeeExpenseAccountId = targetByCode["80402"].Id;
+                        if (settings.PosFeeExpenseAccountId == source.Id) settings.PosFeeExpenseAccountId = targetByCode["80402"].Id;
+                        if (settings.InternetFeeExpenseAccountId == source.Id) settings.InternetFeeExpenseAccountId = targetByCode["80402"].Id;
+                        if (settings.OtherFeeExpenseAccountId == source.Id) settings.OtherFeeExpenseAccountId = targetByCode["80402"].Id;
+                    }
+                }
+                else
+                {
+                    if (financingRows.Count > 0 || feeSettings.Count > 0)
+                        throw new InvalidOperationException($"حساب «{source.Name}» در تنظیمات تسهیلات یا کارمزد استفاده شده است و مقصد آن باید جداگانه بررسی شود.");
+
+                    var target = targetByCode[targetCodes[source.Name]];
+                    var expenses = await _context.ProjectExpenses
+                        .Where(x => x.TenantId == tenantId.Value && x.ExpenseAccountId == source.Id)
+                        .ToListAsync();
+
+                    foreach (var expense in expenses)
+                        expense.ExpenseAccountId = target.Id;
+
+                    if (source.Name == "اتومبیل")
+                        target.Name = "هزینه خودرو";
+                }
+
+                source.IsDeleted = true;
+                source.DeletedAt = DateTime.UtcNow;
+                source.UpdatedAt = DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            _logger.LogInformation(
+                "Empty legacy accounts merged into chart accounts for tenant {TenantId}. Accounts: {@Accounts}",
+                tenantId.Value,
+                legacyAccounts.Select(x => new { x.Id, x.Name }));
+
+            TempData["Success"] = $"{legacyAccounts.Count:N0} حساب قدیمیِ بدون گردش با سرفصل‌های استاندارد ادغام و از فهرست حساب‌های قدیمی خارج شدند. حساب‌های بانکی شخصی دست‌نخورده باقی ماندند.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            _logger.LogWarning(ex, "Empty legacy account finalization was blocked for tenant {TenantId}.", tenantId.Value);
+            TempData["Error"] = "ادغام انجام نشد: " + ex.Message + " هیچ تغییری از این عملیات در دیتابیس باقی نماند.";
+            return RedirectToAction(nameof(Index));
+        }
+    }
+
     private static (string? Code, string? Name, string Status, string Reason) GetMappingSuggestion(string name, string accountType)
     {
         // پیشنهادها فقط راهنمای بررسی هستند؛ این صفحه هیچ گردش یا حسابی را جابه‌جا نمی‌کند.
