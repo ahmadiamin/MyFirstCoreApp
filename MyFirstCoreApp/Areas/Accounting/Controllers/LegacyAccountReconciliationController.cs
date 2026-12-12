@@ -255,7 +255,7 @@ public class LegacyAccountReconciliationController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Policy = "Account.Create")]
+    [Authorize(Policy = "Account.Edit")]
     public async Task<IActionResult> ApplySuggestedMappings(int id)
     {
         var tenantId = _currentTenant.TenantId;
