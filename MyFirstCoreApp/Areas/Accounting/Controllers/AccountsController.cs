@@ -155,6 +155,9 @@ public class AccountsController : Controller
         var tenantId = _currentTenant.TenantId;
         if (!tenantId.HasValue) return Forbid();
 
+        if (model.LevelNumber <= 0)
+            ModelState.AddModelError(nameof(model.LevelNumber), "برای حساب جدید باید یکی از سطوح کدینگ انتخاب شود.");
+
         if (!ModelState.IsValid)
         {
             await PopulateFormOptionsAsync(model);
@@ -198,8 +201,21 @@ public class AccountsController : Controller
             return View(model);
         }
 
-        _context.Accounts.Add(entity);
-        await _context.SaveChangesAsync();
+        await using (var transaction = await _context.Database.BeginTransactionAsync())
+        {
+            var parentError = await ConvertSelectedParentToNonPostingAsync(model.ParentId, tenantId.Value);
+            if (!string.IsNullOrWhiteSpace(parentError))
+            {
+                await transaction.RollbackAsync();
+                ModelState.AddModelError(nameof(model.ParentId), parentError);
+                await PopulateFormOptionsAsync(model);
+                return View(model);
+            }
+
+            _context.Accounts.Add(entity);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
 
         TempData["Success"] = "حساب با موفقیت ثبت شد.";
         return RedirectToAction(nameof(Index));
@@ -314,7 +330,20 @@ public class AccountsController : Controller
             return View(model);
         }
 
-        await _context.SaveChangesAsync();
+        await using (var transaction = await _context.Database.BeginTransactionAsync())
+        {
+            var parentError = await ConvertSelectedParentToNonPostingAsync(model.ParentId, tenantId.Value);
+            if (!string.IsNullOrWhiteSpace(parentError))
+            {
+                await transaction.RollbackAsync();
+                ModelState.AddModelError(nameof(model.ParentId), parentError);
+                await PopulateFormOptionsAsync(model, id);
+                return View(model);
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
 
         TempData["Success"] = "حساب با موفقیت ویرایش شد.";
         return RedirectToAction(nameof(Index));
@@ -419,6 +448,9 @@ public class AccountsController : Controller
         if (await _context.TransactionLines.AnyAsync(x => x.AccountId == accountId && !x.IsDeleted))
             references.Add("اسناد حسابداری");
 
+        if (await _context.Accounts.AnyAsync(x => x.Id == accountId && x.IsDefault))
+            references.Add("حساب پیش‌فرض");
+
         if (await _context.Payments.AnyAsync(x => x.BankAccountId == accountId && !x.IsDeleted))
             references.Add("پرداخت‌ها و دریافت‌ها");
 
@@ -466,10 +498,7 @@ public class AccountsController : Controller
         model.NatureOptions = EnumExtensions.GetEnumSelectListWithDisplay<AccountNature>();
 
         var tenantId = _currentTenant.TenantId;
-        model.LevelOptions = new List<SelectListItem>
-        {
-            new() { Value = "0", Text = "حساب عملیاتی قدیمی (بدون کدینگ)" }
-        };
+        model.LevelOptions = new List<SelectListItem>();
 
         if (tenantId.HasValue)
         {
@@ -490,18 +519,29 @@ public class AccountsController : Controller
                     && x.LevelNumber > 0
                     && (!excludeAccountId.HasValue || x.Id != excludeAccountId.Value))
                 .OrderBy(x => x.Code)
-                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber, x.IsPostingAllowed })
+                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber, x.IsPostingAllowed, x.IsDefault })
                 .ToListAsync();
+
+            var parentBlockReasons = await GetParentBlockReasonsAsync(
+                parents.Where(x => x.IsPostingAllowed).Select(x => x.Id).ToList(), tenantId.Value);
 
             model.ParentOptions = parents.Select(x => new SelectListItem
             {
                 Value = x.Id.ToString(),
                 Text = (x.Code ?? "") + " - " + x.Name
             }).ToList();
-            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x => new ParentLevelInfo
+            model.ParentLevelMap = parents.ToDictionary(x => x.Id, x =>
             {
-                LevelNumber = x.LevelNumber,
-                IsPostingAllowed = x.IsPostingAllowed
+                var reasons = parentBlockReasons.TryGetValue(x.Id, out var found)
+                    ? found
+                    : new List<string>();
+                return new ParentLevelInfo
+                {
+                    LevelNumber = x.LevelNumber,
+                    IsPostingAllowed = x.IsPostingAllowed,
+                    CanBeParent = !x.IsPostingAllowed || reasons.Count == 0,
+                    ParentBlockReason = reasons.Count == 0 ? null : string.Join("، ", reasons)
+                };
             });
         }
         else
@@ -538,6 +578,13 @@ public class AccountsController : Controller
         if (setting == null)
         {
             ModelState.AddModelError(nameof(model.LevelNumber), "ابتدا تنظیمات کدینگ حسابداری را ثبت کنید.");
+            return;
+        }
+
+        var parentEligibilityError = await ValidateSelectedParentAsync(model.ParentId, model.LevelNumber, tenantId.Value);
+        if (!string.IsNullOrWhiteSpace(parentEligibilityError))
+        {
+            ModelState.AddModelError(nameof(model.ParentId), parentEligibilityError);
             return;
         }
 
@@ -592,6 +639,168 @@ public class AccountsController : Controller
         var validationError = await _accountCodingService.ValidateAccountAsync(account);
         if (!string.IsNullOrWhiteSpace(validationError))
             ModelState.AddModelError(nameof(model.Code), validationError);
+    }
+
+    private async Task<string?> ValidateSelectedParentAsync(int? parentId, int levelNumber, int tenantId)
+    {
+        if (levelNumber == 1)
+            return parentId.HasValue ? "حساب سطح گروه نباید حساب والد داشته باشد." : null;
+
+        if (!parentId.HasValue)
+            return "برای این سطح، انتخاب حساب والد الزامی است.";
+
+        var parent = await _context.Accounts
+            .FirstOrDefaultAsync(x => x.Id == parentId.Value && x.TenantId == tenantId);
+        if (parent == null)
+            return "حساب والد معتبر نیست.";
+
+        if (parent.LevelNumber != levelNumber - 1)
+            return "سطح حساب والد با ساختار کدینگ مطابقت ندارد.";
+
+        if (parent.IsPostingAllowed)
+        {
+            var references = await GetAccountReferencesAsync(parent.Id);
+            if (references.Count > 0)
+                return "این حساب به دلیل داشتن " + string.Join("، ", references) +
+                    " قابل تبدیل به حساب والد نیست. حساب دیگری انتخاب کنید.";
+        }
+
+        return null;
+    }
+
+    private async Task<string?> ConvertSelectedParentToNonPostingAsync(int? parentId, int tenantId)
+    {
+        if (!parentId.HasValue)
+            return null;
+
+        var parent = await _context.Accounts
+            .FirstOrDefaultAsync(x => x.Id == parentId.Value && x.TenantId == tenantId);
+        if (parent == null)
+            return "حساب والد معتبر نیست.";
+
+        if (!parent.IsPostingAllowed)
+            return null;
+
+        var references = await GetAccountReferencesAsync(parent.Id);
+        if (references.Count > 0)
+            return "حساب والد در همین لحظه دارای " + string.Join("، ", references) +
+                " است و امکان تبدیل آن به والد وجود ندارد.";
+
+        parent.IsPostingAllowed = false;
+        parent.UpdatedAt = DateTime.UtcNow;
+        return null;
+    }
+
+    private async Task<Dictionary<int, List<string>>> GetParentBlockReasonsAsync(
+        List<int> accountIds, int tenantId)
+    {
+        var result = new Dictionary<int, List<string>>();
+        if (accountIds.Count == 0)
+            return result;
+
+        void Add(int? id, string reason)
+        {
+            if (!id.HasValue || !accountIds.Contains(id.Value))
+                return;
+            if (!result.TryGetValue(id.Value, out var reasons))
+                result[id.Value] = reasons = new List<string>();
+            if (!reasons.Contains(reason))
+                reasons.Add(reason);
+        }
+
+        void AddMany(IEnumerable<int> ids, string reason)
+        {
+            foreach (var id in ids)
+                Add(id, reason);
+        }
+
+        var lineIds = await _context.TransactionLines
+            .Where(x => x.TenantId == tenantId && accountIds.Contains(x.AccountId) && !x.IsDeleted)
+            .Select(x => x.AccountId).Distinct().ToListAsync();
+        AddMany(lineIds, "گردش سند");
+
+        var defaultIds = await _context.Accounts
+            .Where(x => x.TenantId == tenantId && accountIds.Contains(x.Id) && x.IsDefault)
+            .Select(x => x.Id).ToListAsync();
+        AddMany(defaultIds, "حساب پیش‌فرض");
+
+        var childIds = await _context.Accounts
+            .Where(x => x.TenantId == tenantId && x.ParentId.HasValue
+                && accountIds.Contains(x.ParentId.Value) && !x.IsDeleted)
+            .Select(x => x.ParentId!.Value).Distinct().ToListAsync();
+        AddMany(childIds, "دارای زیرحساب");
+
+        var paymentIds = await _context.Payments
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue
+                && accountIds.Contains(x.BankAccountId.Value) && !x.IsDeleted)
+            .Select(x => x.BankAccountId!.Value).Distinct().ToListAsync();
+        AddMany(paymentIds, "پرداخت یا دریافت");
+
+        var chequeIds = await _context.Cheques
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue
+                && accountIds.Contains(x.BankAccountId.Value) && !x.IsDeleted)
+            .Select(x => x.BankAccountId!.Value).Distinct().ToListAsync();
+        AddMany(chequeIds, "چک");
+
+        var financingPaymentIds = await _context.BankFinancingPayments
+            .Where(x => x.TenantId == tenantId && x.BankAccountId.HasValue
+                && accountIds.Contains(x.BankAccountId.Value) && !x.IsDeleted)
+            .Select(x => x.BankAccountId!.Value).Distinct().ToListAsync();
+        AddMany(financingPaymentIds, "پرداخت قسط تسهیلات");
+
+        var financingRows = await _context.BankFinancings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new
+            {
+                x.DisbursementAccountId, x.LiabilityAccountId,
+                x.InterestExpenseAccountId, x.LateFeeExpenseAccountId
+            }).ToListAsync();
+        foreach (var row in financingRows)
+        {
+            Add(row.DisbursementAccountId, "قرارداد تسهیلات");
+            Add(row.LiabilityAccountId, "قرارداد تسهیلات");
+            Add(row.InterestExpenseAccountId, "قرارداد تسهیلات");
+            Add(row.LateFeeExpenseAccountId, "قرارداد تسهیلات");
+        }
+
+        var transferRows = await _context.BankAccountTransfers
+            .Where(x => x.TenantId == tenantId && !x.IsDeleted)
+            .Select(x => new { x.FromBankAccountId, x.ToBankAccountId }).ToListAsync();
+        foreach (var row in transferRows)
+        {
+            Add(row.FromBankAccountId, "انتقال بانکی");
+            Add(row.ToBankAccountId, "انتقال بانکی");
+        }
+
+        var expenseIds = await _context.ProjectExpenses
+            .Where(x => x.TenantId == tenantId && !x.IsDeleted && x.ExpenseAccountId.HasValue)
+            .Select(x => x.ExpenseAccountId!.Value).Distinct().ToListAsync();
+        AddMany(expenseIds, "هزینه پروژه");
+
+        var expensePaymentIds = await _context.ProjectExpensePayments
+            .Where(x => x.TenantId == tenantId && !x.IsDeleted)
+            .Select(x => x.AccountId).Distinct().ToListAsync();
+        AddMany(expensePaymentIds, "پرداخت هزینه پروژه");
+
+        var settingsRows = await _context.TenantPaymentSettings
+            .Where(x => x.TenantId == tenantId)
+            .Select(x => new
+            {
+                x.CashFeeExpenseAccountId, x.BankTransferFeeExpenseAccountId,
+                x.CardFeeExpenseAccountId, x.PosFeeExpenseAccountId,
+                x.InternetFeeExpenseAccountId, x.OtherFeeExpenseAccountId
+            }).ToListAsync();
+        foreach (var row in settingsRows)
+        {
+            Add(row.CashFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+            Add(row.BankTransferFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+            Add(row.CardFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+            Add(row.PosFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+            Add(row.InternetFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+            Add(row.OtherFeeExpenseAccountId, "تنظیمات کارمزد پرداخت");
+        }
+
+        return result;
     }
 
     private async Task<List<SelectListItem>> GetCategoryOptionsAsync()
