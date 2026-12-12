@@ -1185,28 +1185,34 @@ public class LegacyAccountReconciliationController : Controller
                 var numberText = new string(invoiceText
                     .Skip(markerIndex + invoiceMarker.Length)
                     .TakeWhile(char.IsDigit)
+                    .Select(ch => ch switch
+                    {
+                        >= '۰' and <= '۹' => (char)('0' + ch - '۰'),
+                        >= '٠' and <= '٩' => (char)('0' + ch - '٠'),
+                        _ => ch
+                    })
                     .ToArray());
-                if (!int.TryParse(numberText, out var invoiceNumber)) continue;
+                if (!int.TryParse(numberText, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var invoiceNumber)) continue;
 
+                var normalizedContact = invoiceLine.ContactName.Trim();
                 var customerManualLines = lines
                     .Where(x => !x.ReferenceId.HasValue
                         && (string.IsNullOrWhiteSpace(x.ReferenceType) || x.ReferenceType == "Manual")
                         && x.Credit > 0
                         && x.Debit == 0
-                        && string.Equals(x.ContactName, invoiceLine.ContactName, StringComparison.Ordinal))
+                        && string.Equals(x.ContactName?.Trim(), normalizedContact, StringComparison.Ordinal))
                     .ToList();
 
                 var discountMarker = $"تسویه با تخفیف فاکتور فروش شماره {invoiceNumber}";
                 var discountLines = customerManualLines
-                    .Where(x => (x.TransactionDescription ?? string.Empty).Contains(discountMarker, StringComparison.Ordinal)
-                        || (x.Description ?? string.Empty).Contains(discountMarker, StringComparison.Ordinal))
+                    .Where(x => $"{x.TransactionDescription} {x.Description}".Contains(discountMarker, StringComparison.Ordinal))
                     .Where(x => x.Counterparts != null
                         && x.Counterparts.Any(c => c.AccountName == "تخفیف فروش" && c.Debit == x.Credit))
                     .ToList();
 
                 var receiptLines = customerManualLines
-                    .Where(x => (x.TransactionDescription ?? string.Empty).Contains("دریافت شماره", StringComparison.Ordinal)
-                        || (x.Description ?? string.Empty).Contains("دریافت شماره", StringComparison.Ordinal))
+                    .Where(x => $"{x.TransactionDescription} {x.Description}".Contains("دریافت شماره", StringComparison.Ordinal))
                     .Where(x => x.Counterparts != null
                         && x.Counterparts.Any(c => c.AccountName.Contains("بانک", StringComparison.Ordinal)
                             && c.Debit == x.Credit))
