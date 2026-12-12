@@ -493,13 +493,16 @@ public class LegacyAccountReconciliationController : Controller
                         .Where(i => i.DueDate > twelveMonthsAhead && i.PrincipalAmount.HasValue)
                         .Sum(i => Math.Max(i.PrincipalAmount!.Value - i.SettledPrincipal, 0));
                     var unknownPrincipalInstallments = financing.Installments.Count(i => !i.PrincipalAmount.HasValue);
-                    line.SourceDetail = $"تسهیلات: {financing.Title} | قرارداد: {financing.ContractNumber ?? "بدون شماره"} | اصل اولیه: {financing.OriginalPrincipalAmount:N0} | اصل باقی‌مانده سررسید ۱۲ ماه آینده: {currentPrincipal:N0} | اصل بلندمدت: {longTermPrincipal:N0} | اقساط با تفکیک اصل نامشخص: {unknownPrincipalInstallments:N0} | وضعیت: {(financing.IsClosed ? "مختومه" : "فعال")}";
+                    var hasInstallmentSchedule = financing.Installments.Count > 0;
+                    line.SourceDetail = $"تسهیلات: {financing.Title} | قرارداد: {financing.ContractNumber ?? "بدون شماره"} | اصل اولیه: {financing.OriginalPrincipalAmount:N0} | اصل باقی‌مانده سررسید ۱۲ ماه آینده: {currentPrincipal:N0} | اصل بلندمدت: {longTermPrincipal:N0} | تعداد اقساط: {financing.Installments.Count:N0} | اقساط با تفکیک اصل نامشخص: {unknownPrincipalInstallments:N0} | وضعیت: {(financing.IsClosed ? "مختومه" : "فعال")}";
                     line.SuggestedTargetCode = null;
                     line.SuggestedTargetName = null;
                     line.MappingStatus = "تسهیلات شخصی؛ تفکیک لازم";
-                    line.MappingReason = unknownPrincipalInstallments > 0
-                        ? "بخشی از اقساط تفکیک اصل ندارند؛ تا تکمیل اطلاعات اقساط، مبلغ کوتاه‌مدت و بلندمدت قطعی نیست. برای انتقال باید سطر بدهی به دو بخش 30701 و 40301 تفکیک شود."
-                        : "اصل باقی‌مانده اقساط بر اساس سررسید و پرداخت‌های تسویه‌شده محاسبه شده است. این یک سطر واحد است و برای انتقال صحیح باید به سهم کوتاه‌مدت 30701 و بلندمدت 40301 شکسته شود؛ سود و کارمزد جزو اصل بدهی نیستند.";
+                    line.MappingReason = !hasInstallmentSchedule
+                        ? "برای این قرارداد برنامه اقساط ثبت نشده است؛ بدون جدول سررسید و تفکیک اصل، تعیین سهم کوتاه‌مدت و بلندمدت ممکن نیست."
+                        : unknownPrincipalInstallments > 0
+                            ? "بخشی از اقساط تفکیک اصل ندارند؛ تا تکمیل اطلاعات اقساط، مبلغ کوتاه‌مدت و بلندمدت قطعی نیست. برای انتقال باید سطر بدهی به دو بخش 30701 و 40301 تفکیک شود."
+                            : "اصل باقی‌مانده اقساط بر اساس سررسید و پرداخت‌های تسویه‌شده محاسبه شده است. این یک سطر واحد است و برای انتقال صحیح باید به سهم کوتاه‌مدت 30701 و بلندمدت 40301 شکسته شود؛ سود و کارمزد جزو اصل بدهی نیستند.";
                 }
                 else if (line.ReferenceType == "BankFinancingPayment" && financingPaymentById.TryGetValue(line.ReferenceId.Value, out var financingPayment)
                     && financingSourceById.TryGetValue(financingPayment.FinancingId, out var paymentFinancing))
