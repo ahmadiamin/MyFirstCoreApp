@@ -49,8 +49,7 @@
                 <div class="card-body">
                     <div class="legacy-detail-summary">
                         <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.SuggestedMappings.Sum(x => x.LineCount).ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">دارای مقصد پیشنهادی<strong class="d-block mt-1">@Model.ConditionalLineCount.ToString("N0")</strong></div>
-                        <div class="legacy-detail-box">تأییدشده برای انتقال<strong class="d-block mt-1">@Model.ConfirmedLineCount.ToString("N0")</strong></div>
+                        <div class="legacy-detail-box">منتقل‌شده<strong class="d-block mt-1">@Model.ConfirmedLineCount.ToString("N0")</strong></div>
                         <div class="legacy-detail-box">بدون مقصد؛ نیازمند بررسی<strong class="d-block mt-1">@Model.UnmappedLineCount.ToString("N0")</strong></div>
                         <div class="alert alert-warning mt-2 mb-0">
                             پیشنهادهای دارای مقصد بر اساس اطلاعات واقعی سند و رکورد مرجع تعیین شده‌اند. ماهیت شخصی/شرکتی تاریخی جداگانه حفظ می‌شود و به‌صورت خودکار تغییر نمی‌کند؛ سطرهای بدون مقصد همچنان نیازمند بررسی هستند.
