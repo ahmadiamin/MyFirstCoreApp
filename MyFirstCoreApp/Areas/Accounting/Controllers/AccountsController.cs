@@ -554,7 +554,11 @@ public class AccountsController : Controller
                     && x.LevelNumber > 0
                     && (!excludeAccountId.HasValue || x.Id != excludeAccountId.Value))
                 .OrderBy(x => x.Code)
-                .Select(x => new { x.Id, x.Name, x.Code, x.LevelNumber, x.IsPostingAllowed, x.IsDefault })
+                .Select(x => new
+                {
+                    x.Id, x.Name, x.Code, x.LevelNumber, x.IsPostingAllowed, x.IsDefault,
+                    x.AccountCategoryId, x.AccountType, x.Nature
+                })
                 .ToListAsync();
 
             var parentBlockReasons = await GetParentBlockReasonsAsync(
@@ -575,7 +579,10 @@ public class AccountsController : Controller
                     LevelNumber = x.LevelNumber,
                     IsPostingAllowed = x.IsPostingAllowed,
                     CanBeParent = !x.IsPostingAllowed || reasons.Count == 0,
-                    ParentBlockReason = reasons.Count == 0 ? null : string.Join("، ", reasons)
+                    ParentBlockReason = reasons.Count == 0 ? null : string.Join("، ", reasons),
+                    AccountCategoryId = x.AccountCategoryId,
+                    AccountType = (int)x.AccountType,
+                    Nature = (int)x.Nature
                 };
             });
         }
