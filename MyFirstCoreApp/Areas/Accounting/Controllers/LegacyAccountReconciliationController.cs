@@ -1056,6 +1056,92 @@ public class LegacyAccountReconciliationController : Controller
         return View(model);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = "Account.Edit")]
+    public async Task<IActionResult> ApplyPayablesMapping(int id)
+    {
+        var tenantId = _currentTenant.TenantId;
+        if (!tenantId.HasValue) return Forbid();
+
+        // Reuse the exact same server-side calculation shown on the details page.
+        var detailsResult = await Details(id);
+        if (detailsResult is not ViewResult detailsView
+            || detailsView.Model is not LegacyAccountReconciliationDetailsViewModel model)
+            return detailsResult;
+
+        if (model.AccountName != "پرداختنی"
+            || model.Lines.Count == 0
+            || model.UnmappedLineCount != 0
+            || model.NoChangeLineCount != 0
+            || model.Lines.Any(x => !x.IsPosted || string.IsNullOrWhiteSpace(x.SuggestedTargetCode)))
+        {
+            TempData["Error"] = "انتقال انجام نشد؛ وضعیت حساب یا پیشنهادهای سطرها نسبت به پیش‌نمایش کامل و قطعی نیست.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var targetCodes = model.Lines
+            .Select(x => x.SuggestedTargetCode!)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var targets = await _context.Accounts
+            .Where(x => x.TenantId == tenantId.Value
+                && targetCodes.Contains(x.Code!)
+                && x.LevelNumber > 0
+                && x.IsActive
+                && x.IsPostingAllowed)
+            .ToListAsync();
+
+        var targetsByCode = targets
+            .GroupBy(x => x.Code!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+
+        if (targetCodes.Any(code => !targetsByCode.TryGetValue(code, out var matches) || matches.Count != 1))
+        {
+            TempData["Error"] = "انتقال انجام نشد؛ حداقل یکی از حساب‌های مقصد در شرکت فعال، یکتا یا مجاز به ثبت مستقیم نیست.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var lineIds = model.Lines.Select(x => x.TransactionLineId).Distinct().ToArray();
+        if (lineIds.Length != model.Lines.Count)
+        {
+            TempData["Error"] = "انتقال انجام نشد؛ شناسه سطر تکراری در پیش‌نمایش پیدا شد.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        await using var dbTransaction = await _context.Database.BeginTransactionAsync();
+        var sourceLines = await _context.TransactionLines
+            .Where(x => x.TenantId == tenantId.Value
+                && x.AccountId == id
+                && lineIds.Contains(x.Id)
+                && x.Transaction.TenantId == tenantId.Value
+                && x.Transaction.IsPosted)
+            .ToListAsync();
+
+        // Fail closed if anything changed after the preview was calculated.
+        if (sourceLines.Count != model.Lines.Count)
+        {
+            await dbTransaction.RollbackAsync();
+            TempData["Error"] = "انتقال انجام نشد؛ تعداد یا وضعیت سطرها بعد از تهیه پیش‌نمایش تغییر کرده است. صفحه را دوباره باز کنید.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var targetByLineId = model.Lines.ToDictionary(
+            x => x.TransactionLineId,
+            x => targetsByCode[x.SuggestedTargetCode!][0].Id);
+
+        foreach (var line in sourceLines)
+            line.AccountId = targetByLineId[line.Id];
+
+        // Amounts, dates, voucher references, descriptions and AccountingScope are intentionally untouched.
+        await _context.SaveChangesAsync();
+        await dbTransaction.CommitAsync();
+
+        TempData["Success"] = $"انتقال {sourceLines.Count:N0} سطر حساب «پرداختنی» با موفقیت انجام شد. مبالغ، اسناد و ماهیت شخصی/شرکتی سطرها تغییر نکردند.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     private static (string? Code, string? Name, string Status, string Reason) GetMappingSuggestion(string name, string accountType)
     {
         // پیشنهادها فقط راهنمای بررسی هستند؛ این صفحه هیچ گردش یا حسابی را جابه‌جا نمی‌کند.
