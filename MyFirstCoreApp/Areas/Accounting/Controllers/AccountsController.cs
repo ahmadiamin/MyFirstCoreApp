@@ -215,7 +215,7 @@ public class AccountsController : Controller
             BankName = model.BankName?.Trim(),
             AccountNumber = model.AccountNumber?.Trim(),
             CardNumber = model.CardNumber?.Trim(),
-            ShebaNumber = model.ShebaNumber?.Replace("IR","").Trim(),
+            ShebaNumber = NormalizeShebaNumber(model.ShebaNumber),
             BankOwnershipScope = model.AccountType is AccountType.Bank or AccountType.Cash ? model.BankOwnershipScope : AccountingScope.Unclassified,
             IsDefault = model.IsDefault,
             IsActive = model.IsActive,
@@ -338,7 +338,7 @@ public class AccountsController : Controller
         entity.BankName = model.BankName?.Trim();
         entity.AccountNumber = model.AccountNumber?.Trim();
         entity.CardNumber = model.CardNumber?.Trim();
-        entity.ShebaNumber = model.ShebaNumber?.Replace(" ", "").Trim();
+        entity.ShebaNumber = NormalizeShebaNumber(model.ShebaNumber);
         entity.BankOwnershipScope = model.AccountType is AccountType.Bank or AccountType.Cash ? model.BankOwnershipScope : AccountingScope.Unclassified;
         entity.IsDefault = model.IsDefault;
         entity.IsActive = model.IsActive;
@@ -854,6 +854,18 @@ public class AccountsController : Controller
                 Text = x.Name
             })
             .ToListAsync();
+    }
+
+    private static string? NormalizeShebaNumber(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var normalized = value.Trim().Replace(" ", "");
+        if (normalized.StartsWith("IR", StringComparison.OrdinalIgnoreCase))
+            normalized = normalized[2..];
+
+        return normalized;
     }
 
     private static string GetAccountNatureName(AccountNature nature)
