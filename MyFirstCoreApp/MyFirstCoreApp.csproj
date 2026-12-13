@@ -68,11 +68,18 @@
   </ItemGroup>
 
 
-  <!-- Increment the persisted application version only for publish operations. -->
+  <!-- Increment the version only when a FileSystem publish profile is used. -->
   <Target Name="IncrementApplicationVersionOnPublish"
           BeforeTargets="GenerateAssemblyInfo"
-          Condition="'$(IsPublishing)' == 'true'">
-    <ReadLinesFromFile File="$(MSBuildProjectDirectory)/AppVersion.txt">
+          Condition="'$(WebPublishMethod)' == 'FileSystem' and '$(PublishProfile)' != ''">
+    <PropertyGroup>
+      <_AppVersionFile>$(MSBuildProjectDirectory)/.appversion</_AppVersionFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_AppVersionFile)"
+                      Lines="1.0.0"
+                      Overwrite="false"
+                      Condition="!Exists('$(_AppVersionFile)')" />
+    <ReadLinesFromFile File="$(_AppVersionFile)">
       <Output TaskParameter="Lines" ItemName="_AppVersionLines" />
     </ReadLinesFromFile>
     <PropertyGroup>
@@ -87,7 +94,7 @@
       <FileVersion>$(_NextAppVersion).0</FileVersion>
       <InformationalVersion>$(_NextAppVersion)</InformationalVersion>
     </PropertyGroup>
-    <WriteLinesToFile File="$(MSBuildProjectDirectory)/AppVersion.txt"
+    <WriteLinesToFile File="$(_AppVersionFile)"
                       Lines="$(_NextAppVersion)"
                       Overwrite="true" />
     <Message Importance="high" Text="Vira application version: $(_NextAppVersion)" />
