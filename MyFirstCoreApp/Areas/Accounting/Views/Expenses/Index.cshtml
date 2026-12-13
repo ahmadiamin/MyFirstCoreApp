@@ -9,8 +9,6 @@
     .expense-card .line { font-size:12px; color:#6c757d; margin-top:5px; overflow-wrap:anywhere; }
 </style>
 
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
 @Html.AntiForgeryToken()
 
 <div class="card">
