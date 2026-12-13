@@ -15,8 +15,6 @@
         }
     </div>
     <div class="card-body">
-        @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
         <dl class="row">
             <dt class="col-sm-2">تاریخ</dt><dd class="col-sm-4">@PersianDate.Format(Model.Date, true)</dd>
             <dt class="col-sm-2">پروژه</dt><dd class="col-sm-4">@Model.ProjectTitle</dd>
