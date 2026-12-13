@@ -25,7 +25,8 @@ public class SystemAccountService : ISystemAccountService
             [("برگشت از فروش", AccountType.Expense)] = "60102",
             [("تخفیف فروش", AccountType.Expense)] = "60103",
             [("چک‌های دریافتنی", AccountType.Contra)] = "10301",
-            [("چک‌های پرداختنی", AccountType.Contra)] = "30101"
+            [("چک‌های پرداختنی", AccountType.Contra)] = "30101",
+            [("تراز افتتاحیه", AccountType.Capital)] = "903"
         };
 
     private readonly ApplicationDbContext _context;
