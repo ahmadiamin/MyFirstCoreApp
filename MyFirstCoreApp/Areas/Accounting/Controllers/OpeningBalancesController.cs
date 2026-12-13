@@ -18,7 +18,6 @@ namespace MyFirstCoreApp.Areas.Accounting.Controllers;
 public class OpeningBalancesController : Controller
 {
     private const string OpeningReferenceType = "OpeningBalance";
-    private const string OpeningAccountName = "تراز افتتاحیه";
 
     private readonly ApplicationDbContext _context;
     private readonly ICurrentTenant _currentTenant;
@@ -72,9 +71,10 @@ public class OpeningBalancesController : Controller
                 x => (Debit: x.Sum(y => y.Debit), Credit: x.Sum(y => y.Credit)))
             ?? new Dictionary<int, (decimal Debit, decimal Credit)>();
 
+        var openingAccountId = await GetOpeningAccountIdAsync(tenantId.Value);
         model.Rows = await _context.Accounts
             .Where(x => x.TenantId == tenantId.Value
-                && !(x.AccountType == AccountType.Capital && x.Name == OpeningAccountName))
+                && (!openingAccountId.HasValue || x.Id != openingAccountId.Value))
             .OrderBy(x => x.AccountCategory.SortOrder)
             .ThenBy(x => x.Code)
             .ThenBy(x => x.Name)
@@ -130,9 +130,10 @@ public class OpeningBalancesController : Controller
             ModelState.AddModelError(string.Empty, "حساب تکراری در اطلاعات افتتاحیه وجود دارد.");
 
         var accountIds = normalizedRows.Select(x => x.AccountId).Distinct().ToList();
+        var openingAccountId = await GetOpeningAccountIdAsync(tenantId.Value);
         var validAccountIds = await _context.Accounts
             .Where(x => x.TenantId == tenantId.Value
-                && !(x.AccountType == AccountType.Capital && x.Name == OpeningAccountName)
+                && (!openingAccountId.HasValue || x.Id != openingAccountId.Value)
                 && accountIds.Contains(x.Id))
             .Select(x => x.Id)
             .ToListAsync();
@@ -229,9 +230,10 @@ public class OpeningBalancesController : Controller
         var values = (model.Rows ?? new())
             .GroupBy(x => x.AccountId)
             .ToDictionary(x => x.Key, x => x.First());
+        var openingAccountId = await GetOpeningAccountIdAsync(tenantId);
         model.Rows = await _context.Accounts
             .Where(x => x.TenantId == tenantId
-                && !(x.AccountType == AccountType.Capital && x.Name == OpeningAccountName))
+                && (!openingAccountId.HasValue || x.Id != openingAccountId.Value))
             .OrderBy(x => x.AccountCategory.SortOrder).ThenBy(x => x.Code).ThenBy(x => x.Name)
             .Select(x => new OpeningBalanceRowViewModel
             {
@@ -251,6 +253,12 @@ public class OpeningBalancesController : Controller
             }
         }
     }
+
+    private Task<int?> GetOpeningAccountIdAsync(int tenantId)
+        => _context.SystemAccountMappings
+            .Where(x => x.TenantId == tenantId && x.Key == SystemAccountKey.OpeningBalance)
+            .Select(x => (int?)x.AccountId)
+            .SingleOrDefaultAsync();
 
     private static string GetAccountTypeName(AccountType type) => type switch
     {
