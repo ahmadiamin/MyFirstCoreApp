@@ -1,0 +1,107 @@
+.vira-company-menu > button {
+    display: inline-flex;
+    align-items: center;
+    max-width: min(42vw, 320px);
+    min-height: 38px;
+    color: inherit;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.vira-company-menu > button:hover,
+.vira-company-menu > button:focus {
+    color: inherit;
+}
+.vira-company-menu-name {
+    display: inline-block;
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+.vira-company-menu-panel {
+    min-width: 290px;
+    max-width: min(92vw, 360px);
+    padding: .5rem 0;
+    text-align: right;
+    left: 0;
+    right: auto;
+}
+.vira-company-menu-heading {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1rem;
+}
+.vira-company-menu-avatar {
+    display: flex;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(0,123,255,.12);
+    color: #007bff;
+    font-size: 1.1rem;
+}
+.vira-company-menu-meta {
+    padding: .25rem 1rem .5rem;
+}
+.vira-company-menu-meta-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .35rem 0;
+    font-size: .82rem;
+}
+.vira-company-menu-meta-row > i {
+    width: 16px;
+    margin-top: .15rem;
+    color: #6c757d;
+}
+.vira-company-menu-meta-row > span {
+    flex: 1 1 auto;
+}
+.vira-company-menu-meta-row > strong {
+    flex: 0 0 auto;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.vira-company-menu-meta-row .vira-fiscal-range {
+    max-width: 190px;
+    white-space: normal;
+    text-align: left;
+}
+.vira-company-menu-panel .dropdown-item {
+    padding: .55rem 1rem;
+}
+@media (max-width: 575.98px) {
+    .vira-company-menu > button {
+        max-width: 48vw;
+        padding-left: .35rem;
+        padding-right: .35rem;
+    }
+    .vira-company-menu-name {
+        max-width: 34vw;
+    }
+    .vira-company-menu-panel {
+        min-width: min(290px, 92vw);
+    }
+}
+html[data-vira-theme="dark"] .vira-company-menu-panel {
+    background-color: #343a40;
+    border-color: rgba(255,255,255,.12);
+    color: #f8f9fa;
+}
+html[data-vira-theme="dark"] .vira-company-menu-panel .dropdown-item {
+    color: #f8f9fa;
+}
+html[data-vira-theme="dark"] .vira-company-menu-panel .dropdown-item:hover,
+html[data-vira-theme="dark"] .vira-company-menu-panel .dropdown-item:focus {
+    background-color: #495057;
+    color: #fff;
+}
+html[data-vira-theme="dark"] .vira-company-menu-meta-row > i,
+html[data-vira-theme="dark"] .vira-company-menu-heading .text-muted {
+    color: #adb5bd !important;
+}
