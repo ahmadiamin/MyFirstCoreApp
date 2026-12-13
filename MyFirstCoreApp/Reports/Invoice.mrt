@@ -85,7 +85,7 @@
                 <SellerNameText Ref="6" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>17.96,0.01,10.19,0.34</ClientRectangle>
+                  <ClientRectangle>17.96,0.02,10.19,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>d4ca0f6591d14fa18d77c9f5e1f14525</Guid>
@@ -119,7 +119,7 @@
                 <SellerEconomicCodeText Ref="8" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>10.98,0.04,5.99,0.34</ClientRectangle>
+                  <ClientRectangle>10.98,0.02,5.99,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>dcbf772e62ce498aa2f400febfe294dd</Guid>
@@ -136,7 +136,7 @@
                 <SellerAddressText Ref="9" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>17.96,0.44,10.2,0.34</ClientRectangle>
+                  <ClientRectangle>17.96,0.5,10.2,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>6c05a8c50acf4369bbff7b0629cfd81c</Guid>
@@ -153,7 +153,7 @@
                 <SellerPostalCodeText Ref="10" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>13.05,0.62,3.92,0.34</ClientRectangle>
+                  <ClientRectangle>13.05,0.5,3.92,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>8ed9bcfb48444689ae4e8423e64d3a3c</Guid>
@@ -170,7 +170,7 @@
                 <SellerPhoneText Ref="11" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>5.8,0.42,4.76,0.34</ClientRectangle>
+                  <ClientRectangle>5.8,0.5,4.76,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>a960636e7c1b485aa13256b09c504d41</Guid>
@@ -204,7 +204,7 @@
                 <SellerRegistrationNumberText Ref="13" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>0.16,0.04,5.22,0.34</ClientRectangle>
+                  <ClientRectangle>0.16,0.02,5.22,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>68fa595b8deb401a8d81c1b45285b009</Guid>
@@ -335,7 +335,7 @@
                 <BuyerNameText Ref="21" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>17.97,0.01,10.19,0.34</ClientRectangle>
+                  <ClientRectangle>17.97,0.02,10.19,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>b48bc178862042f883609c7b285e6313</Guid>
@@ -352,7 +352,7 @@
                 <BuyerAddressText Ref="22" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>17.96,0.43,10.2,0.34</ClientRectangle>
+                  <ClientRectangle>17.96,0.5,10.2,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>51ffdb0ebc1a4004bd38f6e021326472</Guid>
@@ -369,7 +369,7 @@
                 <BuyerEconomicCodeText Ref="23" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>10.98,0.04,5.98,0.34</ClientRectangle>
+                  <ClientRectangle>10.98,0.02,5.98,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>00006e11ab9e4a57a1b0b87673107008</Guid>
@@ -386,7 +386,7 @@
                 <BuyerPostalCodeText Ref="24" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>12.97,0.46,3.98,0.34</ClientRectangle>
+                  <ClientRectangle>12.97,0.5,3.98,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>817c518fe3434972b335fd2467c798e8</Guid>
@@ -403,7 +403,7 @@
                 <BuyerPhoneText Ref="25" type="Text" isKey="true">
                   <Brush>Transparent</Brush>
                   <CanGrow>True</CanGrow>
-                  <ClientRectangle>6.66,0.44,3.9,0.34</ClientRectangle>
+                  <ClientRectangle>6.66,0.5,3.9,0.34</ClientRectangle>
                   <Conditions isList="true" count="0" />
                   <Font>Yalda Nazanin,9</Font>
                   <Guid>7d05c338d162419aaec08b6cc087488d</Guid>
@@ -1235,10 +1235,10 @@
     <value>Stimulsoft.Report.Dll</value>
   </ReferencedAssemblies>
   <ReportAlias>Report</ReportAlias>
-  <ReportChanged>12/12/2026 6:32:34 PM</ReportChanged>
+  <ReportChanged>12/13/2026 7:54:40 AM</ReportChanged>
   <ReportCreated>1/12/2016 6:02:05 PM</ReportCreated>
   <ReportFile>D:\Amin\Projects\MyFirstCoreApp\MyFirstCoreApp\Reports\Invoice.mrt</ReportFile>
-  <ReportGuid>c19c5689aa814733be7110cbe018190c</ReportGuid>
+  <ReportGuid>f7f1ba8ad0e34c4ab2c6fd353bd3f91f</ReportGuid>
   <ReportName>Report</ReportName>
   <ReportUnit>Centimeters</ReportUnit>
   <ReportVersion>2018.2.1.0</ReportVersion>

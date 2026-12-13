@@ -1336,7 +1336,7 @@ public class InvoicesController : Controller
             : null;
         report["AccountingDocumentNumber"] = string.IsNullOrWhiteSpace(accountingDocumentNumber)
             ? string.Empty
-            : $"شماره سند حسابداری: {accountingDocumentNumber}";
+            : $"شماره سند : {accountingDocumentNumber}";
         report["InvoiceDate"] = PersianDate.Format(invoice.Date);
 
         report["ContactName"] = invoice.Contact?.Name ?? "";
