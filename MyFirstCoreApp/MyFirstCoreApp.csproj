@@ -67,4 +67,29 @@
     </Reference>
   </ItemGroup>
 
+
+  <!-- Increment the persisted application version only for publish operations. -->
+  <Target Name="IncrementApplicationVersionOnPublish"
+          BeforeTargets="GenerateAssemblyInfo"
+          Condition="'$(IsPublishing)' == 'true'">
+    <ReadLinesFromFile File="$(MSBuildProjectDirectory)\\AppVersion.txt">
+      <Output TaskParameter="Lines" ItemName="_AppVersionLines" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <_CurrentAppVersion>@(_AppVersionLines)</_CurrentAppVersion>
+      <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^(\\d+)\\.(\\d+)').Groups[1].Value)</_AppVersionMajor>
+      <_AppVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^(\\d+)\\.(\\d+)').Groups[2].Value)</_AppVersionMinor>
+      <_AppVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^\\d+\\.\\d+\\.(\\d+)').Groups[1].Value)</_AppVersionPatch>
+      <_AppVersionPatch Condition="'$(_AppVersionPatch)' == ''">0</_AppVersionPatch>
+      <_NextAppVersion>$(_AppVersionMajor).$(_AppVersionMinor).$([MSBuild]::Add($(_AppVersionPatch), 1))</_NextAppVersion>
+      <Version>$(_NextAppVersion)</Version>
+      <AssemblyVersion>$(_NextAppVersion).0</AssemblyVersion>
+      <FileVersion>$(_NextAppVersion).0</FileVersion>
+      <InformationalVersion>$(_NextAppVersion)</InformationalVersion>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\\AppVersion.txt"
+                      Lines="$(_NextAppVersion)"
+                      Overwrite="true" />
+    <Message Importance="high" Text="Vira application version: $(_NextAppVersion)" />
+  </Target>
 </Project>
