@@ -1332,7 +1332,7 @@ public class InvoicesController : Controller
         // Only show the accounting document label when a real, posted document number exists.
         // Draft/legacy linked transactions can have the default Number = 0.
         var accountingDocumentNumber = invoice.Transaction is { IsPosted: true, Number: > 0 }
-            ? Convert.ToString(invoice.Transaction.Number)
+            ? invoice.Transaction.Number.ToString()
             : null;
         report["AccountingDocumentNumber"] = string.IsNullOrWhiteSpace(accountingDocumentNumber)
             ? string.Empty
