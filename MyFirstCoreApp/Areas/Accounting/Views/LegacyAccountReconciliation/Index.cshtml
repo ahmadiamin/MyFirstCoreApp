@@ -32,14 +32,6 @@
         </div>
     </div>
     <div class="card-body">
-        @if (TempData["Success"] is string successMessage)
-        {
-            <div class="alert alert-success">@successMessage</div>
-        }
-        @if (TempData["Error"] is string errorMessage)
-        {
-            <div class="alert alert-danger">@errorMessage</div>
-        }
         <div class="alert alert-info">
             این صفحه گزارش ممیزیِ خواندنی است. حساب‌های سطح صفر و حساب‌های قدیمیِ حذف نرم‌شده، همراه با سطرهای سند فعال و حذف نرم‌شده و ارجاع‌های عملیاتی نمایش داده می‌شوند.
             این گزارش هیچ حساب، سند یا ارجاعی را تغییر نمی‌دهد.
