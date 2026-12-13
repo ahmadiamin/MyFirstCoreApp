@@ -9,7 +9,7 @@
             aria-expanded="false"
             title="اطلاعات و تنظیمات شرکت">
         <i class="fa fa-building ml-2" aria-hidden="true"></i>
-        <span class="vira-company-menu-name">@Model.TenantName</span>
+        <span class="vira-company-menu-name">ویرا</span>
     </button>
 
     <div class="dropdown-menu dropdown-menu-right vira-company-menu-panel"
@@ -20,7 +20,8 @@
                 <i class="fa fa-building" aria-hidden="true"></i>
             </div>
             <div class="min-w-0">
-                <strong class="d-block text-truncate">@Model.TenantName</strong>
+                <strong class="d-block">ویرا</strong>
+                <span class="small text-muted d-block text-truncate">@Model.TenantName</span>
                 <span class="small text-muted">@Model.UserRoleText</span>
             </div>
         </div>
@@ -62,9 +63,12 @@
             </a>
         }
 
-        <a class="dropdown-item" asp-area="Accounting" asp-controller="FiscalYears" asp-action="Index">
-            <i class="fa fa-calendar-alt ml-2 text-muted" aria-hidden="true"></i>
-            مدیریت سال‌های مالی
-        </a>
+        @if (Model.CanViewFiscalYears)
+        {
+            <a class="dropdown-item" asp-area="Accounting" asp-controller="FiscalYears" asp-action="Index">
+                <i class="fa fa-calendar-alt ml-2 text-muted" aria-hidden="true"></i>
+                مدیریت سال‌های مالی
+            </a>
+        }
     </div>
 </li>
