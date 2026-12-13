@@ -690,7 +690,7 @@ public class ChequeService : IChequeService
         }
         else
         {
-            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(cheque.TenantId, SystemAccountKey.OwnerCurrent);
+            var ownerCurrent = await _systemAccounts.GetRequiredAsync(cheque.TenantId, SystemAccountKey.OwnerCurrent);
             if (received)
             {
                 lines.Add(new TransactionLine
@@ -779,9 +779,9 @@ public class ChequeService : IChequeService
         var received = cheque.Direction == ChequeDirection.Received;
         var tenantId = cheque.TenantId;
 
-        var instrument = await _systemAccounts.GetOrCreateAsync(tenantId, received ? SystemAccountKey.ReceivableCheques : SystemAccountKey.PayableCheques);
+        var instrument = await _systemAccounts.GetRequiredAsync(tenantId, received ? SystemAccountKey.ReceivableCheques : SystemAccountKey.PayableCheques);
 
-        var party = await _systemAccounts.GetOrCreateAsync(tenantId, received ? SystemAccountKey.Receivable : SystemAccountKey.Payable);
+        var party = await _systemAccounts.GetRequiredAsync(tenantId, received ? SystemAccountKey.Receivable : SystemAccountKey.Payable);
 
         Account bank;
         if (cheque.BankAccountId.HasValue)
@@ -792,7 +792,7 @@ public class ChequeService : IChequeService
         }
         else
         {
-            bank = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Bank);
+            bank = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Bank);
         }
 
         return new ChequeAccounts(instrument, party, bank);
