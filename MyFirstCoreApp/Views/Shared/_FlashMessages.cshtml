@@ -1,0 +1,51 @@
+﻿@{
+    var successMessage = TempData["Success"] as string;
+    var successText = TempData["SuccessMessage"] as string;
+    var errorMessage = TempData["Error"] as string;
+    var errorText = TempData["ErrorMessage"] as string;
+    var warningMessage = TempData["Warning"] as string;
+    var infoMessage = TempData["Info"] as string;
+}
+
+@if (!string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fa fa-check-circle ml-1" aria-hidden="true"></i> @successMessage
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(successText))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fa fa-check-circle ml-1" aria-hidden="true"></i> @successText
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fa fa-exclamation-triangle ml-1" aria-hidden="true"></i> @errorMessage
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(errorText))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fa fa-exclamation-triangle ml-1" aria-hidden="true"></i> @errorText
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(warningMessage))
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="fa fa-exclamation-circle ml-1" aria-hidden="true"></i> @warningMessage
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(infoMessage))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        <i class="fa fa-info-circle ml-1" aria-hidden="true"></i> @infoMessage
+        <button type="button" class="close" data-dismiss="alert" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
+    </div>
+}
