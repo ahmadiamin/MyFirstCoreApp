@@ -66,12 +66,14 @@ public sealed class SystemAccountMappingsController : Controller
             ModelState.AddModelError(string.Empty, "همه حساب‌های انتخاب‌شده باید متعلق به همین شرکت، فعال و قابل ثبت سند باشند.");
 
         if (!ModelState.IsValid)
+        {
             var postedMappings = model.Rows
                 .Where(x => x.AccountId.HasValue && Enum.IsDefined(typeof(SystemAccountKey), x.Key))
                 .GroupBy(x => (SystemAccountKey)x.Key)
                 .Where(x => x.Count() == 1)
                 .ToDictionary(x => x.Key, x => x.Single().AccountId!.Value);
             return View(await BuildModelAsync(tenantId.Value, postedMappings));
+        }
 
         var existing = await _context.SystemAccountMappings
             .Where(x => x.TenantId == tenantId.Value)
