@@ -13,8 +13,11 @@
 }
 
 <div class="card card-primary">
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="card-title"><i class="fa fa-sitemap"></i> تنظیمات کدینگ حسابداری</h3>
+        <a asp-area="Accounting" asp-controller="SystemAccountMappings" asp-action="Edit" class="btn btn-light btn-sm">
+            <i class="fa fa-link"></i> نگاشت حساب‌های سیستمی
+        </a>
     </div>
     <form asp-action="Edit" method="post">
         @Html.AntiForgeryToken()
