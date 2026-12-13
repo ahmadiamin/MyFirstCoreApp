@@ -180,6 +180,21 @@ $(function () {
             $('#reportError').removeClass('d-none').text(message);
         }).always(function(){ $('#reportLoading').addClass('d-none'); });
     }
+    // Persian date pickers: initialize explicitly so the inputs open a selectable Jalali calendar.
+    $('.datepicker').each(function () {
+        var $input = $(this);
+        var value = $input.val();
+        $input.persianDatepicker({
+            format: 'YYYY/MM/DD',
+            initialValue: !!value,
+            initialValueType: 'persian',
+            autoClose: true,
+            observer: true,
+            calendar: { persian: { locale: 'fa', showHint: true, leapYearMode: 'algorithmic' } },
+            toolbox: { calendarSwitch: { enabled: false } }
+        });
+    });
+
     $('#expenseReportFilter').on('submit',function(e){e.preventDefault();loadReport();});
     $('#resetFilter').on('click',function(){window.location.href='@Url.Action("Report", "Expenses", new { area = "Accounting" })';});
     loadReport();
