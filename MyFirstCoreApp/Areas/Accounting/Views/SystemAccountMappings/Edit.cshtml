@@ -1,0 +1,61 @@
+@model MyFirstCoreApp.Areas.Accounting.ViewModels.Account.SystemAccountMappingsViewModel
+
+@{
+    ViewData["Title"] = "نگاشت حساب‌های سیستمی";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="card card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-link"></i> نگاشت حساب‌های سیستمی شرکت</h3>
+    </div>
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="alert alert-info">
+                این نقش‌ها برای ثبت خودکار اسناد استفاده می‌شوند. برای هر نقش، یک حساب معین/تفصیلی فعال و قابل ثبت سند از کدینگ همین شرکت انتخاب کنید.
+                کد حساب در این صفحه فقط برای نمایش است و برنامه به مقدار ثابتی از آن وابسته نیست.
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>نقش سیستمی</th>
+                            <th>حساب شرکت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                @Model.Rows[i].Name
+                                <input type="hidden" asp-for="Rows[i].Key" />
+                                <input type="hidden" asp-for="Rows[i].Name" />
+                            </td>
+                            <td>
+                                <select asp-for="Rows[i].AccountId" class="form-control">
+                                    <option value="">-- انتخاب حساب --</option>
+                                    @foreach (var account in Model.Accounts)
+                                    {
+                                        <option value="@account.Id">@account.Label</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> ذخیره نگاشت‌ها</button>
+            <a asp-area="Accounting" asp-controller="Accounts" asp-action="Index" class="btn btn-secondary">بازگشت</a>
+        </div>
+    </form>
+</div>
