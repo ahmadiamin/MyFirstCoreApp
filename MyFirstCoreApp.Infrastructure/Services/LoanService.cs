@@ -290,8 +290,8 @@ public class LoanService : ILoanService
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق را مشخص کنید.");
 
         var party = direction == LoanDirection.Given
-            ? await _systemAccounts.GetOrCreateAsync(tenantId, "دریافتنی", AccountType.Receivable)
-            : await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
+            ? await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Receivable)
+            : await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
 
         var title = (direction, repayment) switch
         {
@@ -329,7 +329,7 @@ public class LoanService : ILoanService
         }
         else
         {
-            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
             if (cashIn)
             {
                 // وجه قرض شخصی به حساب شرکت وارد شده است.
