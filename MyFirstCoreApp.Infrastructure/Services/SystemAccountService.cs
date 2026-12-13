@@ -16,7 +16,7 @@ public sealed class SystemAccountService : ISystemAccountService
 
     public SystemAccountService(ApplicationDbContext context) => _context = context;
 
-    public async Task<Account> GetOrCreateAsync(int tenantId, SystemAccountKey key)
+    public async Task<Account> GetRequiredAsync(int tenantId, SystemAccountKey key)
     {
         var mapping = await _context.SystemAccountMappings
             .Include(x => x.Account)
