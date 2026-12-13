@@ -308,6 +308,27 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.ToTable("AccountCodingLevels", (string)null);
                 });
 
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.SystemAccountMapping", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("AccountId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("CreatedBy").HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("DeletedAt").HasColumnType("datetime2");
+                    b.Property<string>("DeletedBy").HasColumnType("nvarchar(max)");
+                    b.Property<bool>("IsDeleted").HasColumnType("bit");
+                    b.Property<int>("Key").HasColumnType("int");
+                    b.Property<int>("TenantId").HasColumnType("int");
+                    b.Property<DateTime?>("UpdatedAt").HasColumnType("datetime2");
+                    b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
+                    b.HasKey("Id");
+                    b.HasIndex("AccountId");
+                    b.HasIndex("TenantId", "AccountId").IsUnique().HasFilter("[IsDeleted] = 0");
+                    b.HasIndex("TenantId", "Key").IsUnique().HasFilter("[IsDeleted] = 0");
+                    b.ToTable("SystemAccountMappings", (string)null);
+                });
+
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AuxiliaryDimension", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -5043,6 +5064,13 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.AccountCodingSetting", "AccountCodingSetting").WithMany("Levels").HasForeignKey("AccountCodingSettingId").OnDelete(DeleteBehavior.Cascade).IsRequired();
                     b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.Tenant", null).WithMany().HasForeignKey("TenantId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                     b.Navigation("AccountCodingSetting");
+                });
+
+            modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.SystemAccountMapping", b =>
+                {
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Accounting.Account", "Account").WithMany().HasForeignKey("AccountId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("MyFirstCoreApp.Domain.Entities.Tenancy.Tenant", null).WithMany().HasForeignKey("TenantId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("MyFirstCoreApp.Domain.Entities.Accounting.AuxiliaryDimension", b =>
