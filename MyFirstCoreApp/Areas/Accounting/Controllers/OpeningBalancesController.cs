@@ -161,8 +161,7 @@ public class OpeningBalancesController : Controller
             var entries = normalizedRows.Where(x => x.Amount > 0).ToList();
             if (entries.Count > 0)
             {
-                var openingAccount = await _systemAccountService.GetOrCreateAsync(
-                    tenantId.Value, OpeningAccountName, AccountType.Capital);
+                var openingAccount = await _systemAccountService.GetOrCreateAsync(tenantId.Value, SystemAccountKey.OpeningBalance);
 
                 var lines = entries.Select(x => new TransactionLine
                 {
