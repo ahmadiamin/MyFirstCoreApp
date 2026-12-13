@@ -690,8 +690,7 @@ public class ChequeService : IChequeService
         }
         else
         {
-            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(
-                cheque.TenantId, "جاری مالک", AccountType.Payable);
+            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(cheque.TenantId, SystemAccountKey.OwnerCurrent);
             if (received)
             {
                 lines.Add(new TransactionLine
@@ -780,12 +779,9 @@ public class ChequeService : IChequeService
         var received = cheque.Direction == ChequeDirection.Received;
         var tenantId = cheque.TenantId;
 
-        var instrument = await _systemAccounts.GetOrCreateAsync(
-            tenantId, received ? "چک‌های دریافتنی" : "چک‌های پرداختنی", AccountType.Contra);
+        var instrument = await _systemAccounts.GetOrCreateAsync(tenantId, received ? SystemAccountKey.ReceivableCheques : SystemAccountKey.PayableCheques);
 
-        var party = await _systemAccounts.GetOrCreateAsync(
-            tenantId, received ? "دریافتنی" : "پرداختنی",
-            received ? AccountType.Receivable : AccountType.Payable);
+        var party = await _systemAccounts.GetOrCreateAsync(tenantId, received ? SystemAccountKey.Receivable : SystemAccountKey.Payable);
 
         Account bank;
         if (cheque.BankAccountId.HasValue)
@@ -796,7 +792,7 @@ public class ChequeService : IChequeService
         }
         else
         {
-            bank = await _systemAccounts.GetOrCreateAsync(tenantId, "بانک", AccountType.Bank);
+            bank = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Bank);
         }
 
         return new ChequeAccounts(instrument, party, bank);
