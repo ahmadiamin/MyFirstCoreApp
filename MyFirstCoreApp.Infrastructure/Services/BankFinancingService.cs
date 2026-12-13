@@ -90,7 +90,7 @@ public sealed class BankFinancingService : IBankFinancingService
             }
             else
             {
-                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
+                var ownerCurrent = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.OwnerCurrent);
                 disbursementLines.Add(new TransactionLine
                 {
                     AccountingScope = AccountingScope.Business,
@@ -806,7 +806,7 @@ public sealed class BankFinancingService : IBankFinancingService
         }
         else
         {
-            var ownerCurrent = await _systemAccounts.GetOrCreateAsync(payment.TenantId, SystemAccountKey.OwnerCurrent);
+            var ownerCurrent = await _systemAccounts.GetRequiredAsync(payment.TenantId, SystemAccountKey.OwnerCurrent);
             lines.Add(new TransactionLine
             {
                 AccountingScope = AccountingScope.Personal,
