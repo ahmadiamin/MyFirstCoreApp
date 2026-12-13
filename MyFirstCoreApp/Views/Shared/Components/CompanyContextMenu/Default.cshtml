@@ -1,0 +1,70 @@
+@model MyFirstCoreApp.ViewComponents.CompanyContextMenuViewComponent.CompanyContextMenuViewModel
+
+<li class="nav-item dropdown vira-company-menu">
+    <button class="nav-link btn btn-link dropdown-toggle d-flex align-items-center"
+            type="button"
+            id="viraCompanyMenuToggle"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+            title="اطلاعات و تنظیمات شرکت">
+        <i class="fa fa-building ml-2" aria-hidden="true"></i>
+        <span class="vira-company-menu-name">@Model.TenantName</span>
+    </button>
+
+    <div class="dropdown-menu dropdown-menu-right vira-company-menu-panel"
+         aria-labelledby="viraCompanyMenuToggle"
+         dir="rtl">
+        <div class="vira-company-menu-heading">
+            <div class="vira-company-menu-avatar">
+                <i class="fa fa-building" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+                <strong class="d-block text-truncate">@Model.TenantName</strong>
+                <span class="small text-muted">@Model.UserRoleText</span>
+            </div>
+        </div>
+
+        <div class="vira-company-menu-meta">
+            <div class="vira-company-menu-meta-row">
+                <i class="fa fa-calendar-day" aria-hidden="true"></i>
+                <span>امروز</span>
+                <strong dir="ltr">@Model.TodayText</strong>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.FiscalYearRange))
+            {
+                <div class="vira-company-menu-meta-row">
+                    <i class="fa fa-calendar-alt" aria-hidden="true"></i>
+                    <span>سال مالی جاری</span>
+                    <strong class="vira-fiscal-range" dir="ltr">@Model.FiscalYearRange</strong>
+                </div>
+            }
+            else
+            {
+                <div class="vira-company-menu-meta-row text-warning">
+                    <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
+                    <span>سال مالی جاری تعریف نشده است.</span>
+                </div>
+            }
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        @if (Model.IsOwner)
+        {
+            <a class="dropdown-item" asp-area="" asp-controller="Dashboard" asp-action="Configure">
+                <i class="fa fa-sliders-h ml-2 text-muted" aria-hidden="true"></i>
+                تنظیم داشبورد
+            </a>
+            <a class="dropdown-item" asp-area="Tenancy" asp-controller="Tenant" asp-action="Edit" asp-route-id="@Model.TenantId">
+                <i class="fa fa-cog ml-2 text-muted" aria-hidden="true"></i>
+                تنظیمات شرکت
+            </a>
+        }
+
+        <a class="dropdown-item" asp-area="Accounting" asp-controller="FiscalYears" asp-action="Index">
+            <i class="fa fa-calendar-alt ml-2 text-muted" aria-hidden="true"></i>
+            مدیریت سال‌های مالی
+        </a>
+    </div>
+</li>
