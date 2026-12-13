@@ -16,8 +16,6 @@
         </div>
     </div>
     <div class="card-body">
-        @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
         <div class="alert alert-info">ثبت مصرف اختیاری است. فقط مقدار اقلامی را ثبت کنید که می‌خواهید از موجودی انبار کم شود؛ خریدهای پروژه به‌تنهایی مصرف محسوب نمی‌شوند.</div>
         @if (Model.Movements.Count == 0)
         {
