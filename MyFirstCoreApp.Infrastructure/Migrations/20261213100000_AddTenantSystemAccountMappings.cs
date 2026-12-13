@@ -70,9 +70,9 @@ public partial class AddTenantSystemAccountMappings : Migration
         // این کدها فقط برای مهاجرت داده‌های موجود استفاده می‌شوند؛ سرویس زمان اجرا از کد استفاده نمی‌کند.
         migrationBuilder.Sql(@"
 INSERT INTO SystemAccountMappings
-    (Key, AccountId, TenantId, CreatedAt, IsDeleted)
+    ([Key], AccountId, TenantId, CreatedAt, IsDeleted)
 SELECT
-    legacy.Key,
+    legacy.[Key],
     a.Id,
     a.TenantId,
     SYSUTCDATETIME(),
