@@ -73,7 +73,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             throw new InvalidOperationException("طرف حساب انتخاب‌شده معتبر نیست.");
 
         await using var tx = await _db.Database.BeginTransactionAsync();
-        selectedExpenseAccount ??= await _systemAccounts.GetOrCreateAsync(tenantId, "هزینه‌های عمومی", AccountType.Expense);
+        selectedExpenseAccount ??= await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.GeneralExpense);
         var number = (await _db.ProjectExpenses.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).MaxAsync(x => (int?)x.Number) ?? 0) + 1;
         var expense = new ProjectExpense { TenantId = tenantId, Number = number, Date = r.Date, ProjectId = r.ProjectId,
             ContactId = r.ContactId, AccountingScope = r.AccountingScope, ExpenseAccountId = selectedExpenseAccount.Id, Amount = r.Amount,
@@ -81,7 +81,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
         _db.ProjectExpenses.Add(expense);
         await _db.SaveChangesAsync();
 
-        var payable = await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
+        var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
         var journal = await _transactions.CreateAsync(new Transaction
         {
             TenantId = tenantId, Date = r.Date, Description = $"هزینه شماره {number}: {r.Description.Trim()}",
@@ -128,12 +128,12 @@ public sealed class ProjectExpenseService : IProjectExpenseService
             throw new InvalidOperationException("ابتدا مالکیت شخصی یا شرکتی حساب بانکی یا صندوق پرداخت را مشخص کنید.");
 
         await using var tx = await _db.Database.BeginTransactionAsync();
-        var payable = await _systemAccounts.GetOrCreateAsync(tenantId, "پرداختنی", AccountType.Payable);
+        var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
         var crossesOwnership = (expenseScope is AccountingScope.Personal or AccountingScope.Business) &&
             (paymentAccountScope is AccountingScope.Personal or AccountingScope.Business) &&
             expenseScope != paymentAccountScope;
         var ownerCurrentAccount = crossesOwnership
-            ? await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable)
+            ? await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent)
             : null;
         var journal = await _transactions.CreateAsync(new Transaction
         {
