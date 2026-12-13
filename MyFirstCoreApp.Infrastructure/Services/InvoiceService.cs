@@ -1150,9 +1150,9 @@ public class InvoiceService : IInvoiceService
 
         if (isSale)
         {
-            var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Receivable);
+            var receivable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Receivable);
 
-            var sales = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.SalesRevenue);
+            var sales = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.SalesRevenue);
 
             lines.Add(new TransactionLine
             {
@@ -1173,9 +1173,9 @@ public class InvoiceService : IInvoiceService
         }
         else if (isPurchase)
         {
-            var purchases = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Purchase);
+            var purchases = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Purchase);
 
-            var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
+            var payable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Payable);
 
             lines.Add(new TransactionLine
             {
@@ -1196,9 +1196,9 @@ public class InvoiceService : IInvoiceService
         }
         else if (isSalesReturn)
         {
-            var salesReturn = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.SalesReturn);
+            var salesReturn = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.SalesReturn);
 
-            var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Receivable);
+            var receivable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Receivable);
 
             lines.Add(new TransactionLine
             {
@@ -1219,9 +1219,9 @@ public class InvoiceService : IInvoiceService
         }
         else // PurchaseReturn
         {
-            var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
+            var payable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Payable);
 
-            var purchaseReturn = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.PurchaseReturn);
+            var purchaseReturn = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.PurchaseReturn);
 
             lines.Add(new TransactionLine
             {
@@ -1269,8 +1269,8 @@ public class InvoiceService : IInvoiceService
         if (invoice.InvoiceType == InvoiceType.Sale)
         {
             // فروش: تخفیف فروش (بدهکار) / دریافتنی (بستانکار)
-            var discount = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.SalesDiscount);
-            var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Receivable);
+            var discount = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.SalesDiscount);
+            var receivable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Receivable);
 
             lines.Add(new TransactionLine { AccountId = discount.Id,
                 AccountingScope = AccountingScope.Business, Debit = discountAmount, Description = description });
@@ -1286,8 +1286,8 @@ public class InvoiceService : IInvoiceService
         else
         {
             // خرید: پرداختنی (بدهکار) / تخفیف خرید (بستانکار)
-            var discount = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.PurchaseDiscount);
-            var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
+            var discount = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.PurchaseDiscount);
+            var payable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Payable);
 
             lines.Add(new TransactionLine
             {
