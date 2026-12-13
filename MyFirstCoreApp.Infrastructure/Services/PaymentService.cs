@@ -489,7 +489,7 @@ public class PaymentService : IPaymentService
                 a.Id == payment.BankAccountId.Value && a.TenantId == tenantId && a.IsActive &&
                     (a.AccountType == AccountType.Bank || a.AccountType == AccountType.Cash))
                 ?? throw new InvalidOperationException("حساب بانکی یا صندوق انتخاب‌شده پیدا نشد.")
-            : await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Bank);
+            : await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Bank);
 
         var bankAccountId = bankAccount.Id;
         var bankScope = payment.BankAccountId.HasValue ? bankAccount.BankOwnershipScope : payment.AccountingScope;
@@ -501,7 +501,7 @@ public class PaymentService : IPaymentService
 
         if (isReceived)
         {
-            var receivable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Receivable);
+            var receivable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Receivable);
             lines.Add(new TransactionLine
             {
                 AccountId = receivable.Id,
@@ -513,7 +513,7 @@ public class PaymentService : IPaymentService
 
             if (crossesOwnership)
             {
-                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
+                var ownerCurrent = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.OwnerCurrent);
                 lines.Add(new TransactionLine
                 {
                     AccountId = ownerCurrent.Id,
@@ -549,7 +549,7 @@ public class PaymentService : IPaymentService
         }
         else
         {
-            var payable = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.Payable);
+            var payable = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.Payable);
             lines.Add(new TransactionLine
             {
                 AccountId = payable.Id,
@@ -573,7 +573,7 @@ public class PaymentService : IPaymentService
 
             if (crossesOwnership)
             {
-                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
+                var ownerCurrent = await _systemAccounts.GetRequiredAsync(tenantId, SystemAccountKey.OwnerCurrent);
                 lines.Add(new TransactionLine
                 {
                     AccountId = ownerCurrent.Id,
