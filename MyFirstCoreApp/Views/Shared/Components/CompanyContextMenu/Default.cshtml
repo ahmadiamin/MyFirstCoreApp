@@ -70,5 +70,15 @@
                 مدیریت سال‌های مالی
             </a>
         }
+        <div class="dropdown-divider"></div>
+        <form asp-area="Identity"
+              asp-page="/Account/Logout"
+              method="post"
+              class="m-0">
+            <button type="submit" class="dropdown-item text-danger">
+                <i class="fa fa-sign-out-alt ml-2" aria-hidden="true"></i>
+                خروج از حساب کاربری
+            </button>
+        </form>
     </div>
 </li>
