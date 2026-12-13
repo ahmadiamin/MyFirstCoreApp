@@ -45,7 +45,8 @@ public class ExpensesController : Controller
         if (!tenantId.HasValue) return Forbid();
 
         var today = _timeProvider.Today();
-        ViewBag.FromDate = PersianDate.Format(PersianDate.AddMonths(PersianDate.StartOfMonth(today), -11));
+        var currentMonthStart = PersianDate.StartOfMonth(today);
+        ViewBag.FromDate = PersianDate.Format(currentMonthStart);
         ViewBag.ToDate = PersianDate.Format(today);
         ViewBag.ProjectId = projectId;
         ViewBag.Projects = await _db.Projects.AsNoTracking()
