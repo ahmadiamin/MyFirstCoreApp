@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Application.Common.Utilities;
@@ -13,17 +14,20 @@ public sealed class CompanyContextMenuViewComponent : ViewComponent
     private readonly ICurrentTenant _currentTenant;
     private readonly ITenantService _tenantService;
     private readonly TimeProvider _timeProvider;
+    private readonly IAuthorizationService _authorizationService;
 
     public CompanyContextMenuViewComponent(
         ApplicationDbContext context,
         ICurrentTenant currentTenant,
         ITenantService tenantService,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IAuthorizationService authorizationService)
     {
         _context = context;
         _currentTenant = currentTenant;
         _tenantService = tenantService;
         _timeProvider = timeProvider;
+        _authorizationService = authorizationService;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
@@ -49,6 +53,8 @@ public sealed class CompanyContextMenuViewComponent : ViewComponent
 
         var isOwner = user.IsInRole("SuperAdmin") ||
             await _tenantService.IsUserOwnerAsync(tenantId, userId);
+        var canViewFiscalYears =
+            (await _authorizationService.AuthorizeAsync(user, "FiscalYear.View")).Succeeded;
 
         var model = new CompanyContextMenuViewModel
         {
@@ -56,6 +62,7 @@ public sealed class CompanyContextMenuViewComponent : ViewComponent
             TenantName = tenant.Name,
             UserRoleText = isOwner ? "مالک شرکت" : "عضو شرکت",
             IsOwner = isOwner,
+            CanViewFiscalYears = canViewFiscalYears,
             TodayText = PersianDate.Format(today),
             FiscalYearName = fiscalYear?.Name,
             FiscalYearRange = fiscalYear == null
@@ -72,6 +79,7 @@ public sealed class CompanyContextMenuViewComponent : ViewComponent
         public string TenantName { get; init; } = string.Empty;
         public string UserRoleText { get; init; } = string.Empty;
         public bool IsOwner { get; init; }
+        public bool CanViewFiscalYears { get; init; }
         public string TodayText { get; init; } = string.Empty;
         public string? FiscalYearName { get; init; }
         public string? FiscalYearRange { get; init; }
