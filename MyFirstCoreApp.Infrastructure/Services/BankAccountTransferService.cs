@@ -94,7 +94,7 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
                                               a.Name == "جاری مالک" &&
                                               a.AccountType == AccountType.Payable);
                 if (ownerCurrent == null)
-                    ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, "جاری مالک", AccountType.Payable);
+                    ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
 
                 lines.Add(new TransactionLine
                 {
