@@ -35,8 +35,6 @@
         </div>
     </div>
     <div class="card-body">
-        @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-        @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
         <dl class="row">
             <dt class="col-sm-3">شناسه</dt><dd class="col-sm-3" dir="ltr">@Model.AssetTag</dd>
             <dt class="col-sm-3">نوع</dt><dd class="col-sm-3">@TypeName(Model.ProductType)</dd>
