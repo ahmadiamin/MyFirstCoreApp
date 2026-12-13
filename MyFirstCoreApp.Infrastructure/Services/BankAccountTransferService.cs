@@ -89,12 +89,8 @@ public sealed class BankAccountTransferService : IBankAccountTransferService
 
             if (crossesOwnership)
             {
-                var ownerCurrent = await _context.Accounts
-                    .FirstOrDefaultAsync(a => a.TenantId == tenantId &&
-                                              a.Name == "جاری مالک" &&
-                                              a.AccountType == AccountType.Payable);
-                if (ownerCurrent == null)
-                    ownerCurrent = await _systemAccounts.GetOrCreateAsync(tenantId, SystemAccountKey.OwnerCurrent);
+                var ownerCurrent = await _systemAccounts.GetOrCreateAsync(
+                    tenantId, SystemAccountKey.OwnerCurrent);
 
                 lines.Add(new TransactionLine
                 {
