@@ -147,9 +147,10 @@
             <label asp-for="ShebaNumber"></label>
             <input asp-for="ShebaNumber"
                    class="form-control ltr"
-                   data-inputmask="'mask': 'IR99 9999 9999 9999 9999 9999 99'"
-                   data-mask
-                   placeholder="IR00 0000 0000 0000 0000 0000 00" />
+                   maxlength="32"
+                   inputmode="text"
+                   autocomplete="off"
+                   placeholder="IR000000000000000000000000" />
             <span asp-validation-for="ShebaNumber" class="text-danger"></span>
         </div>
     </div>
