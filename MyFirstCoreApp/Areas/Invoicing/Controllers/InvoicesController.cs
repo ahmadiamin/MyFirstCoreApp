@@ -1329,7 +1329,9 @@ public class InvoicesController : Controller
         var invoiceDisplayNumber = string.IsNullOrWhiteSpace(invoice.DisplayNumber) ? invoice.Number.ToString() : invoice.DisplayNumber;
         // Keep the mixed Latin/digit invoice code in left-to-right order inside the RTL Stimulsoft report text.
         report["InvoiceNumber"] = $"\u202A{invoiceDisplayNumber}\u202C";
-        var accountingDocumentNumber = invoice.Transaction is { IsPosted: true }
+        // Only show the accounting document label when a real, posted document number exists.
+        // Draft/legacy linked transactions can have the default Number = 0.
+        var accountingDocumentNumber = invoice.Transaction is { IsPosted: true, Number: > 0 }
             ? Convert.ToString(invoice.Transaction.Number)
             : null;
         report["AccountingDocumentNumber"] = string.IsNullOrWhiteSpace(accountingDocumentNumber)
