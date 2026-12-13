@@ -13,10 +13,6 @@
         <div class="card-body">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            @if (TempData["Success"] != null)
-            {
-                <div class="alert alert-success">@TempData["Success"]</div>
-            }
 
             <div class="form-group">
                 <label asp-for="DefaultOutgoingPaymentMethod"></label>
