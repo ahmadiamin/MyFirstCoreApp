@@ -268,30 +268,7 @@ public sealed class ProjectExpenseService : IProjectExpenseService
     }
 
     private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
-    {
-        var setting = await _db.TenantPaymentSettings.FirstOrDefaultAsync(x => x.TenantId == tenantId);
-        var accountId = setting is null ? null : method switch
-        {
-            PaymentMethod.Cash => setting.CashFeeExpenseAccountId,
-            PaymentMethod.BankTransfer => setting.BankTransferFeeExpenseAccountId,
-            PaymentMethod.Card => setting.CardFeeExpenseAccountId,
-            PaymentMethod.Pos => setting.PosFeeExpenseAccountId,
-            PaymentMethod.Internet => setting.InternetFeeExpenseAccountId,
-            PaymentMethod.Other => setting.OtherFeeExpenseAccountId,
-            _ => null
-        };
-        if (!accountId.HasValue)
-            throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را در تنظیمات پرداخت شرکت مشخص کنید.");
-
-        var valid = await _db.Accounts.AnyAsync(a => a.Id == accountId.Value &&
-            a.TenantId == tenantId && a.IsActive &&
-            ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
-             (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)));
-        if (!valid)
-            throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
-
-        return accountId.Value;
-    }
+        => (await _systemAccounts.GetFeeExpenseAsync(tenantId, method)).Id;
 
     private static void ValidateMoney(decimal amount, DateOnly date, string description)
     {

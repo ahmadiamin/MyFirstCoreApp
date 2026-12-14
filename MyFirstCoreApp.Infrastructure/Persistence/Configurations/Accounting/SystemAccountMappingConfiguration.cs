@@ -12,7 +12,6 @@ public sealed class SystemAccountMappingConfiguration : IEntityTypeConfiguration
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Key).HasConversion<int>();
         builder.HasIndex(x => new { x.TenantId, x.Key }).IsUnique().HasFilter("[IsDeleted] = 0");
-        builder.HasIndex(x => new { x.TenantId, x.AccountId }).IsUnique().HasFilter("[IsDeleted] = 0");
 
         builder.HasOne(x => x.Account)
             .WithMany()

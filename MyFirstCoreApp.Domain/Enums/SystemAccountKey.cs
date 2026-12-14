@@ -20,5 +20,11 @@ public enum SystemAccountKey
     SalesDiscount = 12,
     ReceivableCheques = 13,
     PayableCheques = 14,
-    OpeningBalance = 15
+    OpeningBalance = 15,
+    CashFeeExpense = 16,
+    BankTransferFeeExpense = 17,
+    CardFeeExpense = 18,
+    PosFeeExpense = 19,
+    InternetFeeExpense = 20,
+    OtherFeeExpense = 21
 }

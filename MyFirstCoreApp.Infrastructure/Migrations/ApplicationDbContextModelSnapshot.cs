@@ -324,7 +324,6 @@ namespace MyFirstCoreApp.Infrastructure.Migrations
                     b.Property<string>("UpdatedBy").HasColumnType("nvarchar(max)");
                     b.HasKey("Id");
                     b.HasIndex("AccountId");
-                    b.HasIndex("TenantId", "AccountId").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.HasIndex("TenantId", "Key").IsUnique().HasFilter("[IsDeleted] = 0");
                     b.ToTable("SystemAccountMappings", (string)null);
                 });

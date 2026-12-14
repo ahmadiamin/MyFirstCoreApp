@@ -34,6 +34,22 @@ public sealed class SystemAccountService : ISystemAccountService
         return account;
     }
 
+    public Task<Account> GetFeeExpenseAsync(int tenantId, PaymentMethod method)
+    {
+        var key = method switch
+        {
+            PaymentMethod.Cash => SystemAccountKey.CashFeeExpense,
+            PaymentMethod.BankTransfer => SystemAccountKey.BankTransferFeeExpense,
+            PaymentMethod.Card => SystemAccountKey.CardFeeExpense,
+            PaymentMethod.Pos => SystemAccountKey.PosFeeExpense,
+            PaymentMethod.Internet => SystemAccountKey.InternetFeeExpense,
+            PaymentMethod.Other => SystemAccountKey.OtherFeeExpense,
+            PaymentMethod.Cheque => throw new InvalidOperationException("برای روش پرداخت چک امکان ثبت کارمزد وجود ندارد."),
+            _ => throw new InvalidOperationException("روش پرداخت برای تعیین حساب هزینه کارمزد معتبر نیست.")
+        };
+        return GetRequiredAsync(tenantId, key);
+    }
+
     public static string GetDisplayName(SystemAccountKey key) => key switch
     {
         SystemAccountKey.Bank => "بانک",
@@ -51,6 +67,12 @@ public sealed class SystemAccountService : ISystemAccountService
         SystemAccountKey.ReceivableCheques => "چک‌های دریافتنی",
         SystemAccountKey.PayableCheques => "چک‌های پرداختنی",
         SystemAccountKey.OpeningBalance => "تراز افتتاحیه",
+        SystemAccountKey.CashFeeExpense => "هزینه کارمزد پرداخت نقدی",
+        SystemAccountKey.BankTransferFeeExpense => "هزینه کارمزد انتقال بانکی",
+        SystemAccountKey.CardFeeExpense => "هزینه کارمزد کارت‌به‌کارت",
+        SystemAccountKey.PosFeeExpense => "هزینه کارمزد کارت‌خوان",
+        SystemAccountKey.InternetFeeExpense => "هزینه کارمزد پرداخت اینترنتی",
+        SystemAccountKey.OtherFeeExpense => "هزینه کارمزد سایر روش‌ها",
         _ => key.ToString()
     };
 }

@@ -52,9 +52,7 @@ public sealed class SystemAccountMappingsController : Controller
             model.Rows.Any(x => !Enum.IsDefined(typeof(SystemAccountKey), x.Key)))
             ModelState.AddModelError(string.Empty, "فهرست نقش‌های حساب سیستمی معتبر نیست.");
 
-        var selectedIds = model.Rows.Where(x => x.AccountId.HasValue).Select(x => x.AccountId!.Value).ToList();
-        if (selectedIds.Distinct().Count() != selectedIds.Count)
-            ModelState.AddModelError(string.Empty, "یک حساب نمی‌تواند برای چند نقش سیستمی انتخاب شود.");
+        var selectedIds = model.Rows.Where(x => x.AccountId.HasValue).Select(x => x.AccountId!.Value).Distinct().ToList();
 
         var validIds = await _context.Accounts
             .Where(x => x.TenantId == tenantId.Value && x.IsActive && x.IsPostingAllowed &&

@@ -517,7 +517,11 @@ public class AccountsController : Controller
             || x.PosFeeExpenseAccountId == accountId
             || x.InternetFeeExpenseAccountId == accountId
             || x.OtherFeeExpenseAccountId == accountId))
-            references.Add("تنظیمات کارمزد پرداخت");
+            references.Add("تنظیمات قدیمی کارمزد پرداخت");
+
+        if (await _context.SystemAccountMappings.AnyAsync(x =>
+            x.AccountId == accountId && !x.IsDeleted))
+            references.Add("نگاشت حساب‌های سیستمی");
 
         return references;
     }

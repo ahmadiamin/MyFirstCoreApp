@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MyFirstCoreApp.Application.Common.Interfaces;
 using MyFirstCoreApp.Areas.Banking.ViewModels.Payment;
@@ -41,16 +40,9 @@ public sealed class PaymentSettingsController : Controller
             ? new PaymentSettingsViewModel()
             : new PaymentSettingsViewModel
             {
-                DefaultOutgoingPaymentMethod = setting.DefaultOutgoingPaymentMethod,
-                CashFeeExpenseAccountId = setting.CashFeeExpenseAccountId,
-                BankTransferFeeExpenseAccountId = setting.BankTransferFeeExpenseAccountId,
-                CardFeeExpenseAccountId = setting.CardFeeExpenseAccountId,
-                PosFeeExpenseAccountId = setting.PosFeeExpenseAccountId,
-                InternetFeeExpenseAccountId = setting.InternetFeeExpenseAccountId,
-                OtherFeeExpenseAccountId = setting.OtherFeeExpenseAccountId
+                DefaultOutgoingPaymentMethod = setting.DefaultOutgoingPaymentMethod
             };
 
-        await PopulateOptionsAsync(model, tenantId.Value);
         return View(model);
     }
 
@@ -65,32 +57,8 @@ public sealed class PaymentSettingsController : Controller
         if (!Enum.IsDefined(model.DefaultOutgoingPaymentMethod))
             ModelState.AddModelError(nameof(model.DefaultOutgoingPaymentMethod), "روش پرداخت پیش‌فرض معتبر نیست.");
 
-        var accountIds = new[]
-        {
-            model.CashFeeExpenseAccountId,
-            model.BankTransferFeeExpenseAccountId,
-            model.CardFeeExpenseAccountId,
-            model.PosFeeExpenseAccountId,
-            model.InternetFeeExpenseAccountId,
-            model.OtherFeeExpenseAccountId
-        }.Where(x => x.HasValue).Select(x => x!.Value).Distinct().ToList();
-
-        if (accountIds.Count > 0)
-        {
-            var validCount = await _context.Accounts.CountAsync(a =>
-                a.TenantId == tenantId.Value &&
-                a.IsActive &&
-                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
-                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)) &&
-                accountIds.Contains(a.Id));
-
-            if (validCount != accountIds.Count)
-                ModelState.AddModelError("", "یک یا چند حساب هزینه انتخاب‌شده معتبر یا فعال نیست.");
-        }
-
         if (!ModelState.IsValid)
         {
-            await PopulateOptionsAsync(model, tenantId.Value);
             return View(model);
         }
 
@@ -104,12 +72,6 @@ public sealed class PaymentSettingsController : Controller
         }
 
         setting.DefaultOutgoingPaymentMethod = model.DefaultOutgoingPaymentMethod;
-        setting.CashFeeExpenseAccountId = model.CashFeeExpenseAccountId;
-        setting.BankTransferFeeExpenseAccountId = model.BankTransferFeeExpenseAccountId;
-        setting.CardFeeExpenseAccountId = model.CardFeeExpenseAccountId;
-        setting.PosFeeExpenseAccountId = model.PosFeeExpenseAccountId;
-        setting.InternetFeeExpenseAccountId = model.InternetFeeExpenseAccountId;
-        setting.OtherFeeExpenseAccountId = model.OtherFeeExpenseAccountId;
         setting.UpdatedBy = _currentUser.UserId;
 
         await _context.SaveChangesAsync();
@@ -117,18 +79,5 @@ public sealed class PaymentSettingsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task PopulateOptionsAsync(PaymentSettingsViewModel model, int tenantId)
-    {
-        model.ExpenseAccountOptions = await _context.Accounts
-            .Where(a => a.TenantId == tenantId && a.IsActive &&
-                ((a.LevelNumber > 0 && a.IsPostingAllowed && a.Code != null && a.Code.StartsWith("8")) ||
-                 (a.LevelNumber == 0 && a.AccountType == AccountType.Expense)))
-            .OrderBy(a => a.Name)
-            .Select(a => new SelectListItem
-            {
-                Value = a.Id.ToString(),
-                Text = a.Name
-            })
-            .ToListAsync();
-    }
+    
 }

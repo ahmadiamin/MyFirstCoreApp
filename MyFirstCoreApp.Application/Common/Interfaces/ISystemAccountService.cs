@@ -7,4 +7,5 @@ namespace MyFirstCoreApp.Application.Interfaces;
 public interface ISystemAccountService
 {
     Task<Account> GetRequiredAsync(int tenantId, SystemAccountKey key);
+    Task<Account> GetFeeExpenseAsync(int tenantId, PaymentMethod method);
 }

@@ -630,35 +630,7 @@ public class PaymentService : IPaymentService
     // ============================================
 
     private async Task<int> GetFeeExpenseAccountIdAsync(int tenantId, PaymentMethod method)
-    {
-        var setting = await _context.TenantPaymentSettings
-            .FirstOrDefaultAsync(x => x.TenantId == tenantId);
-
-        var accountId = setting is null ? null : method switch
-        {
-            PaymentMethod.Cash => setting.CashFeeExpenseAccountId,
-            PaymentMethod.BankTransfer => setting.BankTransferFeeExpenseAccountId,
-            PaymentMethod.Card => setting.CardFeeExpenseAccountId,
-            PaymentMethod.Pos => setting.PosFeeExpenseAccountId,
-            PaymentMethod.Internet => setting.InternetFeeExpenseAccountId,
-            PaymentMethod.Other => setting.OtherFeeExpenseAccountId,
-            _ => null
-        };
-
-        if (!accountId.HasValue)
-            throw new InvalidOperationException("حساب هزینه کارمزد این روش پرداخت را ابتدا در تنظیمات پرداخت شرکت مشخص کنید.");
-
-        var valid = await _context.Accounts.AnyAsync(a =>
-            a.Id == accountId.Value &&
-            a.TenantId == tenantId &&
-            a.AccountType == AccountType.Expense &&
-            a.IsActive);
-
-        if (!valid)
-            throw new InvalidOperationException("حساب هزینه کارمزد انتخاب‌شده معتبر یا فعال نیست.");
-
-        return accountId.Value;
-    }
+        => (await _systemAccounts.GetFeeExpenseAsync(tenantId, method)).Id;
 
     private async Task<Payment> LoadAsync(int id, int tenantId, bool includeHistories = false)
     {

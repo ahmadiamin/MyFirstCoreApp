@@ -12,8 +12,6 @@
         @Html.AntiForgeryToken()
         <div class="card-body">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-
             <div class="form-group">
                 <label asp-for="DefaultOutgoingPaymentMethod"></label>
                 <select asp-for="DefaultOutgoingPaymentMethod" class="form-control">
@@ -27,48 +25,10 @@
                 </select>
                 <small class="form-text text-muted">این انتخاب فقط به‌صورت پیش‌فرض در فرم پرداخت‌های خروجی اعمال می‌شود و هنگام ثبت قابل تغییر است.</small>
             </div>
-
-            <hr />
-            <h5>حساب هزینه کارمزد بانکی</h5>
-            <p class="text-muted small">برای هر روش پرداخت، یک حساب قابل ثبت از گروه هزینه‌ها (کدهای ۸) انتخاب کنید. اگر کارمزد صفر باشد نیازی به انتخاب حساب نیست.</p>
-
-            <div class="form-row">
-                <div class="form-group col-md-6">
-                    <label asp-for="PosFeeExpenseAccountId"></label>
-                    <select asp-for="PosFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-6">
-                    <label asp-for="BankTransferFeeExpenseAccountId"></label>
-                    <select asp-for="BankTransferFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-6">
-                    <label asp-for="CardFeeExpenseAccountId"></label>
-                    <select asp-for="CardFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-6">
-                    <label asp-for="CashFeeExpenseAccountId"></label>
-                    <select asp-for="CashFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-6">
-                    <label asp-for="InternetFeeExpenseAccountId"></label>
-                    <select asp-for="InternetFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-6">
-                    <label asp-for="OtherFeeExpenseAccountId"></label>
-                    <select asp-for="OtherFeeExpenseAccountId" asp-items="Model.ExpenseAccountOptions" class="form-control">
-                        <option value="">-- انتخاب حساب هزینه --</option>
-                    </select>
-                </div>
+            <div class="alert alert-info mt-3">
+                حساب‌های هزینه کارمزد و سایر حساب‌های مورد استفاده اسناد خودکار از بخش
+                <a asp-area="Accounting" asp-controller="SystemAccountMappings" asp-action="Edit">نگاشت حساب‌های سیستمی شرکت</a>
+                تعیین می‌شوند تا همه ماژول‌ها از یک مرجع مشترک استفاده کنند.
             </div>
         </div>
         <div class="card-footer">
