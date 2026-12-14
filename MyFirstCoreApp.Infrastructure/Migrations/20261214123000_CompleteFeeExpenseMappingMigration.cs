@@ -49,6 +49,7 @@ UPDATE setting SET
     PosFeeExpenseAccountId = CASE WHEN EXISTS (SELECT 1 FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 19 AND m.IsDeleted = 0) THEN NULL ELSE PosFeeExpenseAccountId END,
     InternetFeeExpenseAccountId = CASE WHEN EXISTS (SELECT 1 FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 20 AND m.IsDeleted = 0) THEN NULL ELSE InternetFeeExpenseAccountId END,
     OtherFeeExpenseAccountId = CASE WHEN EXISTS (SELECT 1 FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 21 AND m.IsDeleted = 0) THEN NULL ELSE OtherFeeExpenseAccountId END
+FROM TenantPaymentSettings AS setting
 WHERE setting.IsDeleted = 0;
 ");
     }
@@ -85,6 +86,7 @@ UPDATE setting SET
     PosFeeExpenseAccountId = COALESCE((SELECT TOP 1 m.AccountId FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 19 AND m.IsDeleted = 0), PosFeeExpenseAccountId),
     InternetFeeExpenseAccountId = COALESCE((SELECT TOP 1 m.AccountId FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 20 AND m.IsDeleted = 0), InternetFeeExpenseAccountId),
     OtherFeeExpenseAccountId = COALESCE((SELECT TOP 1 m.AccountId FROM SystemAccountMappings m WHERE m.TenantId = setting.TenantId AND m.[Key] = 21 AND m.IsDeleted = 0), OtherFeeExpenseAccountId)
+FROM TenantPaymentSettings AS setting
 WHERE setting.IsDeleted = 0;
 ");
     }
