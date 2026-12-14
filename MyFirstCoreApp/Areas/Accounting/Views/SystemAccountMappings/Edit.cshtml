@@ -35,7 +35,7 @@
                                 <input type="hidden" asp-for="Rows[i].Name" />
                             </td>
                             <td>
-                                <select asp-for="Rows[i].AccountId" class="form-control">
+                                <select asp-for="Rows[i].AccountId" class="form-control select2" data-placeholder="جستجو و انتخاب حساب شرکت">
                                     <option value="">-- انتخاب حساب --</option>
                                     @foreach (var account in Model.Accounts)
                                     {
@@ -55,3 +55,21 @@
         </div>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('.select2').each(function () {
+                if (!$(this).hasClass('select2-hidden-accessible')) {
+                    $(this).select2({
+                        width: '100%',
+                        dir: 'rtl',
+                        language: 'fa',
+                        placeholder: 'جستجو و انتخاب حساب شرکت',
+                        allowClear: true
+                    });
+                }
+            });
+        });
+    </script>
+}
