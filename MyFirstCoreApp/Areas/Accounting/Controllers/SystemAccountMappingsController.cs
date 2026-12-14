@@ -106,13 +106,16 @@ public sealed class SystemAccountMappingsController : Controller
     private async Task<SystemAccountMappingsViewModel> BuildModelAsync(
         int tenantId, IReadOnlyDictionary<SystemAccountKey, int> mappings)
     {
+        var mappedAccountIds = mappings.Values.ToHashSet();
         var accounts = await _context.Accounts.AsNoTracking()
-            .Where(x => x.TenantId == tenantId && x.IsActive && x.IsPostingAllowed)
+            .Where(x => x.TenantId == tenantId &&
+                        ((x.IsActive && x.IsPostingAllowed) || mappedAccountIds.Contains(x.Id)))
             .OrderBy(x => x.Code).ThenBy(x => x.Name)
             .Select(x => new SystemAccountOptionViewModel
             {
                 Id = x.Id,
-                Label = (x.Code == null ? "" : x.Code + " - ") + x.Name
+                Label = (x.Code == null ? "" : x.Code + " - ") + x.Name +
+                    (!x.IsActive ? " (غیرفعال)" : !x.IsPostingAllowed ? " (غیرقابل ثبت سند)" : "")
             })
             .ToListAsync();
 
