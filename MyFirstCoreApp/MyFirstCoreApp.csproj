@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net9.0-windows</TargetFramework>
@@ -6,6 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-MyFirstCoreApp-0ac0b1b5-6bc9-4b66-8138-85bb6f894f31</UserSecretsId>
+
+    <!-- Read the version at project evaluation so it is available before AssemblyInfo generation. -->
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.appversion').Trim())</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -67,49 +74,20 @@
     </Reference>
   </ItemGroup>
 
-  <!-- Read the current version before the SDK generates AssemblyInfo. -->
-  <Target Name="SetApplicationVersionForPublish"
-          BeforeTargets="CoreGenerateAssemblyInfo"
-          Condition="'$(WebPublishMethod)' == 'FileSystem' and '$(PublishProfile)' != ''">
-
-    <ReadLinesFromFile File="$(MSBuildProjectDirectory)/.appversion">
-      <Output TaskParameter="Lines" ItemName="_AppVersionLines" />
-    </ReadLinesFromFile>
-
-    <PropertyGroup>
-      <_AppVersion>@(_AppVersionLines)</_AppVersion>
-    </PropertyGroup>
-
-    <Error Condition="'$(_AppVersion)' == '' or !$([System.Text.RegularExpressions.Regex]::IsMatch('$(_AppVersion)', '^\d+\.\d+\.\d+$'))"
-           Text="Invalid .appversion value '$(_AppVersion)'. Expected major.minor.patch." />
-
-    <PropertyGroup>
-      <Version>$(_AppVersion)</Version>
-      <AssemblyVersion>$(_AppVersion).0</AssemblyVersion>
-      <FileVersion>$(_AppVersion).0</FileVersion>
-      <InformationalVersion>$(_AppVersion)</InformationalVersion>
-      <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-      <_AppVersionUsedForPublish>$(_AppVersion)</_AppVersionUsedForPublish>
-    </PropertyGroup>
-
-    <Message Importance="high"
-             Text="Vira application version: $(_AppVersionUsedForPublish)" />
-  </Target>
-
   <!-- Advance the counter only after the Publish target succeeds. -->
   <Target Name="AdvanceApplicationVersionAfterSuccessfulPublish"
           AfterTargets="Publish"
           Condition="'$(WebPublishMethod)' == 'FileSystem'
                      and '$(PublishProfile)' != ''
-                     and '$(_AppVersionUsedForPublish)' != ''
-                     and '$(_ApplicationVersionAdvanced)' != 'true'">
+                     and '$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d+\.\d+\.\d+
+</Project>
+))' == 'true'">
 
     <PropertyGroup>
-      <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^(\d+)\.').Groups[1].Value)</_AppVersionMajor>
-      <_AppVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^\d+\.(\d+)\.').Groups[1].Value)</_AppVersionMinor>
-      <_AppVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^\d+\.\d+\.(\d+)').Groups[1].Value)</_AppVersionPatch>
+      <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^(\d+)\.').Groups[1].Value)</_AppVersionMajor>
+      <_AppVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^\d+\.(\d+)\.').Groups[1].Value)</_AppVersionMinor>
+      <_AppVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^\d+\.\d+\.(\d+)').Groups[1].Value)</_AppVersionPatch>
       <_NextAppVersion>$(_AppVersionMajor).$(_AppVersionMinor).$([MSBuild]::Add($(_AppVersionPatch), 1))</_NextAppVersion>
-      <_ApplicationVersionAdvanced>true</_ApplicationVersionAdvanced>
     </PropertyGroup>
 
     <WriteLinesToFile File="$(MSBuildProjectDirectory)/.appversion"
@@ -119,5 +97,4 @@
     <Message Importance="high"
              Text="Vira next application version: $(_NextAppVersion)" />
   </Target>
-
 </Project>
