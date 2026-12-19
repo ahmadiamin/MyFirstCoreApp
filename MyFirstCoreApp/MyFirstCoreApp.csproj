@@ -79,9 +79,7 @@
           AfterTargets="Publish"
           Condition="'$(WebPublishMethod)' == 'FileSystem'
                      and '$(PublishProfile)' != ''
-                     and '$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d+\.\d+\.\d+
-</Project>
-))' == 'true'">
+                     and '$(Version)' != ''">
 
     <PropertyGroup>
       <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^(\d+)\.').Groups[1].Value)</_AppVersionMajor>
