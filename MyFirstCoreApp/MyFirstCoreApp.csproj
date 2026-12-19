@@ -67,14 +67,6 @@
     </Reference>
   </ItemGroup>
 
-  <!-- The version file is tracked in Git and copied with the publish output. -->
-  <ItemGroup>
-    <None Update=".appversion">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </None>
-  </ItemGroup>
-
   <!-- Set the assembly version immediately before the SDK generates AssemblyInfo. -->
   <Target Name="SetApplicationVersionForPublish"
           BeforeTargets="CoreGenerateAssemblyInfo"
