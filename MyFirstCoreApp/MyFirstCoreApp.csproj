@@ -74,11 +74,11 @@
     </Reference>
   </ItemGroup>
 
-  <!-- Advance the counter only after the FolderProfile FileSystem publish succeeds. -->
+  <!-- Run once after the complete SDK publish pipeline succeeds. -->
   <Target Name="AdvanceApplicationVersionAfterSuccessfulPublish"
-          AfterTargets="Publish"
+          AfterTargets="DotNetPublish"
           Condition="'$(WebPublishMethod)' == 'FileSystem'
-                     and ('$(PublishProfile)' == 'FolderProfile' or '$(PublishProfileName)' == 'FolderProfile')
+                     and '$(PublishProfileName)' == 'FolderProfile'
                      and '$(Version)' != ''">
 
     <PropertyGroup>
