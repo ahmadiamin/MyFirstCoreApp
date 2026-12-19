@@ -2,15 +2,15 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0-windows</TargetFramework>
-	<UseWindowsForms>true</UseWindowsForms>  
-	<Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-MyFirstCoreApp-0ac0b1b5-6bc9-4b66-8138-85bb6f894f31</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <None Remove="Reports\Invoice.mrt" />
-  <None Remove="Reports\OfficialInvoice.mrt" />
+    <None Remove="Reports\OfficialInvoice.mrt" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,29 +25,29 @@
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="9.0.12" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="6.0.0" />
-</ItemGroup>
-
-<ItemGroup>
-  <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.12.0" />
-  <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
-  <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="4.12.0" />
-  <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="4.12.0" />
-  <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic.Workspaces" Version="4.12.0" />
-  <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.12.0" />
-</ItemGroup>
-
-<ItemGroup>
-  <Content Include="Reports\Invoice.mrt">
-    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  </Content>
-  <Content Include="Reports\OfficialInvoice.mrt">
-    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  </Content>
-</ItemGroup>
+  </ItemGroup>
 
   <ItemGroup>
-  <Content Update="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-</ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="4.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="4.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic.Workspaces" Version="4.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.12.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Reports\Invoice.mrt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Reports\OfficialInvoice.mrt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MyFirstCoreApp.Infrastructure\MyFirstCoreApp.Infrastructure.csproj" />
@@ -67,36 +67,61 @@
     </Reference>
   </ItemGroup>
 
+  <!-- The version file is tracked in Git and copied with the publish output. -->
+  <ItemGroup>
+    <None Update=".appversion">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
 
-  <!-- Increment the version before the SDK calculates assembly version attributes. -->
-  <Target Name="IncrementApplicationVersionOnPublish"
-          BeforeTargets="GetAssemblyVersion"
+  <!-- Set the assembly version immediately before the SDK generates AssemblyInfo. -->
+  <Target Name="SetApplicationVersionForPublish"
+          BeforeTargets="CoreGenerateAssemblyInfo"
           Condition="'$(WebPublishMethod)' == 'FileSystem' and '$(PublishProfile)' != ''">
-    <PropertyGroup>
-      <_AppVersionFile>$(MSBuildProjectDirectory)/.appversion</_AppVersionFile>
-    </PropertyGroup>
-    <WriteLinesToFile File="$(_AppVersionFile)"
-                      Lines="1.0.0"
-                      Overwrite="false"
-                      Condition="!Exists('$(_AppVersionFile)')" />
-    <ReadLinesFromFile File="$(_AppVersionFile)">
+
+    <ReadLinesFromFile File="$(MSBuildProjectDirectory)/.appversion">
       <Output TaskParameter="Lines" ItemName="_AppVersionLines" />
     </ReadLinesFromFile>
+
     <PropertyGroup>
-      <_CurrentAppVersion>@(_AppVersionLines)</_CurrentAppVersion>
-      <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^(\d+)\.(\d+)').Groups[1].Value)</_AppVersionMajor>
-      <_AppVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^(\d+)\.(\d+)').Groups[2].Value)</_AppVersionMinor>
-      <_AppVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(_CurrentAppVersion)', '^\d+\.\d+\.(\d+)').Groups[1].Value)</_AppVersionPatch>
-      <_AppVersionPatch Condition="'$(_AppVersionPatch)' == ''">0</_AppVersionPatch>
-      <_NextAppVersion>$(_AppVersionMajor).$(_AppVersionMinor).$([MSBuild]::Add($(_AppVersionPatch), 1))</_NextAppVersion>
-      <Version>$(_NextAppVersion)</Version>
-      <AssemblyVersion>$(_NextAppVersion).0</AssemblyVersion>
-      <FileVersion>$(_NextAppVersion).0</FileVersion>
-      <InformationalVersion>$(_NextAppVersion)</InformationalVersion>
+      <_AppVersion>@(_AppVersionLines)</_AppVersion>
+      <_AppVersion Condition="'$(_AppVersion)' == ''">1.0.0</_AppVersion>
+
+      <Version>$(_AppVersion)</Version>
+      <AssemblyVersion>$(_AppVersion).0</AssemblyVersion>
+      <FileVersion>$(_AppVersion).0</FileVersion>
+      <InformationalVersion>$(_AppVersion)</InformationalVersion>
+
+      <_AppVersionUsedForPublish>$(_AppVersion)</_AppVersionUsedForPublish>
     </PropertyGroup>
-    <WriteLinesToFile File="$(_AppVersionFile)"
+
+    <Message Importance="high"
+             Text="Vira application version: $(_AppVersionUsedForPublish)" />
+  </Target>
+
+  <!-- Advance the counter only after the Publish target has completed successfully. -->
+  <Target Name="AdvanceApplicationVersionAfterSuccessfulPublish"
+          AfterTargets="Publish"
+          Condition="'$(WebPublishMethod)' == 'FileSystem'
+                     and '$(PublishProfile)' != ''
+                     and '$(_AppVersionUsedForPublish)' != ''
+                     and '$(_ApplicationVersionAdvanced)' != 'true'">
+
+    <PropertyGroup>
+      <_AppVersionMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^(\d+)\.').Groups[1].Value)</_AppVersionMajor>
+      <_AppVersionMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^\d+\.(\d+)\.').Groups[1].Value)</_AppVersionMinor>
+      <_AppVersionPatch>$([System.Text.RegularExpressions.Regex]::Match('$(_AppVersionUsedForPublish)', '^\d+\.\d+\.(\d+)').Groups[1].Value)</_AppVersionPatch>
+      <_NextAppVersion>$(_AppVersionMajor).$(_AppVersionMinor).$([MSBuild]::Add($(_AppVersionPatch), 1))</_NextAppVersion>
+      <_ApplicationVersionAdvanced>true</_ApplicationVersionAdvanced>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/.appversion"
                       Lines="$(_NextAppVersion)"
                       Overwrite="true" />
-    <Message Importance="high" Text="Vira application version: $(_NextAppVersion)" />
+
+    <Message Importance="high"
+             Text="Vira next application version: $(_NextAppVersion)" />
   </Target>
+
 </Project>
